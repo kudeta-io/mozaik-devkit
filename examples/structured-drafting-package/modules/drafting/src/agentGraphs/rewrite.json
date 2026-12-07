@@ -1,0 +1,110 @@
+{
+  "key": "drafting.rewrite",
+  "name": "Rewrite document draft",
+  "enabled": true,
+  "pattern": "PIPELINE",
+  "entryNode": "draft",
+  "nodes": [
+    {
+      "key": "draft",
+      "type": "AGENT",
+      "agentKey": "drafting.writer",
+      "promptOverride": "Rewrite the supplied currentDraft according to userRequest. Return the complete updated markdown body, title, and a short answer. Preserve facts unless explicitly corrected by the request or sourceDocuments. Identity, revision and other draft metadata are immutable. This is a proposed revision, not a saved document.",
+      "enabledTools": [],
+      "options": {
+        "contract": {
+          "inputBindings": {
+            "userRequest": "/input/userRequest",
+            "sourceDocuments": "/input/sourceDocuments",
+            "currentDraft": "/input/currentDraft"
+          },
+          "inputSchema": {
+            "type": "object",
+            "required": [
+              "userRequest",
+              "sourceDocuments",
+              "currentDraft"
+            ],
+            "properties": {
+              "userRequest": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sourceDocuments": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "currentDraft": {
+                "type": "object",
+                "required": [
+                  "title",
+                  "markdown",
+                  "answer"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "markdown": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "answer": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "required": [
+              "title",
+              "markdown",
+              "answer"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "markdown": {
+                "type": "string",
+                "minLength": 1
+              },
+              "answer": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": true
+          },
+          "maxToolCalls": 0,
+          "resultFromInput": "/currentDraft",
+          "resultUpdatePaths": [
+            "/title",
+            "/markdown",
+            "/answer"
+          ]
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "draft",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 1,
+    "maxIterations": 1,
+    "maxConsecutiveNodeVisits": 1
+  }
+}

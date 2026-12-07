@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "type",
+    "name"
+  ],
+  "properties": {
+    "key": {
+      "$ref": "#/$defs/key"
+    },
+    "type": {
+      "enum": [
+        "DEPARTMENT",
+        "TEAM",
+        "GROUP"
+      ],
+      "description": "Departments and teams structure the organization; groups gather people for access, assignment and routing."
+    },
+    "name": {
+      "$ref": "#/$defs/label"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "externalRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "description": "An identifier in another system, such as an identity-provider group."
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  },
+  "title": "organizationSeeds definition"
+}

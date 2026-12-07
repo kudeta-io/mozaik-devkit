@@ -1,0 +1,2167 @@
+{
+  "description": "Actions a BPMN service task (mozaik:action key) or a schedule (action.actionKey) can run. A snapshot of a deployment's catalog: the tenant's list_workflow_actions is authoritative for its platform version. inputSchema and outputSchema are the published JSON Schemas of an action's input and output, where its module publishes them.",
+  "actions": [
+    {
+      "key": "platform.agent.run",
+      "kind": "ASYNC_JOB",
+      "capability": "agent.run",
+      "risk": "HIGH",
+      "auditCategory": "AGENT",
+      "inputSchemaRef": "platform.agent.run.input.v1",
+      "outputSchemaRef": "platform.agent.run.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:platform.agent.run.input.v1",
+        "title": "platform.agent.run.input.v1",
+        "description": "Input of platform.agent.run: queues one conversation turn of a package agent and waits until the run ends. From a schedule it runs as the schedule's runAsUserId; from a process as the agent's unattended actor, in the conversation of the process's business key. The platform also adds businessKey, bpmnElementId and actionKey to the input of a BPMN service task; other fields are ignored.",
+        "type": "object",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "agentKey": {
+            "type": "string",
+            "description": "The agent. Absent: the one published conversational agent marked defaultConversation."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Required. The message to the agent.",
+            "minLength": 1
+          },
+          "conversationId": {
+            "type": "string",
+            "description": "From a process: the conversation to continue; defaults to the business key."
+          },
+          "title": {
+            "type": "string",
+            "description": "From a process: the conversation title."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:platform.agent.run.output.v1",
+        "title": "platform.agent.run.output.v1",
+        "description": "When the run completes: runId and the run's result. A run that fails or ends PARTIAL fails the action with code AGENT_EXECUTION_INCOMPLETE. Used by platform.agent.run and platform.agent.runForTask.",
+        "type": "object",
+        "required": [
+          "runId"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result": {
+            "type": "object",
+            "description": "The run's result, with completion_status."
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "agentKey": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.agent.runForTask",
+      "kind": "ASYNC_JOB",
+      "capability": "agent.run",
+      "risk": "HIGH",
+      "auditCategory": "AGENT",
+      "inputSchemaRef": "platform.agent.runForTask.input.v1",
+      "outputSchemaRef": "platform.agent.run.output.v1",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:platform.agent.run.output.v1",
+        "title": "platform.agent.run.output.v1",
+        "description": "When the run completes: runId and the run's result. A run that fails or ends PARTIAL fails the action with code AGENT_EXECUTION_INCOMPLETE. Used by platform.agent.run and platform.agent.runForTask.",
+        "type": "object",
+        "required": [
+          "runId"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result": {
+            "type": "object",
+            "description": "The run's result, with completion_status."
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "agentKey": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.agent.runGraph",
+      "kind": "SYNC",
+      "capability": "agent.run",
+      "risk": "HIGH",
+      "auditCategory": "AGENT",
+      "inputSchemaRef": "agent.runGraph.input.v1",
+      "outputSchemaRef": "agent.runGraph.output.v1"
+    },
+    {
+      "key": "platform.ai.classifyDocument",
+      "kind": "ASYNC_JOB",
+      "capability": "ai.classify-document",
+      "risk": "MEDIUM",
+      "auditCategory": "AI_DOCUMENT_PROCESSING",
+      "inputSchemaRef": "workflow.platform.ai.document-task.input.v1",
+      "outputSchemaRef": "workflow.platform.ai.document-task.output.v1"
+    },
+    {
+      "key": "platform.ai.extractEntities",
+      "kind": "ASYNC_JOB",
+      "capability": "ai.extract-entities",
+      "risk": "MEDIUM",
+      "auditCategory": "AI_DOCUMENT_PROCESSING",
+      "inputSchemaRef": "workflow.platform.ai.document-task.input.v1",
+      "outputSchemaRef": "workflow.platform.ai.document-task.output.v1"
+    },
+    {
+      "key": "platform.ai.extractMetadata",
+      "kind": "ASYNC_JOB",
+      "capability": "ai.extract-metadata",
+      "risk": "MEDIUM",
+      "auditCategory": "AI_DOCUMENT_PROCESSING",
+      "inputSchemaRef": "workflow.platform.ai.document-task.input.v1",
+      "outputSchemaRef": "workflow.platform.ai.document-task.output.v1"
+    },
+    {
+      "key": "platform.case.checkCatalogContext",
+      "kind": "SYNC",
+      "capability": "case.manage",
+      "risk": "LOW",
+      "auditCategory": "CASE",
+      "inputSchemaRef": "case.catalog-context.input.v1",
+      "outputSchemaRef": "case.catalog-context.output.v1"
+    },
+    {
+      "key": "platform.case.checkServiceLevels",
+      "kind": "SYNC",
+      "capability": "case.serviceLevels.check",
+      "risk": "LOW",
+      "auditCategory": "CASE",
+      "inputSchemaRef": "case.serviceLevels.check.input.v1",
+      "outputSchemaRef": "case.serviceLevels.check.output.v1"
+    },
+    {
+      "key": "platform.case.resolveCatalogContext",
+      "kind": "SYNC",
+      "capability": "case.manage",
+      "risk": "MEDIUM",
+      "auditCategory": "CASE",
+      "inputSchemaRef": "case.catalog-context.input.v1",
+      "outputSchemaRef": "case.catalog-context.output.v1"
+    },
+    {
+      "key": "platform.case.start",
+      "kind": "SYNC",
+      "capability": "case.start",
+      "risk": "MEDIUM",
+      "auditCategory": "CASE",
+      "inputSchemaRef": "case.start.input.v1",
+      "outputSchemaRef": "case.start.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:case.start.input.v1",
+        "title": "case.start.input.v1",
+        "description": "Input of platform.case.start. Only a schedule runs it: the case starts as the schedule's runAsUserId, with the configuration the schedule belongs to, and is refused once that configuration is no longer active.",
+        "type": "object",
+        "required": [
+          "typeKey",
+          "title",
+          "input"
+        ],
+        "properties": {
+          "typeKey": {
+            "type": "string",
+            "description": "Required. The case type."
+          },
+          "title": {
+            "type": "string",
+            "description": "Required. The case title."
+          },
+          "input": {
+            "type": "object",
+            "description": "Required. The case input, checked against the case type's inputSchema."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:case.start.output.v1",
+        "title": "case.start.output.v1",
+        "description": "The started case.",
+        "type": "object",
+        "required": [
+          "caseId",
+          "dispatchStatus"
+        ],
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dispatchStatus": {
+            "const": "STARTED"
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.case.startForEach",
+      "kind": "SYNC",
+      "capability": "case.start",
+      "risk": "MEDIUM",
+      "auditCategory": "CASE",
+      "inputSchemaRef": "case.startForEach.input.v1",
+      "outputSchemaRef": "case.startForEach.output.v1"
+    },
+    {
+      "key": "platform.case.updateData",
+      "kind": "SYNC",
+      "capability": "case.update",
+      "risk": "MEDIUM",
+      "auditCategory": "CASE",
+      "inputSchemaRef": "case.data.input.v1",
+      "outputSchemaRef": "case.data.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:case.data.input.v1",
+        "title": "case.data.input.v1",
+        "description": "Input of platform.case.updateData: merges values into a case's business data. Only a process of that case may call it (business key case:<caseId>); the acting user must own, be assigned to or operate the case. The platform also adds businessKey, bpmnElementId and actionKey to the input of a BPMN service task; other fields are ignored.",
+        "type": "object",
+        "required": [
+          "caseId",
+          "expectedRevision",
+          "values"
+        ],
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required. The owning case."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Required. The business data revision the values were read at; a changed revision is refused (409)."
+          },
+          "values": {
+            "type": "object",
+            "description": "Required. The fields to set, from the case type's businessData.schema."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:case.data.output.v1",
+        "title": "case.data.output.v1",
+        "description": "The case's business data after the update.",
+        "type": "object",
+        "required": [
+          "revision",
+          "values"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "values": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.catalog.createRecord",
+      "kind": "SYNC",
+      "capability": "catalog.record.create",
+      "risk": "MEDIUM",
+      "auditCategory": "CATALOG",
+      "inputSchemaRef": "workflow.catalog.create-record.input.v1",
+      "outputSchemaRef": "workflow.catalog.create-record.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.catalog.create-record.input.v1",
+        "title": "workflow.catalog.create-record.input.v1",
+        "description": "Input of platform.catalog.createRecord: creates one record in a package catalog as the acting user, once per action request. The platform also adds businessKey, bpmnElementId and actionKey to the input of a BPMN service task; other fields are ignored.",
+        "type": "object",
+        "required": [
+          "catalogKey",
+          "entityTypeKey",
+          "displayName",
+          "attributes"
+        ],
+        "properties": {
+          "catalogKey": {
+            "type": "string",
+            "description": "Required. The catalog.",
+            "minLength": 1
+          },
+          "entityTypeKey": {
+            "type": "string",
+            "description": "Required. The catalog's entity type.",
+            "minLength": 1
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Required. The record's name.",
+            "minLength": 1
+          },
+          "attributes": {
+            "type": "object",
+            "description": "Required. The record's attributes, checked against the entity type."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.catalog.create-record.output.v1",
+        "title": "workflow.catalog.create-record.output.v1",
+        "description": "The created record.",
+        "type": "object",
+        "required": [
+          "entityId",
+          "catalogKey",
+          "revision"
+        ],
+        "properties": {
+          "entityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "catalogKey": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.catalogue.lookup",
+      "kind": "SYNC",
+      "capability": "catalogue.read",
+      "risk": "LOW",
+      "auditCategory": "ENTITY_CATALOGUE",
+      "inputSchemaRef": "catalogue.lookup.input.v1",
+      "outputSchemaRef": "catalogue.lookup.output.v1"
+    },
+    {
+      "key": "platform.chatbot.ask",
+      "kind": "SYNC",
+      "capability": "chatbot.ask",
+      "risk": "MEDIUM",
+      "auditCategory": "CHATBOT",
+      "inputSchemaRef": "platform.chatbot.ask.input.v1",
+      "outputSchemaRef": "platform.chatbot.ask.output.v1"
+    },
+    {
+      "key": "platform.chatbot.prepare",
+      "kind": "ASYNC_JOB",
+      "capability": "chatbot.prepare",
+      "risk": "LOW",
+      "auditCategory": "CHATBOT",
+      "inputSchemaRef": "platform.chatbot.prepare.input.v1",
+      "outputSchemaRef": "platform.chatbot.prepare.output.v1"
+    },
+    {
+      "key": "platform.chatbot.retrieve",
+      "kind": "SYNC",
+      "capability": "chatbot.retrieve",
+      "risk": "LOW",
+      "auditCategory": "CHATBOT",
+      "inputSchemaRef": "platform.chatbot.retrieve.input.v1",
+      "outputSchemaRef": "platform.chatbot.retrieve.output.v1"
+    },
+    {
+      "key": "platform.corpus.prepareRelease",
+      "kind": "ASYNC_JOB",
+      "capability": "corpus.publish",
+      "risk": "MEDIUM",
+      "auditCategory": "CORPUS",
+      "inputSchemaRef": "workflow.platform.corpus.prepare-release.input.v1",
+      "outputSchemaRef": "workflow.platform.corpus.prepare-release.output.v1"
+    },
+    {
+      "key": "platform.dataset.runFeed",
+      "kind": "ASYNC_JOB",
+      "capability": "dataset.feed.run",
+      "risk": "LOW",
+      "auditCategory": "DATASET",
+      "inputSchemaRef": "dataset.feed.run.input.v1",
+      "outputSchemaRef": "dataset.feed.run.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:dataset.feed.run.input.v1",
+        "title": "dataset.feed.run.input.v1",
+        "description": "Input of platform.dataset.runFeed. Only a schedule runs it, without runAsUserId. The input is exactly dataset and feed.",
+        "type": "object",
+        "required": [
+          "dataset",
+          "feed"
+        ],
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "description": "The dataset's runtime name.",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "feed": {
+            "type": "string",
+            "description": "The feed's key in that dataset.",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:dataset.feed.run.output.v1",
+        "title": "dataset.feed.run.output.v1",
+        "description": "The feed run's outcome once it ends. skipped is true when a run of the feed was already waiting or running.",
+        "type": "object",
+        "required": [
+          "feedRunId",
+          "status"
+        ],
+        "properties": {
+          "feedRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "feed": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "received": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "inserted": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "updated": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "unchanged": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "deleted": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rejected": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "skipped": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.decision.evaluate",
+      "kind": "SYNC",
+      "capability": "decision.evaluate",
+      "risk": "LOW",
+      "auditCategory": "DECISION",
+      "inputSchemaRef": "platform.decision.evaluate.input.v1",
+      "outputSchemaRef": "platform.decision.evaluate.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:platform.decision.evaluate.input.v1",
+        "title": "platform.decision.evaluate.input.v1",
+        "description": "Input of platform.decision.evaluate: evaluates a package decision (DMN). A process started by a case evaluates the decision of the configuration the case started with. The platform also adds businessKey, bpmnElementId and actionKey to the input of a BPMN service task; other fields are ignored.",
+        "type": "object",
+        "required": [
+          "decisionKey"
+        ],
+        "properties": {
+          "decisionKey": {
+            "type": "string",
+            "description": "Required. The decision's key.",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "description": "A decision version; the active one when absent."
+          },
+          "variables": {
+            "type": "object",
+            "description": "The decision's input values."
+          },
+          "input": {
+            "type": "object",
+            "description": "Used when variables is absent."
+          },
+          "configurationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Evaluate the decision of this configuration instead of the active one."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:platform.decision.evaluate.output.v1",
+        "title": "platform.decision.evaluate.output.v1",
+        "description": "The decision's result, both under result and copied to the top level, so a <mozaik:result> binding can read ${result.<name>} directly.",
+        "type": "object",
+        "required": [
+          "decisionKey",
+          "evaluationId",
+          "result"
+        ],
+        "properties": {
+          "decisionKey": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evaluationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result": {
+            "type": "object",
+            "description": "The decision's output values."
+          }
+        },
+        "additionalProperties": {
+          "description": "Each output value of the decision, by name."
+        }
+      }
+    },
+    {
+      "key": "platform.document.applyEvidenceEntities",
+      "kind": "ASYNC_JOB",
+      "capability": "document.apply-evidence-entities",
+      "risk": "MEDIUM",
+      "auditCategory": "ENTITY_RECOGNITION",
+      "inputSchemaRef": "workflow.platform.document.apply-evidence-entities.input.v1",
+      "outputSchemaRef": "workflow.platform.document.apply-evidence-entities.output.v1"
+    },
+    {
+      "key": "platform.document.applyEvidenceMetadata",
+      "kind": "ASYNC_JOB",
+      "capability": "document.apply-evidence-metadata",
+      "risk": "MEDIUM",
+      "auditCategory": "FILE_METADATA",
+      "inputSchemaRef": "workflow.platform.document.apply-evidence-metadata.input.v1",
+      "outputSchemaRef": "workflow.platform.file.metadata.output.v1"
+    },
+    {
+      "key": "platform.document.awaitEntityReview",
+      "kind": "WAIT_FOR_EVENT",
+      "capability": "entity.review",
+      "risk": "LOW",
+      "auditCategory": "ENTITY_REVIEW",
+      "inputSchemaRef": "entity-review.wait.input.v1",
+      "outputSchemaRef": "entity-review.wait.output.v1"
+    },
+    {
+      "key": "platform.document.collectRoutingEvidence",
+      "kind": "ASYNC_JOB",
+      "capability": "document.collect-routing-evidence",
+      "risk": "MEDIUM",
+      "auditCategory": "DOCUMENT_ROUTING",
+      "inputSchemaRef": "workflow.platform.document.collect-routing-evidence.input.v1",
+      "outputSchemaRef": "workflow.platform.document.collect-routing-evidence.output.v1"
+    },
+    {
+      "key": "platform.document.detectLanguage",
+      "kind": "SYNC",
+      "capability": "document.detect-language",
+      "risk": "LOW",
+      "auditCategory": "DOCUMENT_ROUTING",
+      "inputSchemaRef": "workflow.platform.document.detect-language.input.v1",
+      "outputSchemaRef": "workflow.platform.document.detect-language.output.v1"
+    },
+    {
+      "key": "platform.document.detectRoutingCodes",
+      "kind": "ASYNC_JOB",
+      "capability": "document.detect-routing-codes",
+      "risk": "MEDIUM",
+      "auditCategory": "DOCUMENT_ROUTING",
+      "inputSchemaRef": "workflow.platform.document.detect-routing-codes.input.v1",
+      "outputSchemaRef": "workflow.platform.document.detect-routing-codes.output.v1"
+    },
+    {
+      "key": "platform.document.detectTables",
+      "kind": "ASYNC_JOB",
+      "capability": "document.detect-tables",
+      "risk": "LOW",
+      "auditCategory": "DOCUMENT_ROUTING",
+      "inputSchemaRef": "workflow.platform.document.detect-tables.input.v1",
+      "outputSchemaRef": "workflow.platform.document.detect-tables.output.v1"
+    },
+    {
+      "key": "platform.document.detectType",
+      "kind": "ASYNC_JOB",
+      "capability": "document.detect-type",
+      "risk": "MEDIUM",
+      "auditCategory": "DOCUMENT_ROUTING",
+      "inputSchemaRef": "workflow.platform.document.detect-type.input.v1",
+      "outputSchemaRef": "workflow.platform.document.detect-type.output.v1"
+    },
+    {
+      "key": "platform.document.duplicateSearch",
+      "kind": "SYNC",
+      "capability": "document.duplicate-search",
+      "risk": "LOW",
+      "auditCategory": "SEARCH",
+      "inputSchemaRef": "workflow.platform.document.duplicateSearch.input.v1",
+      "outputSchemaRef": "workflow.platform.document.duplicateSearch.output.v1"
+    },
+    {
+      "key": "platform.document.extractData",
+      "kind": "ASYNC_JOB",
+      "capability": "document.extract-data",
+      "risk": "MEDIUM",
+      "auditCategory": "AI_DOCUMENT_PROCESSING",
+      "inputSchemaRef": "workflow.platform.ai.document-task.input.v1",
+      "outputSchemaRef": "workflow.platform.ai.document-task.output.v1"
+    },
+    {
+      "key": "platform.document.extractFinancialRows",
+      "kind": "ASYNC_JOB",
+      "capability": "document.extract-financial-rows",
+      "risk": "LOW",
+      "auditCategory": "DOCUMENT_EXTRACTION",
+      "inputSchemaRef": "workflow.platform.document.extract-financial-rows.input.v1",
+      "outputSchemaRef": "workflow.platform.document.extract-financial-rows.output.v1"
+    },
+    {
+      "key": "platform.document.extractText",
+      "kind": "ASYNC_JOB",
+      "capability": "document.extract-text",
+      "risk": "MEDIUM",
+      "auditCategory": "DOCUMENT_TEXT",
+      "inputSchemaRef": "workflow.platform.document.extract-text.input.v1",
+      "outputSchemaRef": "workflow.platform.document.extract-text.output.v1"
+    },
+    {
+      "key": "platform.document.prepareText",
+      "kind": "ASYNC_JOB",
+      "capability": "document.prepare-text",
+      "risk": "LOW",
+      "auditCategory": "DOCUMENT_TEXT",
+      "inputSchemaRef": "workflow.platform.document.prepare-text.input.v1",
+      "outputSchemaRef": "workflow.platform.document.prepare-text.output.v1"
+    },
+    {
+      "key": "platform.document.routeTask",
+      "kind": "WAIT_FOR_EVENT",
+      "capability": "task.management",
+      "risk": "MEDIUM",
+      "auditCategory": "DOCUMENT_ROUTING",
+      "inputSchemaRef": "document.routing.input.v1",
+      "outputSchemaRef": "document.routing.output.v1"
+    },
+    {
+      "key": "platform.document.splitOnSeparators",
+      "kind": "ASYNC_JOB",
+      "capability": "document.split",
+      "risk": "MEDIUM",
+      "auditCategory": "DOCUMENT_SPLIT",
+      "inputSchemaRef": "workflow.platform.document.split-on-separators.input.v1",
+      "outputSchemaRef": "workflow.platform.document.split-on-separators.output.v1"
+    },
+    {
+      "key": "platform.document.transitionLifecycle",
+      "kind": "SYNC",
+      "capability": "document.lifecycle.transition",
+      "risk": "HIGH",
+      "auditCategory": "DOCUMENT_LIFECYCLE",
+      "inputSchemaRef": "workflow.platform.document.transitionLifecycle.input.v1",
+      "outputSchemaRef": "workflow.platform.document.transitionLifecycle.output.v1"
+    },
+    {
+      "key": "platform.documentGeneration.createForCase",
+      "kind": "SYNC",
+      "capability": "document.generate",
+      "risk": "MEDIUM",
+      "auditCategory": "DOCUMENT_GENERATION",
+      "inputSchemaRef": "document-generation.input.v1",
+      "outputSchemaRef": "document-generation.output.v1"
+    },
+    {
+      "key": "platform.documentGeneration.inspect",
+      "kind": "SYNC",
+      "capability": "document.generate",
+      "risk": "MEDIUM",
+      "auditCategory": "DOCUMENT_GENERATION",
+      "inputSchemaRef": "document-generation.input.v1",
+      "outputSchemaRef": "document-generation.output.v1"
+    },
+    {
+      "key": "platform.documentGeneration.prepare",
+      "kind": "SYNC",
+      "capability": "document.generate",
+      "risk": "MEDIUM",
+      "auditCategory": "DOCUMENT_GENERATION",
+      "inputSchemaRef": "document-generation.input.v1",
+      "outputSchemaRef": "document-generation.output.v1"
+    },
+    {
+      "key": "platform.documentGeneration.render",
+      "kind": "SYNC",
+      "capability": "document.generate",
+      "risk": "MEDIUM",
+      "auditCategory": "DOCUMENT_GENERATION",
+      "inputSchemaRef": "document-generation.input.v1",
+      "outputSchemaRef": "document-generation.output.v1"
+    },
+    {
+      "key": "platform.documentGeneration.review",
+      "kind": "WAIT_FOR_EVENT",
+      "capability": "document.generate",
+      "risk": "MEDIUM",
+      "auditCategory": "DOCUMENT_GENERATION",
+      "inputSchemaRef": "document-generation.input.v1",
+      "outputSchemaRef": "document-generation.output.v1"
+    },
+    {
+      "key": "platform.entity-graph.extract",
+      "kind": "SYNC",
+      "capability": "entity.graph.extract",
+      "risk": "MEDIUM",
+      "auditCategory": "ENTITY_GRAPH",
+      "inputSchemaRef": "workflow.platform.entity-graph.extract.input.v1",
+      "outputSchemaRef": "workflow.platform.entity-graph.extract.output.v1"
+    },
+    {
+      "key": "platform.entity-graph.review",
+      "kind": "WAIT_FOR_EVENT",
+      "capability": "entity.graph.review",
+      "risk": "MEDIUM",
+      "auditCategory": "ENTITY_GRAPH",
+      "inputSchemaRef": "workflow.platform.entity-graph.review.input.v1",
+      "outputSchemaRef": "workflow.platform.entity-graph.review.output.v1"
+    },
+    {
+      "key": "platform.entity.extractCatalogue",
+      "kind": "SYNC",
+      "capability": "entity.extract-catalogue",
+      "risk": "MEDIUM",
+      "auditCategory": "ENTITY_CATALOGUE",
+      "inputSchemaRef": "workflow.platform.entity.extract-catalogue.input.v1",
+      "outputSchemaRef": "workflow.platform.entity.extract-catalogue.output.v1"
+    },
+    {
+      "key": "platform.file.resolveDocumentType",
+      "kind": "SYNC",
+      "capability": "file.metadata",
+      "risk": "LOW",
+      "auditCategory": "FILE_METADATA",
+      "inputSchemaRef": "workflow.platform.file.resolve-document-type.input.v1",
+      "outputSchemaRef": "workflow.platform.file.resolve-document-type.output.v1"
+    },
+    {
+      "key": "platform.file.resolveSecondaryWorkflow",
+      "kind": "SYNC",
+      "capability": "file.metadata",
+      "risk": "LOW",
+      "auditCategory": "FILE_METADATA",
+      "inputSchemaRef": "workflow.platform.file.resolve-secondary-workflow.input.v1",
+      "outputSchemaRef": "workflow.platform.file.resolve-secondary-workflow.output.v1"
+    },
+    {
+      "key": "platform.file.setDocumentType",
+      "kind": "SYNC",
+      "capability": "file.metadata",
+      "risk": "MEDIUM",
+      "auditCategory": "FILE_METADATA",
+      "inputSchemaRef": "workflow.platform.file.set-document-type.input.v1",
+      "outputSchemaRef": "workflow.platform.file.metadata.output.v1"
+    },
+    {
+      "key": "platform.file.updateMetadata",
+      "kind": "SYNC",
+      "capability": "file.metadata",
+      "risk": "MEDIUM",
+      "auditCategory": "FILE_METADATA",
+      "inputSchemaRef": "workflow.platform.file.update-metadata.input.v1",
+      "outputSchemaRef": "workflow.platform.file.metadata.output.v1"
+    },
+    {
+      "key": "platform.integration.outbound",
+      "kind": "ASYNC_JOB",
+      "capability": "integration.outbound",
+      "risk": "MEDIUM",
+      "auditCategory": "INTEGRATION",
+      "inputSchemaRef": "workflow.platform.integration.outbound.input.v1",
+      "outputSchemaRef": "workflow.platform.integration.outbound.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.integration.outbound.input.v1",
+        "title": "workflow.platform.integration.outbound.input.v1",
+        "description": "Input of platform.integration.outbound. The action queues one call of the outbound API that the package's integration workflow binding names for this process and BPMN element (processKey + bpmnElementId). The action input is the binding's `variables`: the binding's `input` templates read it as ${variables.<name>}, and the outbound API's path, query and body read the rendered binding input as ${input.<name>}. Any field is accepted; there is no fixed shape. The platform also adds businessKey, bpmnElementId and actionKey to the input of a BPMN service task; other fields are ignored.",
+        "type": "object",
+        "properties": {
+          "businessKey": {
+            "type": "string",
+            "description": "Added by the platform. Correlates the result message (correlationBusinessKey ${businessKey})."
+          }
+        },
+        "additionalProperties": {
+          "description": "Fields the workflow binding's input templates read as ${variables.<name>}."
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.integration.outbound.output.v1",
+        "title": "workflow.platform.integration.outbound.output.v1",
+        "description": "Returned as soon as the call is queued; the HTTP call runs afterwards with retries. The remote answer reaches the process only through the binding's `result` (a BPMN message with mapped variables), never through this output.",
+        "type": "object",
+        "required": [
+          "integrationRequestId"
+        ],
+        "properties": {
+          "integrationRequestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The queued integration request; its status and answer are in the integration request log."
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Same value as integrationRequestId."
+          },
+          "businessKey": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.job.await",
+      "kind": "WAIT_FOR_EVENT",
+      "capability": "job.orchestration",
+      "risk": "MEDIUM",
+      "auditCategory": "JOB",
+      "inputSchemaRef": "workflow.platform.job.await.input.v1",
+      "outputSchemaRef": "workflow.platform.job.await.output.v1"
+    },
+    {
+      "key": "platform.job.cancel",
+      "kind": "SYNC",
+      "capability": "job.orchestration",
+      "risk": "MEDIUM",
+      "auditCategory": "JOB",
+      "inputSchemaRef": "workflow.platform.job.cancel.input.v1",
+      "outputSchemaRef": "workflow.platform.job.cancel.output.v1"
+    },
+    {
+      "key": "platform.job.enqueue",
+      "kind": "ASYNC_JOB",
+      "capability": "job.orchestration",
+      "risk": "MEDIUM",
+      "auditCategory": "JOB",
+      "inputSchemaRef": "workflow.platform.job.enqueue.input.v1",
+      "outputSchemaRef": "workflow.platform.job.enqueue.output.v1"
+    },
+    {
+      "key": "platform.job.inspect",
+      "kind": "SYNC",
+      "capability": "job.orchestration",
+      "risk": "MEDIUM",
+      "auditCategory": "JOB",
+      "inputSchemaRef": "workflow.platform.job.inspect.input.v1",
+      "outputSchemaRef": "workflow.platform.job.inspect.output.v1"
+    },
+    {
+      "key": "platform.job.requeue",
+      "kind": "ASYNC_JOB",
+      "capability": "job.orchestration",
+      "risk": "MEDIUM",
+      "auditCategory": "JOB",
+      "inputSchemaRef": "workflow.platform.job.requeue.input.v1",
+      "outputSchemaRef": "workflow.platform.job.requeue.output.v1"
+    },
+    {
+      "key": "platform.notification.create",
+      "kind": "SYNC",
+      "capability": "notification.send",
+      "risk": "MEDIUM",
+      "auditCategory": "NOTIFICATION",
+      "inputSchemaRef": "workflow.platform.notification.input.v1",
+      "outputSchemaRef": "workflow.platform.notification.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.notification.input.v1",
+        "title": "workflow.platform.notification.input.v1",
+        "description": "Input of platform.notification.create (immediate) and platform.notification.send (queued): one in-app notification for one person (userId or actorUserId), or one per active human member of a group, team or department (recipientGroupKey, at most 200 members; give either, not both). The platform also adds businessKey, bpmnElementId and actionKey to the input of a BPMN service task; other fields are ignored.",
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The recipient. Falls back to actorUserId when absent."
+          },
+          "actorUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Recipient when userId is absent."
+          },
+          "title": {
+            "type": "string",
+            "description": "Required. The notification title.",
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "description": "Free text under the title."
+          },
+          "type": {
+            "type": "string",
+            "description": "Notification type shown to the recipient; defaults to WORKFLOW."
+          },
+          "priority": {
+            "enum": [
+              "LOW",
+              "NORMAL",
+              "HIGH",
+              "low",
+              "normal",
+              "high"
+            ],
+            "description": "Defaults to NORMAL; case is ignored."
+          },
+          "dedupeKey": {
+            "type": "string",
+            "description": "A notification with the same key for the same person is not created twice."
+          },
+          "targetRoute": {
+            "type": "string",
+            "description": "The workspace route the notification opens, such as /tasks/<id>."
+          },
+          "recipientGroupKey": {
+            "type": "string",
+            "description": "Key of a group, team or department; each active human member gets one notification, deduplicated per member by dedupeKey (or the action request)."
+          },
+          "emailImmediately": {
+            "type": "boolean",
+            "description": "platform.notification.send only: also e-mail each recipient now through the tenant's SMTP server (notificationPolicy.email.smtp), instead of the delayed follow-up."
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "userId"
+            ]
+          },
+          {
+            "required": [
+              "actorUserId"
+            ]
+          },
+          {
+            "required": [
+              "recipientGroupKey"
+            ]
+          }
+        ]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.notification.output.v1",
+        "title": "workflow.platform.notification.output.v1",
+        "description": "The notification as created; for a recipientGroupKey: recipientGroupKey, recipientCount, title, dedupeKey and notifications (notificationId and userId per member).",
+        "type": "object",
+        "properties": {
+          "notificationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "UNREAD",
+              "READ",
+              "ARCHIVED",
+              null
+            ]
+          },
+          "priority": {
+            "enum": [
+              "LOW",
+              "NORMAL",
+              "HIGH",
+              null
+            ]
+          },
+          "dedupeKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "targetRoute": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recipientGroupKey": {
+            "type": "string"
+          },
+          "recipientCount": {
+            "type": "integer"
+          },
+          "notifications": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "notificationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "userId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.notification.digest",
+      "kind": "ASYNC_JOB",
+      "capability": "notification.send",
+      "risk": "MEDIUM",
+      "auditCategory": "NOTIFICATION",
+      "inputSchemaRef": "workflow.platform.notification.digest.input.v1",
+      "outputSchemaRef": "workflow.platform.notification.digest.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.notification.digest.input.v1",
+        "title": "workflow.platform.notification.digest.input.v1",
+        "description": "Input of platform.notification.digest (queued): a bounded list of the open items of a view or query, read as each recipient (so nobody sees an item they cannot open), sent as one in-app notification per recipient. Give exactly one of viewKey and query, and exactly one of recipientGroupKey and userId.",
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "allOf": [
+          {
+            "oneOf": [
+              {
+                "required": [
+                  "viewKey"
+                ]
+              },
+              {
+                "required": [
+                  "query"
+                ]
+              }
+            ]
+          },
+          {
+            "oneOf": [
+              {
+                "required": [
+                  "recipientGroupKey"
+                ]
+              },
+              {
+                "required": [
+                  "userId"
+                ]
+              }
+            ]
+          }
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "intro": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "viewKey": {
+            "type": "string",
+            "description": "A single-scope saved view."
+          },
+          "query": {
+            "type": "object",
+            "required": [
+              "scope"
+            ],
+            "properties": {
+              "scope": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "text": {
+                "type": "string"
+              },
+              "filters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "field"
+                  ],
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "op": {
+                      "type": "string"
+                    },
+                    "value": {},
+                    "valueTo": {}
+                  }
+                }
+              },
+              "sort": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "field"
+                  ],
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "dir": {
+                      "enum": [
+                        "asc",
+                        "desc"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "sort": {
+            "type": "array",
+            "description": "Order of the items; overrides the view's own sort (without it, a view lists in its own order).",
+            "items": {
+              "type": "object",
+              "required": [
+                "field"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "dir": {
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ]
+                }
+              }
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25,
+            "default": 10
+          },
+          "recipientGroupKey": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sendWhenEmpty": {
+            "type": "boolean",
+            "default": false
+          },
+          "dedupeKey": {
+            "type": "string"
+          },
+          "emailImmediately": {
+            "type": "boolean"
+          },
+          "priority": {
+            "enum": [
+              "LOW",
+              "NORMAL",
+              "HIGH"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "default": "DIGEST"
+          },
+          "targetRoute": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.notification.digest.output.v1",
+        "title": "workflow.platform.notification.digest.output.v1",
+        "description": "Counts only, never the items.",
+        "type": "object",
+        "properties": {
+          "recipientGroupKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recipientCount": {
+            "type": "integer"
+          },
+          "notifiedCount": {
+            "type": "integer"
+          },
+          "emptyCount": {
+            "type": "integer"
+          },
+          "noAccessCount": {
+            "type": "integer"
+          },
+          "dedupeKey": {
+            "type": "string"
+          },
+          "notifications": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "notificationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "itemCount": {
+                  "type": "integer"
+                },
+                "total": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.notification.send",
+      "kind": "ASYNC_JOB",
+      "capability": "notification.send",
+      "risk": "MEDIUM",
+      "auditCategory": "NOTIFICATION",
+      "inputSchemaRef": "workflow.platform.notification.input.v1",
+      "outputSchemaRef": "workflow.platform.notification.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.notification.input.v1",
+        "title": "workflow.platform.notification.input.v1",
+        "description": "Input of platform.notification.create (immediate) and platform.notification.send (queued): one in-app notification for one person (userId or actorUserId), or one per active human member of a group, team or department (recipientGroupKey, at most 200 members; give either, not both). The platform also adds businessKey, bpmnElementId and actionKey to the input of a BPMN service task; other fields are ignored.",
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The recipient. Falls back to actorUserId when absent."
+          },
+          "actorUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Recipient when userId is absent."
+          },
+          "title": {
+            "type": "string",
+            "description": "Required. The notification title.",
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "description": "Free text under the title."
+          },
+          "type": {
+            "type": "string",
+            "description": "Notification type shown to the recipient; defaults to WORKFLOW."
+          },
+          "priority": {
+            "enum": [
+              "LOW",
+              "NORMAL",
+              "HIGH",
+              "low",
+              "normal",
+              "high"
+            ],
+            "description": "Defaults to NORMAL; case is ignored."
+          },
+          "dedupeKey": {
+            "type": "string",
+            "description": "A notification with the same key for the same person is not created twice."
+          },
+          "targetRoute": {
+            "type": "string",
+            "description": "The workspace route the notification opens, such as /tasks/<id>."
+          },
+          "recipientGroupKey": {
+            "type": "string",
+            "description": "Key of a group, team or department; each active human member gets one notification, deduplicated per member by dedupeKey (or the action request)."
+          },
+          "emailImmediately": {
+            "type": "boolean",
+            "description": "platform.notification.send only: also e-mail each recipient now through the tenant's SMTP server (notificationPolicy.email.smtp), instead of the delayed follow-up."
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "userId"
+            ]
+          },
+          {
+            "required": [
+              "actorUserId"
+            ]
+          },
+          {
+            "required": [
+              "recipientGroupKey"
+            ]
+          }
+        ]
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.notification.output.v1",
+        "title": "workflow.platform.notification.output.v1",
+        "description": "The notification as created; for a recipientGroupKey: recipientGroupKey, recipientCount, title, dedupeKey and notifications (notificationId and userId per member).",
+        "type": "object",
+        "properties": {
+          "notificationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "UNREAD",
+              "READ",
+              "ARCHIVED",
+              null
+            ]
+          },
+          "priority": {
+            "enum": [
+              "LOW",
+              "NORMAL",
+              "HIGH",
+              null
+            ]
+          },
+          "dedupeKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "targetRoute": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recipientGroupKey": {
+            "type": "string"
+          },
+          "recipientCount": {
+            "type": "integer"
+          },
+          "notifications": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "notificationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "userId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.ocr.enqueue",
+      "kind": "ASYNC_JOB",
+      "capability": "ocr.enqueue",
+      "risk": "MEDIUM",
+      "auditCategory": "OCR",
+      "inputSchemaRef": "workflow.platform.ocr.enqueue.input.v1",
+      "outputSchemaRef": "workflow.platform.ocr.enqueue.output.v1"
+    },
+    {
+      "key": "platform.questions.ask",
+      "kind": "WAIT_FOR_EVENT",
+      "capability": "task.answer",
+      "risk": "MEDIUM",
+      "auditCategory": "HUMAN_INPUT",
+      "inputSchemaRef": "questions.input.v1",
+      "outputSchemaRef": "questions.output.v1"
+    },
+    {
+      "key": "platform.rag.indexFile",
+      "kind": "ASYNC_JOB",
+      "capability": "rag.index-file",
+      "risk": "MEDIUM",
+      "auditCategory": "RAG",
+      "inputSchemaRef": "workflow.platform.rag.index-file.input.v1",
+      "outputSchemaRef": "workflow.platform.rag.index-file.output.v1"
+    },
+    {
+      "key": "platform.rag.retrieve",
+      "kind": "SYNC",
+      "capability": "rag.retrieve",
+      "risk": "LOW",
+      "auditCategory": "RAG",
+      "inputSchemaRef": "workflow.platform.rag.retrieve.input.v1",
+      "outputSchemaRef": "workflow.platform.rag.retrieve.output.v1"
+    },
+    {
+      "key": "platform.search.hybrid",
+      "kind": "SYNC",
+      "capability": "search.hybrid",
+      "risk": "LOW",
+      "auditCategory": "SEARCH",
+      "inputSchemaRef": "workflow.platform.search.hybrid.input.v1",
+      "outputSchemaRef": "workflow.platform.search.hybrid.output.v1"
+    },
+    {
+      "key": "platform.search.query",
+      "kind": "SYNC",
+      "capability": "search.query",
+      "risk": "LOW",
+      "auditCategory": "SEARCH",
+      "inputSchemaRef": "workflow.platform.search.query.input.v1",
+      "outputSchemaRef": "workflow.platform.search.query.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.search.query.input.v1",
+        "title": "workflow.platform.search.query.input.v1",
+        "description": "Input of platform.search.query: a keyword search over the records the acting user may read (the user who started the process, or the schedule's runAsUserId). Fields and operators are those of saved views. The platform also adds businessKey, bpmnElementId and actionKey to the input of a BPMN service task; other fields are ignored.",
+        "type": "object",
+        "properties": {
+          "scope": {
+            "description": "Record scopes to search: FILE, DOSSIER, CASE, TASK, PROCESS or ENTITY. A single string or a list.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "Free text, at most 1000 characters.",
+            "maxLength": 1000
+          },
+          "query": {
+            "type": "string",
+            "description": "Used when text is absent."
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "A field of the searched scope, as in saved views.",
+                  "maxLength": 128
+                },
+                "op": {
+                  "type": "string",
+                  "description": "Operator, as in saved views (eq, in, contains, range, ...). Defaults to eq.",
+                  "maxLength": 32
+                },
+                "value": {
+                  "description": "The value; a list for in."
+                },
+                "valueTo": {
+                  "description": "Upper bound of a range."
+                }
+              }
+            }
+          },
+          "groupBy": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "bucket": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "sort": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "dir": {
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ]
+                }
+              }
+            }
+          },
+          "page": {
+            "type": "object",
+            "properties": {
+              "size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200
+              },
+              "cursor": {
+                "type": "string"
+              }
+            }
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "Used when page is absent."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Used when page is absent: nextCursor of a previous search."
+          },
+          "include": {
+            "type": "object",
+            "properties": {
+              "highlights": {
+                "type": "boolean"
+              },
+              "aggregates": {
+                "type": "boolean"
+              }
+            }
+          },
+          "includeHighlights": {
+            "type": "boolean"
+          },
+          "includeAggregates": {
+            "type": "boolean"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.search.query.output.v1",
+        "title": "workflow.platform.search.query.output.v1",
+        "description": "One page of hits the acting user may read.",
+        "type": "object",
+        "required": [
+          "hits",
+          "hitCount"
+        ],
+        "properties": {
+          "hits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "objectType": {
+                  "type": "string"
+                },
+                "objectId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "score": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "snippet": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "displayName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "updatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "documentFeatures": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "metadata": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "displayLabels": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "object"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "aggregates": {
+            "type": "object"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "engine": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tookMs": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "aclDropped": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Hits removed because the user may not read them."
+          },
+          "hitCount": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.task.assign",
+      "kind": "SYNC",
+      "capability": "task.update",
+      "risk": "LOW",
+      "auditCategory": "WORKFLOW_TASK",
+      "inputSchemaRef": "workflow.platform.task.assign.input.v1",
+      "outputSchemaRef": "workflow.platform.task.output.v1"
+    },
+    {
+      "key": "platform.task.cancel",
+      "kind": "SYNC",
+      "capability": "task.update",
+      "risk": "LOW",
+      "auditCategory": "WORKFLOW_TASK",
+      "inputSchemaRef": "workflow.platform.task.cancel.input.v1",
+      "outputSchemaRef": "workflow.platform.task.output.v1"
+    },
+    {
+      "key": "platform.task.complete",
+      "kind": "SYNC",
+      "capability": "task.update",
+      "risk": "LOW",
+      "auditCategory": "WORKFLOW_TASK",
+      "inputSchemaRef": "workflow.platform.task.complete.input.v1",
+      "outputSchemaRef": "workflow.platform.task.output.v1"
+    },
+    {
+      "key": "platform.task.create",
+      "kind": "SYNC",
+      "capability": "task.management",
+      "risk": "MEDIUM",
+      "auditCategory": "TASK",
+      "inputSchemaRef": "workflow.platform.task.create.input.v1",
+      "outputSchemaRef": "workflow.platform.task.create.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.task.create.input.v1",
+        "title": "workflow.platform.task.create.input.v1",
+        "description": "Input of platform.task.create: creates (or, on a retry of the same service task, finds again) one open task. The platform also adds businessKey, bpmnElementId and actionKey to the input of a BPMN service task; other fields are ignored.",
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Required. The task title.",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "taskDefinitionKey": {
+            "type": "string",
+            "description": "The task definition whose viewer, outcomes and SLA apply."
+          },
+          "type": {
+            "type": "string",
+            "description": "Task type; defaults to taskDefinitionKey."
+          },
+          "taskType": {
+            "type": "string",
+            "description": "Used when type is absent."
+          },
+          "category": {
+            "type": "string",
+            "description": "Defaults to workflow-action."
+          },
+          "severity": {
+            "type": "string",
+            "description": "Defaults to info."
+          },
+          "assigneeType": {
+            "enum": [
+              "USER",
+              "GROUP",
+              "QUEUE",
+              "AGENT"
+            ],
+            "description": "Inferred when omitted: queue, then group, agent, user; GROUP if none is given."
+          },
+          "assigneeUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assigneeGroupKey": {
+            "type": "string"
+          },
+          "assigneePrincipalKey": {
+            "type": "string",
+            "description": "Used when assigneeGroupKey is absent."
+          },
+          "assigneeQueueKey": {
+            "type": "string"
+          },
+          "assigneeAgentKey": {
+            "type": "string"
+          },
+          "objectType": {
+            "type": "string",
+            "description": "The kind of record the task is about."
+          },
+          "objectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The record the task is about."
+          },
+          "objectLabel": {
+            "type": "string"
+          },
+          "reporterType": {
+            "type": "string",
+            "description": "Who raised the task; defaults to SYSTEM."
+          },
+          "reporterUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reporterAgentKey": {
+            "type": "string"
+          },
+          "actionLabel": {
+            "type": "string",
+            "description": "Defaults to Open task."
+          },
+          "route": {
+            "type": "string",
+            "description": "Defaults to /tasks."
+          },
+          "slaPolicyKey": {
+            "type": "string",
+            "description": "An SLA policy for the task's deadline."
+          },
+          "actorUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Recorded as the creator."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.task.create.output.v1",
+        "title": "workflow.platform.task.create.output.v1",
+        "description": "The open task.",
+        "type": "object",
+        "required": [
+          "taskId"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string"
+          },
+          "displayId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "assigneeType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assigneeUserId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assigneeGroupKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assigneeQueueKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    {
+      "key": "platform.task.update",
+      "kind": "SYNC",
+      "capability": "task.update",
+      "risk": "LOW",
+      "auditCategory": "WORKFLOW_TASK",
+      "inputSchemaRef": "workflow.platform.task.update.input.v1",
+      "outputSchemaRef": "workflow.platform.task.output.v1"
+    },
+    {
+      "key": "platform.thumbnail.enqueue",
+      "kind": "ASYNC_JOB",
+      "capability": "thumbnail.enqueue",
+      "risk": "MEDIUM",
+      "auditCategory": "THUMBNAIL",
+      "inputSchemaRef": "workflow.platform.thumbnail.enqueue.input.v1",
+      "outputSchemaRef": "workflow.platform.thumbnail.enqueue.output.v1"
+    },
+    {
+      "key": "platform.workflow.startProcess",
+      "kind": "FIRE_AND_FORGET",
+      "capability": "workflow.start-process",
+      "risk": "MEDIUM",
+      "auditCategory": "WORKFLOW",
+      "inputSchemaRef": "workflow.platform.workflow.start-process.input.v1",
+      "outputSchemaRef": "workflow.platform.workflow.start-process.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.workflow.start-process.input.v1",
+        "title": "workflow.platform.workflow.start-process.input.v1",
+        "description": "Input of platform.workflow.startProcess: starts another process of the package, from a process or a schedule. The platform also adds businessKey, bpmnElementId and actionKey to the input of a BPMN service task; other fields are ignored.",
+        "type": "object",
+        "properties": {
+          "processKey": {
+            "type": "string",
+            "description": "The process to start. Without it the action is skipped (PROCESS_KEY_MISSING)."
+          },
+          "businessKey": {
+            "type": "string",
+            "description": "The new process's business key; defaults to the calling process's."
+          },
+          "variables": {
+            "type": "object",
+            "description": "Start variables. The platform sets actorUserId; a scheduled start is checked against the process's start form."
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "false skips the start (DISABLED)."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.workflow.start-process.output.v1",
+        "title": "workflow.platform.workflow.start-process.output.v1",
+        "description": "The start command, or why it was skipped.",
+        "type": "object",
+        "required": [
+          "started"
+        ],
+        "properties": {
+          "started": {
+            "type": "boolean"
+          },
+          "skipped": {
+            "type": "boolean"
+          },
+          "skipReason": {
+            "enum": [
+              "PROCESS_KEY_MISSING",
+              "DISABLED"
+            ]
+          },
+          "processKey": {
+            "type": "string"
+          },
+          "businessKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "commandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "engineProcessInstanceId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "workflow.message.correlate",
+      "kind": "SYNC",
+      "capability": "workflow.message.correlate",
+      "risk": "LOW",
+      "auditCategory": "WORKFLOW_CONTROL",
+      "inputSchemaRef": "workflow.message.correlate.input.v1",
+      "outputSchemaRef": "workflow.command.output.v1"
+    },
+    {
+      "key": "workflow.process.cancel",
+      "kind": "SYNC",
+      "capability": "workflow.process.cancel",
+      "risk": "MEDIUM",
+      "auditCategory": "WORKFLOW_CONTROL",
+      "inputSchemaRef": "workflow.process.cancel.input.v1",
+      "outputSchemaRef": "workflow.command.output.v1"
+    },
+    {
+      "key": "workflow.process.start",
+      "kind": "SYNC",
+      "capability": "workflow.process.start",
+      "risk": "LOW",
+      "auditCategory": "WORKFLOW_CONTROL",
+      "inputSchemaRef": "workflow.process.start.input.v1",
+      "outputSchemaRef": "workflow.command.output.v1"
+    }
+  ]
+}

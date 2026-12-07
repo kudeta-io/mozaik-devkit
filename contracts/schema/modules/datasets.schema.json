@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/modules/datasets-v1.json",
+  "title": "Datasets",
+  "description": "Typed tables a tenant fills by pushing CSV or JSON rows and queries with read-only SQL. A definition must be active before rows are imported; adding a column is free, changing a key or a column type requires a full reload of that table.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "datasets"
+  ],
+  "properties": {
+    "datasets": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "name",
+          "tables"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "description": "Package identity of the definition, qualified by the module namespace like every other definition."
+          },
+          "name": {
+            "$ref": "#/$defs/name",
+            "description": "Name of the dataset at runtime: the schema qualifier in SQL (`name.table`) and in the REST and MCP APIs. Unique across the package."
+          },
+          "tables": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "key",
+                "columns"
+              ],
+              "properties": {
+                "name": {
+                  "$ref": "#/$defs/name"
+                },
+                "key": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "uniqueItems": true,
+                  "description": "Columns that identify a row. A row with the same key replaces the earlier one on an UPSERT import.",
+                  "items": {
+                    "$ref": "#/$defs/name"
+                  }
+                },
+                "columns": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 200,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "type"
+                    ],
+                    "properties": {
+                      "name": {
+                        "$ref": "#/$defs/name"
+                      },
+                      "type": {
+                        "enum": [
+                          "STRING",
+                          "INT",
+                          "LONG",
+                          "DECIMAL",
+                          "DOUBLE",
+                          "BOOLEAN",
+                          "DATE",
+                          "TIMESTAMP"
+                        ]
+                      },
+                      "index": {
+                        "type": "boolean",
+                        "description": "Index this column for fast filtering. At most two integer-like, two decimal and two text columns per table; DATE, TIMESTAMP and BOOLEAN cannot be indexed."
+                      }
+                    }
+                  }
+                },
+                "search": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "uniqueItems": true,
+                  "description": "STRING columns indexed for full-text search.",
+                  "items": {
+                    "$ref": "#/$defs/name"
+                  }
+                }
+              }
+            }
+          },
+          "queries": {
+            "type": "array",
+            "maxItems": 200,
+            "description": "Reviewed, parameterised SELECT statements that callers such as apps run by name instead of sending SQL. Each is validated when the dataset is activated; reference columns and tables as `dataset.table` and parameters as `:name`.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "sql"
+              ],
+              "properties": {
+                "name": {
+                  "$ref": "#/$defs/name"
+                },
+                "sql": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20000,
+                  "description": "A single read-only SELECT (or WITH ... SELECT) in PostgreSQL syntax."
+                },
+                "params": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "type"
+                    ],
+                    "properties": {
+                      "name": {
+                        "$ref": "#/$defs/name"
+                      },
+                      "type": {
+                        "enum": [
+                          "STRING",
+                          "INT",
+                          "LONG",
+                          "DECIMAL",
+                          "DOUBLE",
+                          "BOOLEAN",
+                          "DATE",
+                          "TIMESTAMP"
+                        ]
+                      },
+                      "required": {
+                        "type": "boolean",
+                        "description": "Defaults to true; a parameter with a default is never missing."
+                      },
+                      "defaultValue": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ],
+                        "description": "Used when the caller sends no value."
+                      }
+                    }
+                  }
+                },
+                "rowLimit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000,
+                  "description": "Rows a call may return (default 10000)."
+                }
+              }
+            }
+          },
+          "feeds": {
+            "type": "array",
+            "maxItems": 20,
+            "description": "Pulls that fill a table of this dataset from a source the tenant's integration connection reaches: a database (`sql`) or an HTTP API (`http`). A feed runs when an administrator asks or when a tenant schedule fires the action platform.dataset.runFeed with its dataset and feed (at most every 5 minutes); a run imports through the same atomic import as a pushed file. The source must be one the platform allows (an operator lists databases in `mozaik.dataset.feeds.allowed-databases` and APIs in the outbound origins).",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "table",
+                "connectionKey"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "sql"
+                  ]
+                },
+                {
+                  "required": [
+                    "http"
+                  ]
+                }
+              ],
+              "properties": {
+                "key": {
+                  "$ref": "#/$defs/name",
+                  "description": "Name of the feed within the dataset."
+                },
+                "table": {
+                  "$ref": "#/$defs/name",
+                  "description": "The table of this dataset the feed fills."
+                },
+                "mode": {
+                  "enum": [
+                    "REPLACE",
+                    "UPSERT"
+                  ],
+                  "description": "REPLACE (the default) swaps the whole table for what the source returned; UPSERT merges the rows by the table's key, for incremental feeds."
+                },
+                "connectionKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+                  "description": "Key of the integration connection to read: providerType JDBC for sql, HTTP for http."
+                },
+                "sql": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20000,
+                  "description": "For a JDBC connection: one SELECT (or WITH ... SELECT) in the source database's own dialect, with `:name` parameters from `params`. It runs read-only, but use an account that can only read."
+                },
+                "params": {
+                  "type": "object",
+                  "maxProperties": 20,
+                  "propertyNames": {
+                    "$ref": "#/$defs/name"
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "description": "Values of the SQL's `:name` parameters. An ISO instant binds as a timestamp and a whole number as an integer; anything else as text. Values may use `${lastSuccessAt}` or `${lastSuccessAt:-default}`: the start of the feed's last committed run."
+                },
+                "http": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path"
+                  ],
+                  "description": "For an HTTP connection: a GET under the connection's base URL that answers JSON.",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "pattern": "^/",
+                      "maxLength": 1024,
+                      "description": "Path under the connection's base URL. Values may use `${lastSuccessAt}` or `${lastSuccessAt:-default}`: the start of the feed's last committed run."
+                    },
+                    "query": {
+                      "type": "object",
+                      "maxProperties": 20,
+                      "additionalProperties": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "description": "Query parameters of the first request. Values may use `${lastSuccessAt}` or `${lastSuccessAt:-default}`: the start of the feed's last committed run."
+                    },
+                    "items": {
+                      "type": "string",
+                      "pattern": "^(/[^/]*)*$",
+                      "description": "JSON pointer to the list of rows in the answer, such as `/data`; the answer itself when absent. Each item is a JSON object."
+                    },
+                    "next": {
+                      "type": "string",
+                      "pattern": "^(/[^/]*)*$",
+                      "description": "JSON pointer to the next page's address in the answer, such as `/links/next`; it must stay on the connection's origin. Paging stops when it is missing or a page is empty."
+                    }
+                  }
+                },
+                "mapping": {
+                  "type": "object",
+                  "maxProperties": 200,
+                  "propertyNames": {
+                    "$ref": "#/$defs/name"
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^\\S+$"
+                  },
+                  "description": "Per table column, the source field (column or JSON property, case-insensitive) it comes from. A column not listed reads the field with its own name."
+                },
+                "maxRows": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5000000,
+                  "description": "Rows a run may read (default 1000000); a source returning more fails the run and leaves the table as it was."
+                },
+                "timeoutSeconds": {
+                  "type": "integer",
+                  "minimum": 10,
+                  "maximum": 3600,
+                  "description": "Time the source has to answer a query or request (default 300)."
+                },
+                "maxRejected": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000,
+                  "description": "Rows the import may reject before the run fails and the table is left as it was (default 0)."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,62}$"
+    }
+  }
+}

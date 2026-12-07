@@ -1,0 +1,179 @@
+/*
+ * Mozaik app SDK (bridge apiVersion 1). Copy this file into your app bundle and load it with a
+ * relative <script src="mozaik-app-sdk.js"></script>; apps cannot load scripts from other origins.
+ *
+ *   const mozaik = await window.mozaikConnect();
+ *   const result = await mozaik.datasets.query("gold", "revenue_by_month", { year: 2026 });
+ *   // result = { columns: [{name, type}], rows: [[...]], rowCount, truncated, elapsedMs }
+ *
+ * The app runs in a sandboxed frame with no network access. Everything goes to the workspace over
+ * a message channel and runs as the person viewing the app, limited to what the package declares
+ * in `permissions`.
+ */
+(function () {
+  "use strict";
+  var API_VERSION = 1;
+
+  window.mozaikConnect = function mozaikConnect() {
+    return new Promise(function (resolve, reject) {
+      var port = null;
+      var counter = 0;
+      var pending = {};
+      var timer = setTimeout(function () {
+        reject(new Error("The workspace did not answer"));
+      }, 10000);
+
+      function call(method, params) {
+        return new Promise(function (ok, fail) {
+          var id = String(++counter);
+          pending[id] = { ok: ok, fail: fail };
+          port.postMessage({ id: id, method: method, params: params || {} });
+        });
+      }
+
+      window.addEventListener("message", function onInit(event) {
+        if (event.source !== window.parent) return;
+        var data = event.data;
+        if (!data || data.type !== "mozaik:init" || !event.ports || !event.ports[0]) return;
+        window.removeEventListener("message", onInit);
+        clearTimeout(timer);
+        port = event.ports[0];
+        port.onmessage = function (message) {
+          var reply = message.data;
+          var entry = reply && pending[reply.id];
+          if (!entry) return;
+          delete pending[reply.id];
+          if (reply.ok) entry.ok(reply.result);
+          else {
+            var error = new Error(reply.error && reply.error.message);
+            error.code = reply.error && reply.error.code;
+            entry.fail(error);
+          }
+        };
+        resolve({
+          apiVersion: data.apiVersion,
+          app: data.app,
+          context: data.context, // { locale, theme: "light" | "dark", viewer: { id, displayName } | null }
+          datasets: {
+            /** Runs a named query the package granted: (dataset, name, params?, rowLimit?). */
+            query: function (dataset, name, params, rowLimit) {
+              return call("datasets.query", { dataset: dataset, name: name, params: params, rowLimit: rowLimit });
+            },
+            /** The granted queries of a dataset with their declared parameters. */
+            queries: function (dataset) {
+              return call("datasets.queries", { dataset: dataset });
+            },
+          },
+          /** Small per-user settings; needs `permissions.storage`. */
+          storage: {
+            get: function (key) {
+              return call("storage.get", { key: key });
+            },
+            set: function (key, value) {
+              return call("storage.set", { key: key, value: value });
+            },
+          },
+          host: {
+            /** Asks the workspace to size the frame (200 to 8000 px). */
+            resize: function (height) {
+              return call("host.resize", { height: height });
+            },
+            /** Opens a workspace location such as "/datasets", "/apps/other" or "/tasks/<id>". */
+            navigate: function (to) {
+              return call("host.navigate", { to: to });
+            },
+            /**
+             * Offers the viewer a file to save; needs `permissions.downloads`. `content` is text, an
+             * ArrayBuffer or typed array, or base64 with { encoding: "base64" }. The type follows the
+             * name's extension: csv, json, txt, pdf, png, jpg or xlsx, at most 10 MB. It resolves
+             * once the viewer saves it and rejects with code "cancelled" when they decline.
+             */
+            download: function (name, content, options) {
+              var bytes = content && content.buffer instanceof ArrayBuffer && !(content instanceof ArrayBuffer)
+                ? content.buffer.slice(content.byteOffset, content.byteOffset + content.byteLength)
+                : content;
+              return call("host.download", {
+                name: name,
+                content: bytes,
+                encoding: options && options.encoding,
+              });
+            },
+            /**
+             * Offers the viewer to open an https address in a new tab; its origin must be listed in
+             * `permissions.links`. Rejects with code "cancelled" when they decline.
+             */
+            openExternal: function (url) {
+              return call("host.openExternal", { url: url });
+            },
+          },
+          /** Services the package lists in `permissions.services`. */
+          services: {
+            /** The granted services the viewer may start, optionally in a space: (options?). */
+            list: function (options) {
+              return call("services.list", { space: options && options.space });
+            },
+            /**
+             * Starts a service after the viewer confirms in the workspace: (key, input, options?)
+             * with options { space, title, requestId }. Resolves to { runId, requestId }. Pass the
+             * same requestId to retry safely: a start is made once per requestId.
+             */
+            start: function (key, input, options) {
+              return call("services.start", {
+                key: key,
+                input: input,
+                space: options && options.space,
+                title: options && options.title,
+                requestId: options && options.requestId,
+              });
+            },
+            /** The state of a start: (runId). */
+            run: function (runId) {
+              return call("services.run", { runId: runId });
+            },
+          },
+          /** Tasks of the task definitions the package lists in `permissions.tasks`. */
+          tasks: {
+            /** (definition, options?) with options { view: "mine" | "available" | "all", limit }. */
+            list: function (definition, options) {
+              return call("tasks.list", {
+                definition: definition,
+                view: options && options.view,
+                limit: options && options.limit,
+              });
+            },
+            get: function (taskId) {
+              return call("tasks.get", { taskId: taskId });
+            },
+            /**
+             * Completes an open task whose `completable` is true: (taskId, outcome, options?) with
+             * options { comment, input, formRevision }. The outcome is one of the task's outcomes.
+             * A task with a `form` takes its input and the form's `revision` as it was read. Rejects
+             * with code "conflict" when the task is no longer open or changed meanwhile.
+             */
+            complete: function (taskId, outcome, options) {
+              return call("tasks.complete", {
+                taskId: taskId,
+                outcome: outcome,
+                comment: options && options.comment,
+                input: options && options.input,
+                formRevision: options && options.formRevision,
+              });
+            },
+            /**
+             * Changes an open task of a definition the package lists in `permissions.taskUpdates`:
+             * (taskId, changes, revision). changes holds any of { title, description, severity,
+             * dueAt, assignee }; assignee is "me", { user }, { group } or { queue }. revision is the
+             * task's `revision` as read. Rejects with code "conflict" when the task changed meanwhile:
+             * read it again and show the viewer the current task before they change it again.
+             */
+            update: function (taskId, changes, revision) {
+              return call("tasks.update", { taskId: taskId, changes: changes, revision: revision });
+            },
+          },
+        });
+      });
+
+      window.parent.postMessage({ type: "mozaik:hello", apiVersion: API_VERSION }, "*");
+    });
+  };
+})();

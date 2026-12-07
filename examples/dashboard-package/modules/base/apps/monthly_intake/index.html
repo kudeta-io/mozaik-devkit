@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Monthly intake</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Documents received per month</h1>
+      <label>Year <select id="year"></select></label>
+      <button id="export" type="button" disabled>Export CSV</button>
+    </header>
+    <p id="status" class="status">Loading…</p>
+    <div id="chart" class="chart" hidden></div>
+    <script src="mozaik-app-sdk.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

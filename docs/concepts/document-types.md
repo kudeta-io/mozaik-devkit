@@ -1,0 +1,99 @@
+---
+title: "Document types"
+description: "Document types describe business documents, such as a supplier invoice, contract or correspondence letter."
+---
+
+**Concept key:** `documentTypes`. **Source:** a directory selected by `definitions.documentTypes`.
+
+Document types describe business documents, such as a supplier invoice, contract or correspondence letter. Use them to establish which metadata, entity roles, classification rules, display conventions and processing requirements apply once a document is recognized as that type.
+
+The example reuses a metadata term and assigns a default taxonomy category. Further fields bind entity roles, extraction hints, deterministic routing rules, evidence mappings or a processing profile. Classification itself is done by the intake pipeline selected in an [intake profile](intake-profiles.md); the Mozaik Default Pipeline does not classify.
+
+**Example file:** `src/document-types/example.json`.
+
+**Example schema:** [documentTypes-documentTypes.schema.json](../../contracts/schema/definitions/documentTypes-documentTypes.schema.json).
+
+```json
+{
+  "key": "office.supplier-invoice",
+  "label": "Supplier invoice",
+  "defaultTaxonomyNodeKeys": [
+    "office.finance"
+  ],
+  "fields": [
+    {
+      "termKey": "office.invoice-number",
+      "required": true
+    }
+  ],
+  "icon": "file-text",
+  "display": {
+    "iconColor": "#0F766E"
+  }
+}
+```
+
+**Complete example package:** [gmail-intake-package](../../examples/gmail-intake-package/package-manifest.json).
+
+## Fields
+
+- `fields`: the metadata of this type. Each entry references a [term](terms.md) by `termKey` and may set `required`, an entity reference (`referenceKind: "entity"`, `referenceEntityTypeKey`, `defaultInputWidget: "entity-picker"`), `requiresRefinement` (the value must be resolved to an entity; needs `referenceEntityTypeKey`), `derivedFromEntityRole`/`derivedFromEntityAttribute` (fill the field from a resolved entity role) and `evidenceMappings` (copy a value from deterministic evidence such as a Swiss QR bill).
+- `entityRoles`: the business parties a document of this type names, such as supplier and recipient. Each role has a `roleKey`, `label`, `entityTypeKey` or `allowedEntityTypeKeys`, `cardinality` (`SINGLE` or `MULTIPLE`), identifier hints (`candidateAttributes`, `strongIdentifierKeys`, `weakIdentifierKeys`), an `extractionHint` for the model, `disallowSameEntityAsRoleKeys`, `autoCreateOnNoMatch`, `manualCreateAllowed` and `requiredForActivation`.
+- `aiExtractionHints`: short instructions given to the model when it classifies or extracts metadata for this type.
+- `routingRules`: deterministic classification from a decoded QR code or barcode, before any model is asked. Each rule has a `key`, a `type` (`QR_JSON_PATH` with `jsonPath`/`equals`, `PREFIX`, `CONTAINS`, `REGISTRY_ID` or `SWISS_QR_BILL`) and an optional `confidence` (0–1).
+- `defaultTaxonomyNodeKeys`, `allowedTaxonomyNodeKeys`, `taxonomyPolicy`: default and compatible [taxonomy](taxonomy.md) nodes. `taxonomyPolicy` is `suggested` (default), `open` or `strict`; with `strict`, assigning a node outside the allowed set is refused. The single-node `taxonomyNodeKey` is the legacy form.
+- `processingProfileKey`: the [processing profile](processing-profiles.md) for documents of this type.
+- `processingCapabilities.requiresTableExtraction`: text preparation must produce real table cells for this type.
+- `secondaryWorkflowProcessKey`: a [BPMN](bpmn-definitions.md) process key a custom intake workflow can look up (action `platform.file.resolveSecondaryWorkflow`) to continue after classification; it must be a deployed process. The standard pipelines do not start it.
+- `display`: `iconColor`, `documentNameTemplate` (calculated names from metadata tokens such as `{{document_date}}`), `fallbackMode` (`original_name` or `file_id`) and `metadataLayout`.
+- `icon`, `status`, `description`: appearance, `ACTIVE`/`INACTIVE`, help text.
+
+An entity role and a field derived from it, as an example:
+
+```json
+{
+  "entityRoles": [
+    {
+      "roleKey": "supplier",
+      "label": "Invoice issuer",
+      "entityTypeKey": "office.organization",
+      "strongIdentifierKeys": ["vat_number", "iban"],
+      "extractionHint": "The organization sending the bill, not the customer.",
+      "disallowSameEntityAsRoleKeys": ["recipient"]
+    }
+  ],
+  "fields": [
+    {
+      "termKey": "office.supplier",
+      "derivedFromEntityRole": "supplier",
+      "referenceKind": "entity",
+      "referenceEntityTypeKey": "office.organization",
+      "defaultInputWidget": "entity-picker",
+      "requiresRefinement": true
+    }
+  ]
+}
+```
+
+## Appearance
+
+A document type has its own visual identity, independent of taxonomy nodes and workflow status. Set the top-level `icon` to a supported Mozaik icon key and `display.iconColor` to a hexadecimal color (`#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`). Omit either for the application fallback; malformed colors are rejected. Do not put SVG or CSS in these fields. When editing appearance, keep the other `display` settings. Use a coherent palette across related types; color identifies the type and must not suggest approval, error or lifecycle state.
+
+**Keep the boundary clear.** A type is not an individual file or an approval. Reclassifying a file can change applicable processing and validation; existing executions may keep their pinned definitions. Extraction hints guide a model; they are not validation, and a routing rule match is not a business check.
+
+Full contract: [documentTypes schema](../../contracts/schema/modules/document-types.schema.json).
+
+## Connects to
+
+- [Terms](terms.md) — `fields[].termKey` references the metadata terms of the type.
+- [Taxonomy](taxonomy.md) — `defaultTaxonomyNodeKeys` and `allowedTaxonomyNodeKeys` reference nodes.
+- [Entity types](entity-types.md) — `entityRoles[].entityTypeKey`/`allowedEntityTypeKeys` and `fields[].referenceEntityTypeKey` reference entity types.
+- [Processing profiles](processing-profiles.md) — `processingProfileKey` selects one.
+- [BPMN definitions](bpmn-definitions.md) — `secondaryWorkflowProcessKey` names a deployed process.
+- [Intake profiles](intake-profiles.md) — the selected pipeline classifies documents into these types.
+- [Document features](document-features.md) — `defaultDocumentTypeKey` points a feature at a type.
+- [Document seeds](document-seeds.md), [Sources](sources.md), [ePost](epost.md) — assign a type with `documentTypeKey`/`defaultDocumentTypeKey`.
+- [Document templates](document-templates.md) — bindings read entity roles by `roleKey`.
+- [Knowledge bases](knowledge-bases.md) — `documentTypeKeys` filters a scope by type.
+- [Spaces](spaces.md) — `enabledDocumentTypeKeys` lists the types relevant to a space.
+- [Tenant settings](tenant-settings.md) — `dossierBrowsing` places types in a dossier tree with `documentTypePlacements`.

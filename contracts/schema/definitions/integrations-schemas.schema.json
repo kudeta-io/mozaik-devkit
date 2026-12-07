@@ -1,0 +1,497 @@
+{
+  "type": "object",
+  "required": [
+    "key"
+  ],
+  "properties": {
+    "key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "pathArray": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "pattern": "^(?!/)(?!.*\\.\\.)(?!.*\\\\).+$"
+      }
+    },
+    "mcpConnection": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "providerType",
+        "baseUrl",
+        "auth",
+        "tools"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,47}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "providerType": {
+          "const": "MCP"
+        },
+        "baseUrl": {
+          "type": "string",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "status": {
+          "enum": [
+            "ACTIVE",
+            "INACTIVE"
+          ]
+        },
+        "transport": {
+          "const": "STREAMABLE_HTTP"
+        },
+        "auth": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "NONE",
+                "BEARER",
+                "API_KEY"
+              ]
+            },
+            "headerName": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9-]{0,63}$"
+            },
+            "apiKeySecretRef": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "BEARER",
+                      "API_KEY"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "apiKeySecretRef"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "const": "API_KEY"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "headerName"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "const": "NONE"
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "apiKeySecretRef"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "headerName"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
+        },
+        "maxResponseBytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 1048576
+        },
+        "tools": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "alias",
+              "remoteName",
+              "inputSchema",
+              "mutating"
+            ],
+            "properties": {
+              "alias": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,47}$"
+              },
+              "remoteName": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "inputSchema": {
+                "type": "object"
+              },
+              "outputSchema": {
+                "type": "object"
+              },
+              "mutating": {
+                "type": "boolean"
+              },
+              "requiresApproval": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "providerType"
+            ],
+            "properties": {
+              "providerType": {
+                "const": "MCP"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/mcpConnection"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "providerType"
+            ],
+            "properties": {
+              "providerType": {
+                "const": "JDBC"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/jdbcConnection"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "providerType"
+            ],
+            "properties": {
+              "providerType": {
+                "const": "HTTP"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/httpConnection"
+          }
+        }
+      ]
+    },
+    "jdbcConnection": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "providerType",
+        "baseUrl",
+        "auth"
+      ],
+      "description": "A database that dataset feeds read. The platform must also list its host and port in `mozaik.dataset.feeds.allowed-databases`.",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "providerType": {
+          "const": "JDBC"
+        },
+        "baseUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^jdbc:(postgresql|sqlserver)://",
+          "description": "`jdbc:postgresql://host[:port]/database[?sslmode=...]` or `jdbc:sqlserver://host[:port];databaseName=...`. Only connection properties that cannot load code or redirect the connection are accepted: for PostgreSQL sslmode, ssl, ApplicationName and currentSchema; for SQL Server databaseName, encrypt, trustServerCertificate, hostNameInCertificate, applicationName and loginTimeout."
+        },
+        "status": {
+          "enum": [
+            "ACTIVE",
+            "INACTIVE"
+          ]
+        },
+        "auth": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "username",
+            "passwordSecretRef"
+          ],
+          "properties": {
+            "mode": {
+              "const": "PASSWORD"
+            },
+            "username": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "passwordSecretRef": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Key of the secret holding the password."
+            }
+          }
+        }
+      }
+    },
+    "httpConnection": {
+      "type": "object",
+      "description": "An HTTP system that outbound APIs call.",
+      "properties": {
+        "defaults": {
+          "type": "object",
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 90000,
+              "description": "How long one call may take, connecting and reading the whole answer included. Default 30000 (30 s)."
+            }
+          }
+        }
+      }
+    },
+    "outboundApi": {
+      "type": "object",
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connectionKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ]
+            },
+            "path": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "query": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            }
+          }
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "successStatuses": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 599
+              }
+            },
+            "maxBodyBytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4194304,
+              "description": "Largest answer read, in bytes; a larger one fails the call with OUTBOUND_RESPONSE_TOO_LARGE. Default 1048576 (1 MiB)."
+            },
+            "resultMapping": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 2048
+              }
+            }
+          }
+        }
+      }
+    },
+    "workflowBindingSet": {
+      "type": "object",
+      "required": [
+        "processKey"
+      ],
+      "properties": {
+        "processKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bindings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "bpmnElementId",
+              "outboundApiKey"
+            ],
+            "properties": {
+              "bpmnElementId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "outboundApiKey": {
+                "type": "string",
+                "minLength": 1
+              },
+              "input": {
+                "type": "object",
+                "description": "Values the outbound API reads as ${input.<name>}. A value that is one whole placeholder keeps its JSON type; a placeholder inside text renders as text."
+              },
+              "result": {
+                "type": "object",
+                "required": [
+                  "messageName"
+                ],
+                "properties": {
+                  "messageName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "correlationBusinessKey": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "variables": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              },
+              "failure": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "messageName"
+                ],
+                "description": "The BPMN message sent when the call fails for good, so the process can take its error path. Its variables read ${error.code}, ${error.message}, ${error.status}, ${response.body.<path>} and ${integrationRequest.id}.",
+                "properties": {
+                  "messageName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "correlationBusinessKey": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "description": "Defaults to result.correlationBusinessKey."
+                  },
+                  "variables": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "title": "integrations definition"
+}

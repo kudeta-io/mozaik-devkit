@@ -1,0 +1,17 @@
+{
+  "key": "weekly-operations",
+  "label": "Weekly operations",
+  "spaceKeys": [
+    "operations"
+  ],
+  "widgets": [
+    {
+      "key": "arrivals",
+      "label": "Tasks created over the last seven days",
+      "visualization": "BAR",
+      "metricKeys": [
+        "created-week"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,335 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "providerType",
+    "authMode",
+    "name"
+  ],
+  "properties": {
+    "key": {
+      "$ref": "#/$defs/key"
+    },
+    "providerType": {
+      "type": "string",
+      "enum": [
+        "DROPBOX",
+        "GOOGLE_DRIVE",
+        "SHAREPOINT",
+        "ONEDRIVE",
+        "S3",
+        "CUSTOM_DMS",
+        "GMAIL"
+      ]
+    },
+    "authMode": {
+      "type": "string",
+      "enum": [
+        "OAUTH2",
+        "SERVICE_ACCOUNT",
+        "API_KEY",
+        "NONE"
+      ]
+    },
+    "name": {
+      "$ref": "#/$defs/label"
+    },
+    "accountLabel": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255
+      }
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": true,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "access_token"
+            ]
+          },
+          {
+            "required": [
+              "refresh_token"
+            ]
+          },
+          {
+            "required": [
+              "client_secret"
+            ]
+          },
+          {
+            "required": [
+              "password"
+            ]
+          }
+        ]
+      }
+    },
+    "secretRef": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 512
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "PENDING",
+        "CONNECTED",
+        "DISABLED",
+        "ERROR"
+      ]
+    },
+    "mailboxAddress": {
+      "type": "string",
+      "format": "email",
+      "maxLength": 320,
+      "description": "Expected Gmail mailbox identity. OAuth must authorize this mailbox; credentials are stored outside the package.",
+      "pattern": "^[^\\s@]+@[^\\s@]+$"
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "providerType": {
+            "const": "GMAIL"
+          }
+        },
+        "required": [
+          "providerType"
+        ]
+      },
+      "then": {
+        "required": [
+          "mailboxAddress"
+        ],
+        "properties": {
+          "authMode": {
+            "const": "OAUTH2"
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "const": "https://www.googleapis.com/auth/gmail.readonly"
+            }
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "DISABLED"
+            ],
+            "description": "Package declarations cannot assert runtime authorization readiness."
+          },
+          "config": {
+            "type": "object",
+            "maxProperties": 0,
+            "description": "Gmail credentials and protocol state are runtime-owned. Intake settings belong in the email policy."
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "mailboxAddress"
+          ]
+        }
+      },
+      "properties": {
+        "$order": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+        }
+      }
+    }
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "emailIntake": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "labelIds",
+        "initialImport",
+        "content"
+      ],
+      "description": "Declarative email intake policy. OAuth credentials, Gmail history cursors and processing state are runtime data, never package fields.",
+      "properties": {
+        "labelIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": "Gmail label IDs. A message must carry all selected labels. Use INBOX for the inbox."
+        },
+        "initialImport": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "FUTURE_ONLY",
+                "SINCE_DATE"
+              ]
+            },
+            "receivedAfter": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "const": "SINCE_DATE"
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              },
+              "then": {
+                "required": [
+                  "receivedAfter"
+                ]
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "receivedAfter"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "content": {
+          "const": "ATTACHMENTS",
+          "description": "Import attachments and preserve the original email as provenance."
+        },
+        "pollIntervalSeconds": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 86400,
+          "default": 60
+        },
+        "intakeProfileKey": {
+          "$ref": "#/$defs/key",
+          "description": "Configured intake profile. Omit to use the tenant default."
+        },
+        "metadataAssignments": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/emailMetadataAssignment"
+          }
+        }
+      }
+    },
+    "emailMetadataAssignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "documentTypeKey",
+        "termKey",
+        "mode"
+      ],
+      "description": "Applies only after the document has the referenced type; does not classify the document. One assignment per type and term.",
+      "properties": {
+        "documentTypeKey": {
+          "$ref": "#/$defs/key"
+        },
+        "termKey": {
+          "$ref": "#/$defs/key"
+        },
+        "mode": {
+          "enum": [
+            "DEFAULT",
+            "FIXED"
+          ],
+          "description": "DEFAULT supplies an initial value; extraction and review may refine it. FIXED prevents automatic extraction from replacing the connector value; authorized human editing remains possible."
+        },
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Literal value validated against the referenced metadata term."
+        },
+        "sourceAttribute": {
+          "enum": [
+            "MAILBOX_ADDRESS",
+            "FROM_ADDRESS",
+            "SUBJECT",
+            "RECEIVED_AT",
+            "MESSAGE_ID"
+          ],
+          "description": "Email attribute copied into the metadata field. FROM_ADDRESS is sender-provided data, not an authorization identity."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "value"
+          ],
+          "not": {
+            "required": [
+              "sourceAttribute"
+            ]
+          }
+        },
+        {
+          "required": [
+            "sourceAttribute"
+          ],
+          "not": {
+            "required": [
+              "value"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "title": "sources definition"
+}

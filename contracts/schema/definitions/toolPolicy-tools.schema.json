@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "$ref": "#/$defs/toolName"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "requiresApproval": {
+      "type": "boolean"
+    },
+    "allowedAgents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/toolName"
+      }
+    },
+    "description": {
+      "type": "string"
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "toolName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "title": "toolPolicy definition"
+}

@@ -1,0 +1,157 @@
+---
+title: "Views"
+description: "A view saves a query and display choices for a business record scope."
+---
+
+**Concept key:** `views`. **Source:** a directory selected by `definitions.views`.
+
+A view saves a query and display choices for a business record scope. Use it for open review tasks, supplier invoices or active service-request cases: a named, reusable list that space menus, dashboards and people can open. Do not use it to copy data, restrict access or model an assignment queue.
+
+Choose the scope first: FILE, DOSSIER, CASE, TASK, PROCESS or ENTITY. Only FILE and DOSSIER can be combined. Then declare filters, sorting, grouping and visibility using field IDs of that scope. The example is a space-scoped document view filtered by a document-type key.
+
+**Example file:** `src/views/example.json`.
+
+**Example schema:** [views-views.schema.json](../../contracts/schema/definitions/views-views.schema.json).
+
+```json
+{
+  "key": "office.letters",
+  "label": "Letters",
+  "objectScopes": [
+    "FILE"
+  ],
+  "visibility": "SPACE",
+  "spaceKeys": [
+    "office.correspondence"
+  ],
+  "filters": [
+    {
+      "field": "doc_type",
+      "op": "in",
+      "value": [
+        "office.letter"
+      ]
+    }
+  ],
+  "sort": [
+    {
+      "field": "updated_at",
+      "dir": "desc"
+    }
+  ]
+}
+```
+
+**Complete example package:** [dashboard-package](../../examples/dashboard-package/package-manifest.json).
+
+**Keep the boundary clear.** A view is not a copied dataset or a grant of access: every reader sees only the records they may read. Do not apply document fields to task/process views, assume an agent view scope exists, or use an interactive launch view as a dashboard metric source.
+
+Full contract: [views schema](../../contracts/schema/modules/views.schema.json).
+
+## Fields
+
+- `key`, `label`, `description`: identity and names.
+- `objectScopes`: the record scope; use one scope per operational view (FILE and DOSSIER may be combined).
+- `visibility`: `PRIVATE`, `SPACE` or `TENANT`. `spaceKeys` associates the view with configured spaces.
+- `text`: a free-text search; `filters` (`field`, `op`, `value`, and `valueTo` for ranges); `sort` (`field`, `dir`); `groupBy` (`field`, optional `bucket`); `facets`; `visibleColumns`.
+- `display.icon`: a lower-case icon key (for example `clipboard-check`, `file-warning`, `chart-column`) for the view's shortcut and catalog entry; omit it or use null for the record-type icon. Unknown keys fall back to that icon.
+- `display.iconColor`: a theme token: `primary`, `accent`, `info`, `success`, `warning` or `danger`; omit it for the inherited color. It does not express workflow status.
+- `display.explorer`: columns (labels, widths from 60 to 1200 pixels, alignment), facets, group labels and `filterMatch`.
+- `launch`: settings of an interactive launch view, including its `inputs`.
+
+## Filter operators
+
+| `op` | `value` |
+|---|---|
+| `eq` | one value, or a relative date (below) |
+| `in`, `not_in` | a list of 1 to 200 strings, numbers or booleans |
+| `contains`, `prefix` | one text value |
+| `gte`, `lte`, `before`, `after` | one value (`before`/`after` exclude it) |
+| `range`, `range_exclusive` | `value` and `valueTo` |
+| `empty` | none: the field has no value |
+
+A date or date-time field also takes a relative date, resolved each time the view runs in the
+tenant's time zone (UTC when none is set). There are two forms:
+
+- **Offset** `{"kind": "relativeDate", "offset": "-P3D"}`: now shifted by a signed ISO-8601 period or
+  duration, at most 10 years either way. A period (`-P3D`, `P90D`, `P2W`, `-P1M`, `P1Y`) is a
+  calendar day and behaves exactly like an explicit `yyyy-MM-dd` value: `before` means before that
+  day starts, `after` after it ends, `range` includes both end days. A duration with a time part
+  (`-PT72H`, `PT30M`) is an exact instant and needs a date-time field. Use it with `eq`, `gte`,
+  `lte`, `before`, `after`, or as either bound of `range` / `range_exclusive` (the other bound may
+  be a fixed date).
+- **Preset** `{"kind": "relativeDate", "preset": "THIS_MONTH"}`, with `eq` only: `TODAY`,
+  `YESTERDAY`, `LAST_7_DAYS`, `LAST_30_DAYS`, `THIS_MONTH`, `NEXT_30_DAYS` (day windows include
+  today).
+
+| Request | Filter |
+|---|---|
+| Approvals waiting more than three days (TASK view) | `{"field": "created_at", "op": "before", "value": {"kind": "relativeDate", "offset": "-P3D"}}` |
+| Created more than 72 hours ago, to the minute | `{"field": "created_at", "op": "before", "value": {"kind": "relativeDate", "offset": "-PT72H"}}` |
+| Certificates expiring in the next 90 days | `{"field": "expiresAt", "op": "range", "value": {"kind": "relativeDate", "offset": "P0D"}, "valueTo": {"kind": "relativeDate", "offset": "P90D"}}` |
+| Invoices overdue by more than 30 days | `{"field": "dueDate", "op": "before", "value": {"kind": "relativeDate", "offset": "-P30D"}}` |
+| Due this month | `{"field": "dueAt", "op": "eq", "value": {"kind": "relativeDate", "preset": "THIS_MONTH"}}` |
+
+`now+90d`, a bare `P90D` string and other object shapes are not relative dates. The same values work
+in Explorer queries (`explorer_query`). `mozaik validate` rejects another operator, a preset or
+offset it does not know, an offset beyond 10 years, a reversed range of two offsets or a value of
+the wrong shape (`views.filter.invalid`); whether the value suits the field's type (a date field for
+a relative date, a date-time field for a duration) is checked when the view runs.
+
+## Fields of a scope
+
+Field IDs differ by scope; the tenant's view editor lists the fields of each scope with their filter, grouping and sorting capabilities. Do not reuse document fields in a task, process or entity view. Entity fields include configured attributes as `attribute:<valueType>:<key>` (for example `attribute:NUMBER:capacity`), which keeps attributes with different types distinct. Entity views exclude catalog members, as does the Entities directory. CASE views expose indexed case data as `caseData:<case-type-key>:<TEXT|NUMBER|BOOLEAN>:<field-key>` (see [case types](case-types.md)).
+
+Filters, `sort`, `groupBy` and `facets` all take these IDs, for example devices by warranty end:
+
+```json
+"sort": [{ "field": "attribute:DATE:warranty-end", "dir": "asc" }]
+```
+
+Typed fields sort by type: DATE and DATETIME attributes as dates, NUMBER and DECIMAL attributes and NUMBER case data as numbers, the rest as text (missing values last). `attribute:` IDs belong only in an ENTITY view and `caseData:` IDs only in a CASE view; `mozaik validate` reports one in another scope (`views.field.scope`), one no entity type or case type of the package declares (`views.field.unknown`, a `caseData:` field must be in the case type's `businessData.indexedFields`) and a structured (JSON, OBJECT, ARRAY) attribute (`views.field.unsupported`).
+
+Views can also supply [dashboard metrics](dashboards.md). Dashboard visibility never expands access to the source view or its records. Test a saved view and its menu destination as a user with the intended permissions, including an empty result and a restricted record. Personal menu pins are user preferences and do not change package navigation.
+
+Configured CASE business lifecycles expose `business_stage`,
+`business_stage_label`, `sent_at`, `recipient`, `response_due_at`,
+`last_reminder_at` and `follow_up_status`. Filter stage keys (not translated
+labels); use `follow_up_status = DUE` for real pending follow-up tasks. Keep
+commercial response deadlines separate from internal generation SLAs.
+
+TASK views expose `sla_status` (`ON_TRACK`, `WARNING`, `BREACHED`, `ESCALATED`) for late work, for example `{"field": "sla_status", "op": "eq", "value": "BREACHED"}`.
+
+TASK views also expose `task_definition_key`, the key of the [task definition](task-definitions.md) a task was created from, to list one kind of task, for example `{"field": "task_definition_key", "op": "eq", "value": "office.review-invoice"}`; as a column or facet it shows the definition's label. Values a task carries as input or receives on completion are not view fields: show them on the task itself, not as columns.
+
+### Classification branches in document search
+
+Use the taxonomy hierarchy to separate business documents from rendering
+resources; these are authored nodes, not platform document categories. Configure
+`documentTypes.defaultTaxonomyNodeKeys` for generated documents and explicit
+`taxonomyKeys` on document seeds for templates, fonts and logos. A seed's
+explicit classification is authoritative, so a document-type default alone does
+not classify seeded assets.
+
+A FILE view can filter `taxonomy_node_ids` with `eq`, `in` or `not_in` using
+stable taxonomy keys or node IDs. A selection includes descendants according to
+the active taxonomy. Historical assignments with the same node key remain
+searchable after activation. Taxonomy facets present that hierarchy as
+expandable branches, and selecting a branch filters rows and facet counts on the
+server.
+
+For example, author a `business-documents` root and a separate
+`technical-resources` root, then expose two saved views and point ordinary menu
+search at the business view. The unrestricted search still searches all
+accessible records. This is navigation and search configuration, not an access
+rule: classification nodes do not grant or deny access to their documents. Do
+not claim that a hidden search result is protected.
+
+## Connects to
+
+- [Spaces](spaces.md) — `spaceKeys` places the view in spaces; a space's `defaultViewKey` and navigation `view` nodes reference the view by key.
+- [Dashboards](dashboards.md) — a metric's `viewKey` counts the view's records.
+- [Document types](document-types.md) — FILE filters such as `doc_type` use document type keys.
+- [Taxonomy](taxonomy.md) — `taxonomy_node_ids` filters and facets use taxonomy keys.
+- [Task definitions](task-definitions.md) — TASK views list tasks, including late work by `sla_status`.
+- [Entity types](entity-types.md) — ENTITY views filter on entity-type attributes.
+- [Knowledge bases](knowledge-bases.md) — a knowledge base can use a saved view as its retrieval scope.
+- [Chatbots](chatbots.md) — a chatbot can take its sources from saved views.

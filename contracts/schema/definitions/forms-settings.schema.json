@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {},
+  "$defs": {
+    "formReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "catalog-item",
+            "entity"
+          ]
+        },
+        "catalogKey": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "maxLength": 128
+        },
+        "entityTypeKeys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "maxLength": 128
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "catalog-item"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "catalogKey"
+            ],
+            "not": {
+              "required": [
+                "entityTypeKeys"
+              ]
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "catalogKey"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "formSchema": {
+      "type": [
+        "object",
+        "boolean"
+      ],
+      "properties": {
+        "x-mozaik-reference": {
+          "$ref": "#/$defs/formReference"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/formSchema"
+          }
+        },
+        "items": {
+          "$ref": "#/$defs/formSchema"
+        },
+        "$defs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/formSchema"
+          }
+        },
+        "definitions": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/formSchema"
+          }
+        },
+        "allOf": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/formSchema"
+          }
+        },
+        "anyOf": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/formSchema"
+          }
+        },
+        "oneOf": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/formSchema"
+          }
+        },
+        "prefixItems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/formSchema"
+          }
+        },
+        "if": {
+          "$ref": "#/$defs/formSchema"
+        },
+        "then": {
+          "$ref": "#/$defs/formSchema"
+        },
+        "else": {
+          "$ref": "#/$defs/formSchema"
+        },
+        "not": {
+          "$ref": "#/$defs/formSchema"
+        },
+        "additionalProperties": {
+          "$ref": "#/$defs/formSchema"
+        },
+        "contains": {
+          "$ref": "#/$defs/formSchema"
+        },
+        "propertyNames": {
+          "$ref": "#/$defs/formSchema"
+        },
+        "unevaluatedProperties": {
+          "$ref": "#/$defs/formSchema"
+        },
+        "unevaluatedItems": {
+          "$ref": "#/$defs/formSchema"
+        },
+        "patternProperties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/formSchema"
+          }
+        },
+        "dependentSchemas": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/formSchema"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "x-mozaik-reference"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "string"
+              }
+            },
+            "not": {
+              "required": [
+                "x-catalogKey"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "title": "forms settings"
+}

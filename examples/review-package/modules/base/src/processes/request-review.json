@@ -1,0 +1,14 @@
+{
+  "key": "request-review",
+  "name": "Request review",
+  "processKey": "requestReview",
+  "resource": "resources/bpmn/request-review.bpmn",
+  "bindings": {
+    "userTasks": [
+      {
+        "bpmnElementId": "review",
+        "taskDefinitionKey": "review-request"
+      }
+    ]
+  }
+}

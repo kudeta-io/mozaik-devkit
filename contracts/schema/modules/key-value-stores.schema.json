@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/modules/key-value-stores-v1.json",
+  "title": "Mozaik Tenant Package Key-Value Stores Module v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["keyValueStores"],
+  "properties": {
+    "keyValueStores": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label"],
+        "properties": {
+          "id": {"$ref": "#/$defs/key"},
+          "label": {"$ref": "#/$defs/label"},
+          "description": {"type": "string", "maxLength": 1000},
+          "valueSchemaRef": {"type": "string", "minLength": 1, "maxLength": 255},
+          "defaultTtlSeconds": {"type": "integer", "minimum": 1, "maximum": 31536000},
+          "maxValueBytes": {"type": "integer", "minimum": 1, "maximum": 1048576},
+          "maxKeys": {"type": "integer", "minimum": 1, "maximum": 1000000},
+          "queryLimit": {"type": "integer", "minimum": 1, "maximum": 1000},
+          "allowedAgents": {"$ref": "#/$defs/stringArray"},
+          "allowedRoles": {"$ref": "#/$defs/stringArray"},
+          "agentAccess": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "read": {"type": "boolean"},
+              "write": {"type": "boolean"},
+              "delete": {"type": "boolean"}
+            }
+          },
+          "policy": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "allowStaleReads": {"type": "boolean"},
+              "piiClassification": {"type": "string", "enum": ["NONE", "LOW", "MODERATE", "HIGH"]}
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "key": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "label": {"type": "string", "minLength": 1, "maxLength": 255},
+    "stringArray": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1, "maxLength": 128}
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "name"
+  ],
+  "properties": {
+    "key": {
+      "$ref": "#/$defs/key"
+    },
+    "name": {
+      "$ref": "#/$defs/label"
+    },
+    "email": {
+      "type": "string",
+      "maxLength": 320,
+      "pattern": "^[^@\\s]+@[^@\\s]+$",
+      "description": "An existing member of the tenant with this email becomes this person; otherwise the tenant gets a new member who signs in only once invited."
+    },
+    "kind": {
+      "enum": [
+        "HUMAN",
+        "SERVICE"
+      ],
+      "default": "HUMAN"
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "default": "USER",
+      "not": {
+        "enum": [
+          "OWNER",
+          "TENANT_OWNER",
+          "TENANT_ADMIN",
+          "ORG_MANAGER"
+        ]
+      },
+      "description": "The tenant role of a new member. Administrator roles are granted by the platform, never by a package."
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  },
+  "title": "organizationSeeds definition"
+}

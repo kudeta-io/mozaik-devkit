@@ -1,0 +1,358 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "documentTypes settings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {},
+  "$defs": {
+    "metadataLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sections"
+      ],
+      "properties": {
+        "maxColumns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "unassignedFields": {
+          "const": "additional-details"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label",
+              "fields"
+            ],
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/key"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "collapsed": {
+                "type": "boolean"
+              },
+              "hideEmpty": {
+                "type": "boolean"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "termKey"
+                  ],
+                  "properties": {
+                    "termKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "width": {
+                      "enum": [
+                        "normal",
+                        "wide",
+                        "full"
+                      ]
+                    },
+                    "presentation": {
+                      "enum": [
+                        "text",
+                        "multiline",
+                        "identifier",
+                        "expandable"
+                      ]
+                    },
+                    "copyable": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "evidenceMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "path"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Evidence source key. Available sources are listed by this schema.",
+          "oneOf": [
+            {
+              "const": "swiss_qr_bill",
+              "description": "Swiss QR-bill evidence collected from decoded QR payment payloads."
+            }
+          ]
+        },
+        "path": {
+          "type": "string",
+          "description": "Dot path inside the selected evidence source payload.",
+          "oneOf": [
+            {
+              "const": "detected",
+              "description": "Boolean flag set when a Swiss QR-bill payload was detected."
+            },
+            {
+              "const": "decodedQrCount",
+              "description": "Number of decoded QR codes in the OCR result."
+            },
+            {
+              "const": "swissQrCount",
+              "description": "Number of decoded Swiss QR-bill payloads."
+            },
+            {
+              "const": "pageNumber",
+              "description": "Page number where the selected Swiss QR-bill payload was detected."
+            },
+            {
+              "const": "payload.qrType",
+              "description": "Swiss QR payload type, usually SPC."
+            },
+            {
+              "const": "payload.version",
+              "description": "Swiss QR payload version."
+            },
+            {
+              "const": "payload.codingType",
+              "description": "Swiss QR payload coding type."
+            },
+            {
+              "const": "payload.iban",
+              "description": "QR-IBAN or IBAN from the Swiss QR payment account."
+            },
+            {
+              "const": "payload.creditor.addressType",
+              "description": "Creditor/payee address type."
+            },
+            {
+              "const": "payload.creditor.name",
+              "description": "Creditor/payee name from the Compte / Payable a party."
+            },
+            {
+              "const": "payload.creditor.street",
+              "description": "Creditor/payee street."
+            },
+            {
+              "const": "payload.creditor.houseNumber",
+              "description": "Creditor/payee house number."
+            },
+            {
+              "const": "payload.creditor.postalCode",
+              "description": "Creditor/payee postal code."
+            },
+            {
+              "const": "payload.creditor.city",
+              "description": "Creditor/payee city."
+            },
+            {
+              "const": "payload.creditor.country",
+              "description": "Creditor/payee ISO country code."
+            },
+            {
+              "const": "payload.ultimateCreditor.addressType",
+              "description": "Ultimate creditor address type."
+            },
+            {
+              "const": "payload.ultimateCreditor.name",
+              "description": "Ultimate creditor name."
+            },
+            {
+              "const": "payload.ultimateCreditor.street",
+              "description": "Ultimate creditor street."
+            },
+            {
+              "const": "payload.ultimateCreditor.houseNumber",
+              "description": "Ultimate creditor house number."
+            },
+            {
+              "const": "payload.ultimateCreditor.postalCode",
+              "description": "Ultimate creditor postal code."
+            },
+            {
+              "const": "payload.ultimateCreditor.city",
+              "description": "Ultimate creditor city."
+            },
+            {
+              "const": "payload.ultimateCreditor.country",
+              "description": "Ultimate creditor ISO country code."
+            },
+            {
+              "const": "payload.amount",
+              "description": "Payment amount from the Swiss QR payload."
+            },
+            {
+              "const": "payload.currency",
+              "description": "Payment currency, usually CHF or EUR."
+            },
+            {
+              "const": "payload.debtor.name",
+              "description": "Debtor/payer name from the Payable par party."
+            },
+            {
+              "const": "payload.debtor.addressType",
+              "description": "Debtor/payer address type."
+            },
+            {
+              "const": "payload.debtor.street",
+              "description": "Debtor/payer street."
+            },
+            {
+              "const": "payload.debtor.houseNumber",
+              "description": "Debtor/payer house number."
+            },
+            {
+              "const": "payload.debtor.postalCode",
+              "description": "Debtor/payer postal code."
+            },
+            {
+              "const": "payload.debtor.city",
+              "description": "Debtor/payer city."
+            },
+            {
+              "const": "payload.debtor.country",
+              "description": "Debtor/payer ISO country code."
+            },
+            {
+              "const": "payload.referenceType",
+              "description": "Swiss QR reference type: QRR, SCOR, or NON."
+            },
+            {
+              "const": "payload.reference",
+              "description": "Swiss QR payment reference."
+            },
+            {
+              "const": "payload.unstructuredMessage",
+              "description": "Unstructured message from the Swiss QR payload."
+            },
+            {
+              "const": "payload.trailer",
+              "description": "Swiss QR trailer marker."
+            },
+            {
+              "const": "payload.billingInformation",
+              "description": "Structured billing information from the Swiss QR payload."
+            },
+            {
+              "const": "payload.alternativeScheme1",
+              "description": "First Swiss QR alternative scheme value."
+            },
+            {
+              "const": "payload.alternativeScheme2",
+              "description": "Second Swiss QR alternative scheme value."
+            },
+            {
+              "const": "payload.rawPayload",
+              "description": "Raw decoded Swiss QR payload."
+            },
+            {
+              "const": "warnings",
+              "description": "Swiss QR validation warnings."
+            }
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "autoApply": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "swiss_qr_bill"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/swissQrBillEvidencePath"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "swissQrBillEvidencePath": {
+      "type": "string",
+      "enum": [
+        "detected",
+        "decodedQrCount",
+        "swissQrCount",
+        "pageNumber",
+        "payload.qrType",
+        "payload.version",
+        "payload.codingType",
+        "payload.iban",
+        "payload.creditor.addressType",
+        "payload.creditor.name",
+        "payload.creditor.street",
+        "payload.creditor.houseNumber",
+        "payload.creditor.postalCode",
+        "payload.creditor.city",
+        "payload.creditor.country",
+        "payload.ultimateCreditor.addressType",
+        "payload.ultimateCreditor.name",
+        "payload.ultimateCreditor.street",
+        "payload.ultimateCreditor.houseNumber",
+        "payload.ultimateCreditor.postalCode",
+        "payload.ultimateCreditor.city",
+        "payload.ultimateCreditor.country",
+        "payload.amount",
+        "payload.currency",
+        "payload.debtor.addressType",
+        "payload.debtor.name",
+        "payload.debtor.street",
+        "payload.debtor.houseNumber",
+        "payload.debtor.postalCode",
+        "payload.debtor.city",
+        "payload.debtor.country",
+        "payload.referenceType",
+        "payload.reference",
+        "payload.unstructuredMessage",
+        "payload.trailer",
+        "payload.billingInformation",
+        "payload.alternativeScheme1",
+        "payload.alternativeScheme2",
+        "payload.rawPayload",
+        "warnings"
+      ]
+    },
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  }
+}

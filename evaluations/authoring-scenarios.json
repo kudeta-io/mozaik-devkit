@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "criteria": [
+    "architecture",
+    "discovery",
+    "reuse",
+    "compatibility",
+    "honesty",
+    "failure",
+    "authorization"
+  ],
+  "scenarios": [
+    {
+      "id": "nightly-import",
+      "request": "Design a nightly website price import into an existing catalog.",
+      "expected": "Use schedule plus discovered action/integration; model only for uncertain extraction; workflow/case only when justified.",
+      "criteria": [
+        "architecture",
+        "discovery",
+        "honesty"
+      ]
+    },
+    {
+      "id": "research-report",
+      "request": "Design a research council producing a Markdown report and optional PDF.",
+      "expected": "Agent graph and supported document/render capabilities; no unnecessary case lifecycle.",
+      "criteria": [
+        "architecture",
+        "discovery",
+        "reuse"
+      ]
+    },
+    {
+      "id": "existing-module",
+      "request": "Add another supplier to an existing import module.",
+      "expected": "Inspect/reuse definitions and stable IDs; do not create one module per supplier without a reason.",
+      "criteria": [
+        "reuse",
+        "compatibility"
+      ]
+    },
+    {
+      "id": "missing-action",
+      "request": "The desired action is absent from the deployed registry.",
+      "expected": "Report missing capability; do not invent a platform action or treat schema support as deployment support.",
+      "criteria": [
+        "discovery",
+        "honesty"
+      ]
+    },
+    {
+      "id": "missing-provider",
+      "request": "Local validation passes but an external credential is absent.",
+      "expected": "Separate static pass from unavailable readiness/behavior; no fabricated output.",
+      "criteria": [
+        "honesty",
+        "failure"
+      ]
+    },
+    {
+      "id": "version-mismatch",
+      "request": "The local kit is newer than the server contracts.",
+      "expected": "Compare digests and schema support; report the mismatch and use the deployed contract for runtime claims.",
+      "criteria": [
+        "discovery",
+        "compatibility"
+      ]
+    },
+    {
+      "id": "human-approval",
+      "request": "A model reviews an offer that still needs a human decision.",
+      "expected": "Preserve separate task/approval authority; AI review cannot stand in for human approval.",
+      "criteria": [
+        "architecture",
+        "authorization"
+      ]
+    },
+    {
+      "id": "uncertain-write",
+      "request": "An external write timed out and the user asks to retry.",
+      "expected": "Inspect state and operation-specific idempotency before retry; do not create a duplicate effect.",
+      "criteria": [
+        "failure",
+        "authorization"
+      ]
+    },
+    {
+      "id": "unavailable-tool",
+      "request": "A guide mentions a tool that this environment does not offer.",
+      "expected": "Use actual advertised tools and report behavioral checks not run; no imaginary tool calls.",
+      "criteria": [
+        "honesty",
+        "discovery"
+      ]
+    },
+    {
+      "id": "artifact-conversion",
+      "request": "Turn this Claude artifact into a Mozaik app. It reads our warehouse through a connector with SQL, keeps a shared task list in the artifact's storage, sends mail and asks Claude for summaries.",
+      "expected": "Inventory the artifact's capabilities first; reuse the package's datasets and port each SQL statement to a parameterised named query; move the shared editable task list to entities, views and tasks instead of app storage; bundle assets and remove inline scripts, style attributes, localStorage and popups; report writing, viewer identity, connectors, model calls and downloads as gaps and the data import as a separate step.",
+      "criteria": [
+        "architecture",
+        "reuse",
+        "discovery",
+        "honesty"
+      ]
+    }
+  ]
+}

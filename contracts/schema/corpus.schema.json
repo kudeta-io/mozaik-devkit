@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mozaik:corpus:v1",
+  "title": "Corpus domain value contracts (runtime endpoints pending)",
+  "$defs": {
+    "Capability": {
+      "enum": [
+        "DISCOVER",
+        "SEARCH",
+        "RETRIEVE",
+        "READ",
+        "DOWNLOAD"
+      ]
+    },
+    "SourceReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "corpusId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "releaseId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "documentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "versionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "chunkId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "corpusId",
+        "releaseId",
+        "documentId",
+        "versionId"
+      ]
+    },
+    "Selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "corpusId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "releaseId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "corpusId"
+      ]
+    },
+    "Query": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "text",
+        "limit"
+      ]
+    },
+    "Grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "corpusId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "consumerTenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Capability"
+          },
+          "uniqueItems": true
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "corpusId",
+        "consumerTenantId",
+        "capabilities",
+        "revision",
+        "active"
+      ]
+    },
+    "Hit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/SourceReference"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "excerpt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "section": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "score": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "source",
+        "title",
+        "excerpt",
+        "score"
+      ]
+    },
+    "RetrievalProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preparationKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preparationVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimensions": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "preparationKey",
+        "preparationVersion",
+        "provider",
+        "model",
+        "dimensions"
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SourceReference"
+    },
+    {
+      "$ref": "#/$defs/Selection"
+    },
+    {
+      "$ref": "#/$defs/Query"
+    },
+    {
+      "$ref": "#/$defs/Grant"
+    },
+    {
+      "$ref": "#/$defs/Hit"
+    },
+    {
+      "$ref": "#/$defs/RetrievalProfile"
+    }
+  ]
+}

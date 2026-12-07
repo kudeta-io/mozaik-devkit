@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Authorization policy",
+  "type": "object",
+  "required": [
+    "grants"
+  ],
+  "properties": {
+    "grants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/grant"
+      }
+    }
+  },
+  "$defs": {
+    "subject": {
+      "type": "object",
+      "required": [
+        "type",
+        "key"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "team",
+            "group",
+            "department",
+            "role",
+            "tenantRole",
+            "agent",
+            "chatbot",
+            "workflow",
+            "schedule",
+            "integration",
+            "system",
+            "alias"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "document",
+            "dataset",
+            "app",
+            "folder",
+            "dossier",
+            "view",
+            "dashboard",
+            "list",
+            "kvStore",
+            "decision",
+            "schedule",
+            "action",
+            "agent",
+            "chatbot",
+            "integration",
+            "secretDefinition",
+            "taskDefinition",
+            "workflowDefinition",
+            "tenantConfigModule"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "const": "tenant"
+        },
+        "appliesToChildren": {
+          "type": "boolean"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "key"
+          ]
+        },
+        {
+          "required": [
+            "scope"
+          ]
+        }
+      ]
+    },
+    "condition": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "all": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        },
+        "any": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        },
+        "not": {
+          "$ref": "#/$defs/condition"
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "enum": [
+            "eq",
+            "neq",
+            "in",
+            "notIn",
+            "contains",
+            "startsWith",
+            "exists",
+            "gt",
+            "gte",
+            "lt",
+            "lte",
+            "between"
+          ]
+        },
+        "value": {},
+        "valueFrom": {
+          "type": "string",
+          "pattern": "^(actor|tenant|resource|request)\\."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "all"
+            ]
+          },
+          "then": {
+            "required": [
+              "all"
+            ]
+          },
+          "else": {
+            "if": {
+              "type": "object",
+              "required": [
+                "any"
+              ]
+            },
+            "then": {
+              "required": [
+                "any"
+              ]
+            },
+            "else": {
+              "if": {
+                "type": "object",
+                "required": [
+                  "not"
+                ]
+              },
+              "then": {
+                "required": [
+                  "not"
+                ]
+              },
+              "else": {
+                "required": [
+                  "field",
+                  "op"
+                ],
+                "if": {
+                  "properties": {
+                    "op": {
+                      "const": "exists"
+                    }
+                  }
+                },
+                "then": {},
+                "else": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "value"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "valueFrom"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "grant": {
+      "type": "object",
+      "required": [
+        "effect",
+        "subjects",
+        "resources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effect": {
+          "enum": [
+            "ALLOW",
+            "DENY"
+          ],
+          "default": "DENY"
+        },
+        "subjects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/subject"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/resource"
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "read",
+              "list",
+              "search",
+              "create",
+              "write",
+              "update",
+              "delete",
+              "share",
+              "admin",
+              "execute",
+              "approve",
+              "configure",
+              "download",
+              "upload",
+              "import",
+              "rotate",
+              "pause",
+              "resume",
+              "refresh"
+            ]
+          }
+        },
+        "accessLevel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "condition": {
+          "$ref": "#/$defs/condition"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "actions"
+          ],
+          "properties": {
+            "actions": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "required": [
+            "accessLevel"
+          ]
+        }
+      ]
+    }
+  }
+}

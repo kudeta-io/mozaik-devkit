@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/modules/organization-seeds-v1.json",
+  "title": "Mozaik Tenant Package Organization Seeds Module v1",
+  "description": "Seed data for the tenant's organization: units, people and their relations. The package does not own them: applying the seeds creates what the tenant is missing through the organization API and changes nothing that exists. Activation never reads them; configuration refers to organization keys, which the tenant may also create itself.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "type",
+          "name"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "type": {
+            "enum": [
+              "DEPARTMENT",
+              "TEAM",
+              "GROUP"
+            ],
+            "description": "Departments and teams structure the organization; groups gather people for access, assignment and routing."
+          },
+          "name": {
+            "$ref": "#/$defs/label"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "externalRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "An identifier in another system, such as an identity-provider group."
+          },
+          "$order": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "name"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "name": {
+            "$ref": "#/$defs/label"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "pattern": "^[^@\\s]+@[^@\\s]+$",
+            "description": "An existing member of the tenant with this email becomes this person; otherwise the tenant gets a new member who signs in only once invited."
+          },
+          "kind": {
+            "enum": [
+              "HUMAN",
+              "SERVICE"
+            ],
+            "default": "HUMAN"
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "default": "USER",
+            "not": {
+              "enum": [
+                "OWNER",
+                "TENANT_OWNER",
+                "TENANT_ADMIN",
+                "ORG_MANAGER"
+              ]
+            },
+            "description": "The tenant role of a new member. Administrator roles are granted by the platform, never by a package."
+          },
+          "$order": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "parentKey",
+          "childKey",
+          "type"
+        ],
+        "properties": {
+          "parentKey": {
+            "$ref": "#/$defs/key"
+          },
+          "childKey": {
+            "$ref": "#/$defs/key"
+          },
+          "type": {
+            "enum": [
+              "MEMBER_OF",
+              "ADMIN_OF",
+              "ASSISTANT_OF"
+            ],
+            "description": "childKey is a member of, administers, or assists parentKey."
+          },
+          "$order": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  }
+}

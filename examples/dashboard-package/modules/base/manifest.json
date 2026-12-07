@@ -1,0 +1,15 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-module/v1",
+  "kind": "TenantConfigurationModule",
+  "metadata": {
+    "key": "base",
+    "name": "Dashboard example"
+  },
+  "definitions": {
+    "spaces": "src/spaces",
+    "views": "src/views",
+    "dashboards": "src/dashboards",
+    "datasets": "src/datasets",
+    "apps": "src/apps"
+  }
+}

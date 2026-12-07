@@ -1,0 +1,1205 @@
+{
+  "taxonomy": {
+    "schema": "modules/taxonomy.schema.json",
+    "collections": {
+      "nodes": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/taxonomy-nodes.schema.json",
+        "label": "Classifications"
+      }
+    },
+    "settingsSchema": "definitions/taxonomy-settings.schema.json",
+    "authoring": {
+      "label": "Classifications",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "terms": {
+    "schema": "modules/terms.schema.json",
+    "collections": {
+      "terms": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/terms-terms.schema.json",
+        "label": "Metadata terms"
+      }
+    },
+    "settingsSchema": "definitions/terms-settings.schema.json",
+    "authoring": {
+      "label": "Metadata terms",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-field"
+    }
+  },
+  "aiConfig": {
+    "schema": "modules/ai-config.schema.json",
+    "collections": {},
+    "authoring": {
+      "label": "AI configuration",
+      "group": "Agents & knowledge",
+      "groupOrder": 0,
+      "icon": "symbol-file",
+      "creationReason": "Edit the module configuration file; this is not a repeatable definition."
+    }
+  },
+  "documentFeatures": {
+    "schema": "modules/document-features.schema.json",
+    "collections": {
+      "documentFeatures": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/documentFeatures-documentFeatures.schema.json",
+        "label": "Document features"
+      }
+    },
+    "settingsSchema": "definitions/documentFeatures-settings.schema.json",
+    "authoring": {
+      "label": "Document features",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "entityTypes": {
+    "schema": "modules/entity-types.schema.json",
+    "collections": {
+      "entityTypes": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/entityTypes-entityTypes.schema.json",
+        "label": "Entity types"
+      }
+    },
+    "settingsSchema": "definitions/entityTypes-settings.schema.json",
+    "authoring": {
+      "label": "Entity types",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-class"
+    }
+  },
+  "documentSeeds": {
+    "schema": "modules/document-seeds.schema.json",
+    "collections": {
+      "dossiers": {
+        "directory": "dossiers",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": false,
+        "schema": "definitions/documentSeeds-dossiers.schema.json",
+        "label": "Dossiers"
+      },
+      "documents": {
+        "directory": "documents",
+        "identity": [
+          "seedId"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/documentSeeds-documents.schema.json",
+        "label": "Documents"
+      }
+    },
+    "settingsSchema": "definitions/documentSeeds-settings.schema.json",
+    "authoring": {
+      "label": "Document seeds",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "entitySeeds": {
+    "schema": "modules/entity-seeds.schema.json",
+    "collections": {
+      "entities": {
+        "directory": "entities",
+        "identity": [
+          "seedId"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/entitySeeds-entities.schema.json",
+        "label": "Entities"
+      },
+      "groups": {
+        "directory": "groups",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/entitySeeds-groups.schema.json",
+        "label": "Groups"
+      }
+    },
+    "settingsSchema": "definitions/entitySeeds-settings.schema.json",
+    "authoring": {
+      "label": "Entity seeds",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "relationshipTypes": {
+    "schema": "modules/relationship-types.schema.json",
+    "collections": {
+      "relationshipTypes": {
+        "directory": ".",
+        "identity": [
+          "key",
+          "sourceEntityTypeKey",
+          "targetEntityTypeKey"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/relationshipTypes-relationshipTypes.schema.json",
+        "label": "Relationship types"
+      }
+    },
+    "settingsSchema": "definitions/relationshipTypes-settings.schema.json",
+    "authoring": {
+      "label": "Relationship types",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "intakeProfiles": {
+    "schema": "modules/intake-profiles.schema.json",
+    "collections": {
+      "intakeProfiles": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/intakeProfiles-intakeProfiles.schema.json",
+        "label": "Intake profiles"
+      }
+    },
+    "settingsSchema": "definitions/intakeProfiles-settings.schema.json",
+    "authoring": {
+      "label": "Intake profiles",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "processingProfiles": {
+    "schema": "modules/processing-profiles.schema.json",
+    "collections": {
+      "processingProfiles": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/processingProfiles-processingProfiles.schema.json",
+        "label": "Processing profiles"
+      }
+    },
+    "settingsSchema": "definitions/processingProfiles-settings.schema.json",
+    "authoring": {
+      "label": "Processing profiles",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "documentTypes": {
+    "schema": "modules/document-types.schema.json",
+    "collections": {
+      "documentTypes": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/documentTypes-documentTypes.schema.json",
+        "label": "Document types"
+      }
+    },
+    "settingsSchema": "definitions/documentTypes-settings.schema.json",
+    "authoring": {
+      "label": "Document types",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "chatbots": {
+    "schema": "modules/chatbots.schema.json",
+    "collections": {
+      "chatbots": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/chatbots-chatbots.schema.json",
+        "label": "Chatbots"
+      }
+    },
+    "settingsSchema": "definitions/chatbots-settings.schema.json",
+    "authoring": {
+      "label": "Chatbots",
+      "group": "Experience",
+      "groupOrder": 3,
+      "icon": "symbol-file"
+    }
+  },
+  "services": {
+    "schema": "modules/services.schema.json",
+    "collections": {
+      "services": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/services-services.schema.json",
+        "label": "Services"
+      }
+    },
+    "settingsSchema": "definitions/services-settings.schema.json",
+    "authoring": {
+      "label": "Services",
+      "group": "Work & services",
+      "groupOrder": 1,
+      "icon": "symbol-file"
+    }
+  },
+  "caseTypes": {
+    "schema": "modules/case-types.schema.json",
+    "collections": {
+      "types": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/caseTypes-types.schema.json",
+        "label": "Case types"
+      }
+    },
+    "settingsSchema": "definitions/caseTypes-settings.schema.json",
+    "authoring": {
+      "label": "Case types",
+      "group": "Work & services",
+      "groupOrder": 1,
+      "icon": "symbol-file",
+      "resources": [
+        {
+          "id": "cmmn",
+          "label": "CMMN plans",
+          "icon": "workflow",
+          "extensions": [
+            ".cmmn"
+          ],
+          "directory": "resources/cmmn",
+          "template": "cmmn",
+          "group": "Resources",
+          "groupOrder": 5
+        }
+      ]
+    }
+  },
+  "documentTemplates": {
+    "schema": "modules/document-templates.schema.json",
+    "collections": {
+      "templates": {
+        "directory": ".",
+        "identity": [
+          "id"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/documentTemplates-templates.schema.json",
+        "label": "Document templates"
+      }
+    },
+    "settingsSchema": "definitions/documentTemplates-settings.schema.json",
+    "authoring": {
+      "label": "Document templates",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file",
+      "resources": [
+        {
+          "id": "typst",
+          "label": "Typst templates",
+          "icon": "file-code",
+          "extensions": [
+            ".typ"
+          ],
+          "directory": "resources/templates",
+          "template": "typst",
+          "group": "Resources",
+          "groupOrder": 5
+        }
+      ]
+    }
+  },
+  "documentGenerations": {
+    "schema": "modules/document-generations.schema.json",
+    "collections": {
+      "definitions": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/documentGenerations-definitions.schema.json",
+        "label": "Document generation"
+      }
+    },
+    "settingsSchema": "definitions/documentGenerations-settings.schema.json",
+    "authoring": {
+      "label": "Document generation",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "knowledgeBases": {
+    "schema": "modules/knowledge-bases.schema.json",
+    "collections": {
+      "knowledgeBases": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/knowledgeBases-knowledgeBases.schema.json",
+        "label": "Knowledge bases"
+      }
+    },
+    "settingsSchema": "definitions/knowledgeBases-settings.schema.json",
+    "authoring": {
+      "label": "Knowledge bases",
+      "group": "Agents & knowledge",
+      "groupOrder": 0,
+      "icon": "book"
+    }
+  },
+  "agents": {
+    "schema": "modules/agents.schema.json",
+    "collections": {
+      "agents": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/agents-agents.schema.json",
+        "label": "Agents"
+      }
+    },
+    "settingsSchema": "definitions/agents-settings.schema.json",
+    "authoring": {
+      "label": "Agents",
+      "group": "Agents & knowledge",
+      "groupOrder": 0,
+      "icon": "hubot",
+      "resources": [
+        {
+          "id": "markdown",
+          "label": "Markdown",
+          "icon": "markdown",
+          "extensions": [
+            ".md"
+          ],
+          "directory": "resources/prompts",
+          "template": "markdown",
+          "group": "Resources",
+          "groupOrder": 5
+        }
+      ]
+    }
+  },
+  "agentGraphs": {
+    "schema": "modules/agent-graphs.schema.json",
+    "collections": {
+      "agentGraphs": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/agentGraphs-agentGraphs.schema.json",
+        "label": "Agent graphs"
+      }
+    },
+    "settingsSchema": "definitions/agentGraphs-settings.schema.json",
+    "authoring": {
+      "label": "Agent graphs",
+      "group": "Agents & knowledge",
+      "groupOrder": 0,
+      "icon": "type-hierarchy"
+    }
+  },
+  "spaces": {
+    "schema": "modules/spaces.schema.json",
+    "collections": {
+      "spaces": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/spaces-spaces.schema.json",
+        "label": "Spaces"
+      }
+    },
+    "settingsSchema": "definitions/spaces-settings.schema.json",
+    "authoring": {
+      "label": "Spaces",
+      "group": "Experience",
+      "groupOrder": 3,
+      "icon": "symbol-file"
+    }
+  },
+  "views": {
+    "schema": "modules/views.schema.json",
+    "collections": {
+      "views": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/views-views.schema.json",
+        "label": "Views"
+      }
+    },
+    "settingsSchema": "definitions/views-settings.schema.json",
+    "authoring": {
+      "label": "Views",
+      "group": "Experience",
+      "groupOrder": 3,
+      "icon": "symbol-file"
+    }
+  },
+  "lists": {
+    "schema": "modules/lists.schema.json",
+    "collections": {
+      "lists": {
+        "directory": ".",
+        "identity": [
+          "id"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/lists-lists.schema.json",
+        "label": "Lists"
+      }
+    },
+    "settingsSchema": "definitions/lists-settings.schema.json",
+    "authoring": {
+      "label": "Lists",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "keyValueStores": {
+    "schema": "modules/key-value-stores.schema.json",
+    "collections": {
+      "keyValueStores": {
+        "directory": ".",
+        "identity": [
+          "id"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/keyValueStores-keyValueStores.schema.json",
+        "label": "Key-value stores"
+      }
+    },
+    "settingsSchema": "definitions/keyValueStores-settings.schema.json",
+    "authoring": {
+      "label": "Key-value stores",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "schedules": {
+    "schema": "modules/schedules.schema.json",
+    "collections": {
+      "schedules": {
+        "directory": ".",
+        "identity": [
+          "id"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/schedules-schedules.schema.json",
+        "label": "Schedules"
+      }
+    },
+    "settingsSchema": "definitions/schedules-settings.schema.json",
+    "authoring": {
+      "label": "Schedules",
+      "group": "Work & services",
+      "groupOrder": 1,
+      "icon": "symbol-file"
+    }
+  },
+  "decisions": {
+    "schema": "modules/decisions.schema.json",
+    "collections": {
+      "definitions": {
+        "directory": "definitions",
+        "identity": [
+          "key",
+          "version"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/decisions-definitions.schema.json",
+        "label": "Definitions"
+      },
+      "schemas": {
+        "directory": "schemas",
+        "identity": [
+          "key"
+        ],
+        "mode": "indexed",
+        "required": false,
+        "schema": "definitions/decisions-schemas.schema.json",
+        "label": "Schemas"
+      }
+    },
+    "settingsSchema": "definitions/decisions-settings.schema.json",
+    "authoring": {
+      "label": "Decisions",
+      "group": "Work & services",
+      "groupOrder": 1,
+      "icon": "table",
+      "resources": [
+        {
+          "id": "dmn",
+          "label": "DMN decisions",
+          "icon": "table",
+          "extensions": [
+            ".dmn"
+          ],
+          "directory": "resources/dmn",
+          "template": "dmn",
+          "group": "Resources",
+          "groupOrder": 5
+        }
+      ]
+    }
+  },
+  "bpmnDefinitions": {
+    "schema": "modules/bpmn-definitions.schema.json",
+    "collections": {
+      "definitions": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/bpmnDefinitions-definitions.schema.json",
+        "label": "Workflows"
+      }
+    },
+    "settingsSchema": "definitions/bpmnDefinitions-settings.schema.json",
+    "authoring": {
+      "label": "Workflows",
+      "group": "Work & services",
+      "groupOrder": 1,
+      "icon": "type-hierarchy",
+      "resources": [
+        {
+          "id": "bpmn",
+          "label": "BPMN diagrams",
+          "icon": "type-hierarchy",
+          "extensions": [
+            ".bpmn20.xml",
+            ".bpmn"
+          ],
+          "directory": "resources/bpmn",
+          "template": "bpmn",
+          "group": "Resources",
+          "groupOrder": 5
+        }
+      ]
+    }
+  },
+  "taskDefinitions": {
+    "schema": "modules/task-definitions.schema.json",
+    "collections": {
+      "taskDefinitions": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/taskDefinitions-taskDefinitions.schema.json",
+        "label": "Task definitions"
+      }
+    },
+    "settingsSchema": "definitions/taskDefinitions-settings.schema.json",
+    "authoring": {
+      "label": "Task definitions",
+      "group": "Work & services",
+      "groupOrder": 1,
+      "icon": "symbol-file"
+    }
+  },
+  "businessRoles": {
+    "schema": "modules/business-roles.schema.json",
+    "collections": {
+      "roles": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/businessRoles-roles.schema.json",
+        "label": "Business roles"
+      }
+    },
+    "settingsSchema": "definitions/businessRoles-settings.schema.json",
+    "authoring": {
+      "label": "Business roles",
+      "group": "Work & services",
+      "groupOrder": 1,
+      "icon": "symbol-file"
+    }
+  },
+  "businessCalendars": {
+    "schema": "modules/business-calendars.schema.json",
+    "collections": {
+      "calendars": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/businessCalendars-calendars.schema.json",
+        "label": "Business calendars"
+      }
+    },
+    "settingsSchema": "definitions/businessCalendars-settings.schema.json",
+    "authoring": {
+      "label": "Business calendars",
+      "group": "Work & services",
+      "groupOrder": 1,
+      "icon": "symbol-file"
+    }
+  },
+  "organizationSeeds": {
+    "schema": "modules/organization-seeds.schema.json",
+    "collections": {
+      "units": {
+        "directory": "units",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": false,
+        "schema": "definitions/organizationSeeds-units.schema.json",
+        "label": "Units"
+      },
+      "people": {
+        "directory": "people",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": false,
+        "schema": "definitions/organizationSeeds-people.schema.json",
+        "label": "People"
+      },
+      "relations": {
+        "directory": "relations",
+        "identity": [
+          "parentKey",
+          "childKey",
+          "type"
+        ],
+        "mode": "array",
+        "required": false,
+        "schema": "definitions/organizationSeeds-relations.schema.json",
+        "label": "Relations"
+      }
+    },
+    "settingsSchema": "definitions/organizationSeeds-settings.schema.json",
+    "authoring": {
+      "label": "Organization seeds",
+      "group": "Data & documents",
+      "groupOrder": 3,
+      "icon": "symbol-file"
+    }
+  },
+  "sources": {
+    "schema": "modules/sources.schema.json",
+    "collections": {
+      "connections": {
+        "directory": "connections",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": false,
+        "schema": "definitions/sources-connections.schema.json",
+        "label": "Connections"
+      },
+      "definitions": {
+        "directory": "definitions",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": false,
+        "schema": "definitions/sources-definitions.schema.json",
+        "label": "Definitions"
+      }
+    },
+    "settingsSchema": "definitions/sources-settings.schema.json",
+    "authoring": {
+      "label": "Sources",
+      "group": "Integrations & access",
+      "groupOrder": 4,
+      "icon": "symbol-file"
+    }
+  },
+  "secrets": {
+    "schema": "modules/secrets.schema.json",
+    "collections": {
+      "secrets": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "indexed",
+        "required": true,
+        "schema": "definitions/secrets-secrets.schema.json",
+        "label": "Secrets"
+      }
+    },
+    "settingsSchema": "definitions/secrets-settings.schema.json",
+    "authoring": {
+      "label": "Secrets",
+      "group": "Integrations & access",
+      "groupOrder": 4,
+      "icon": "symbol-file"
+    }
+  },
+  "integrations": {
+    "schema": "modules/integrations.schema.json",
+    "collections": {
+      "schemas": {
+        "directory": "schemas",
+        "identity": [
+          "key"
+        ],
+        "mode": "indexed",
+        "required": false,
+        "schema": "definitions/integrations-schemas.schema.json",
+        "label": "Schemas"
+      },
+      "connections": {
+        "directory": "connections",
+        "identity": [
+          "key"
+        ],
+        "mode": "indexed",
+        "required": false,
+        "schema": "definitions/integrations-connections.schema.json",
+        "itemSchema": "#/$defs/connection",
+        "label": "Connections",
+        "variants": [
+          {
+            "id": "mcp",
+            "label": "MCP connection",
+            "providerType": "MCP",
+            "schemaPointer": "#/$defs/mcpConnection"
+          },
+          {
+            "id": "jdbc",
+            "label": "Database connection",
+            "providerType": "JDBC",
+            "schemaPointer": "#/$defs/jdbcConnection"
+          }
+        ]
+      },
+      "inboundApis": {
+        "directory": "inbound-apis",
+        "identity": [
+          "key"
+        ],
+        "mode": "indexed",
+        "required": false,
+        "schema": "definitions/integrations-inboundApis.schema.json",
+        "label": "Inbound APIs"
+      },
+      "outboundApis": {
+        "directory": "outbound-apis",
+        "identity": [
+          "key"
+        ],
+        "mode": "indexed",
+        "required": false,
+        "schema": "definitions/integrations-outboundApis.schema.json",
+        "itemSchema": "#/$defs/outboundApi",
+        "label": "Outbound APIs"
+      },
+      "workflowBindings": {
+        "directory": "workflow-bindings",
+        "identity": [
+          "processKey"
+        ],
+        "mode": "indexed",
+        "required": false,
+        "schema": "definitions/integrations-workflowBindings.schema.json",
+        "itemSchema": "#/$defs/workflowBindingSet",
+        "label": "Workflow bindings"
+      }
+    },
+    "settingsSchema": "definitions/integrations-settings.schema.json",
+    "authoring": {
+      "label": "Integrations",
+      "group": "Integrations & access",
+      "groupOrder": 4,
+      "icon": "symbol-file"
+    }
+  },
+  "epost": {
+    "schema": "modules/epost.schema.json",
+    "collections": {
+      "connections": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/epost-connections.schema.json",
+        "label": "E-post"
+      }
+    },
+    "settingsSchema": "definitions/epost-settings.schema.json",
+    "authoring": {
+      "label": "E-post",
+      "group": "Integrations & access",
+      "groupOrder": 4,
+      "icon": "symbol-file"
+    }
+  },
+  "toolPolicy": {
+    "schema": "modules/tool-policy.schema.json",
+    "collections": {
+      "tools": {
+        "directory": ".",
+        "identity": [
+          "name"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/toolPolicy-tools.schema.json",
+        "label": "Tool policy"
+      }
+    },
+    "settingsSchema": "definitions/toolPolicy-settings.schema.json",
+    "authoring": {
+      "label": "Tool policy",
+      "group": "Agents & knowledge",
+      "groupOrder": 0,
+      "icon": "tools"
+    }
+  },
+  "notificationPolicy": {
+    "schema": "modules/notification-policy.schema.json",
+    "collections": {
+      "policies": {
+        "directory": "policies",
+        "identity": [
+          "key"
+        ],
+        "mode": "map",
+        "required": false,
+        "schema": "definitions/notificationPolicy-policies.schema.json",
+        "label": "Notifications"
+      },
+      "chatPolicies": {
+        "directory": "chat",
+        "identity": [
+          "key"
+        ],
+        "mode": "map",
+        "required": false,
+        "schema": "definitions/notificationPolicy-chatPolicies.schema.json",
+        "label": "Chat"
+      }
+    },
+    "settingsSchema": "definitions/notificationPolicy-settings.schema.json",
+    "authoring": {
+      "label": "Notifications",
+      "group": "Integrations & access",
+      "groupOrder": 4,
+      "icon": "symbol-file"
+    }
+  },
+  "authorization": {
+    "schema": "modules/authorization.schema.json",
+    "collections": {},
+    "authoring": {
+      "label": "Authorization",
+      "group": "Integrations & access",
+      "groupOrder": 4,
+      "icon": "symbol-file",
+      "creationReason": "Edit the module configuration file; this is not a repeatable definition.",
+      "relatedSchemas": [
+        {
+          "id": "policies",
+          "label": "Policies",
+          "resourceSchema": "authorization-policy.schema.json",
+          "creationReason": "Create the policy file through the authorization index so it is explicitly referenced."
+        },
+        {
+          "id": "access-levels",
+          "label": "Access levels",
+          "resourceSchema": "authorization-access-levels.schema.json",
+          "creationReason": "Edit the access-level file referenced by the authorization index."
+        },
+        {
+          "id": "subject-aliases",
+          "label": "Subject aliases",
+          "resourceSchema": "authorization-subject-aliases.schema.json",
+          "creationReason": "Edit the subject-alias file referenced by the authorization index."
+        }
+      ]
+    }
+  },
+  "translations": {
+    "collections": {},
+    "directory": true,
+    "authoring": {
+      "label": "Translations",
+      "group": "Resources",
+      "groupOrder": 5,
+      "icon": "symbol-file",
+      "resources": [
+        {
+          "id": "translations",
+          "label": "Translations",
+          "icon": "symbol-string",
+          "extensions": [
+            ".properties"
+          ],
+          "directory": "src/translations",
+          "template": "properties",
+          "group": "Resources",
+          "groupOrder": 5
+        }
+      ]
+    }
+  },
+  "catalogs": {
+    "schema": "modules/catalogs.schema.json",
+    "collections": {
+      "catalogs": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/catalogs-catalogs.schema.json",
+        "label": "Catalogs"
+      }
+    },
+    "settingsSchema": "definitions/catalogs-settings.schema.json",
+    "authoring": {
+      "label": "Catalogs",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "forms": {
+    "schema": "modules/forms.schema.json",
+    "collections": {
+      "forms": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/forms-forms.schema.json",
+        "label": "Forms"
+      }
+    },
+    "settingsSchema": "definitions/forms-settings.schema.json",
+    "authoring": {
+      "label": "Forms",
+      "group": "Experience",
+      "groupOrder": 3,
+      "icon": "symbol-interface"
+    }
+  },
+  "dossierTypes": {
+    "schema": "modules/dossier-types.schema.json",
+    "collections": {
+      "dossierTypes": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/dossierTypes-dossierTypes.schema.json",
+        "label": "Dossier types"
+      }
+    },
+    "settingsSchema": "definitions/dossierTypes-settings.schema.json",
+    "authoring": {
+      "label": "Dossier types",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "dashboards": {
+    "schema": "modules/dashboards.schema.json",
+    "collections": {
+      "metrics": {
+        "directory": "metrics",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/dashboards-metrics.schema.json",
+        "label": "Metrics"
+      },
+      "dashboards": {
+        "directory": "dashboards",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/dashboards-dashboards.schema.json",
+        "label": "Dashboards"
+      }
+    },
+    "settingsSchema": "definitions/dashboards-settings.schema.json",
+    "authoring": {
+      "label": "Dashboards",
+      "group": "Experience",
+      "groupOrder": 3,
+      "icon": "symbol-file"
+    }
+  },
+  "skills": {
+    "schema": "modules/skills.schema.json",
+    "collections": {
+      "skills": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/skills-skills.schema.json",
+        "label": "Skills"
+      }
+    },
+    "settingsSchema": "definitions/skills-settings.schema.json",
+    "authoring": {
+      "label": "Skills",
+      "group": "Agents & knowledge",
+      "groupOrder": 0,
+      "icon": "sparkle"
+    }
+  },
+  "datasets": {
+    "schema": "modules/datasets.schema.json",
+    "collections": {
+      "datasets": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/datasets-datasets.schema.json",
+        "label": "Datasets"
+      }
+    },
+    "settingsSchema": "definitions/datasets-settings.schema.json",
+    "authoring": {
+      "label": "Datasets",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
+  "apps": {
+    "schema": "modules/apps.schema.json",
+    "collections": {
+      "apps": {
+        "directory": ".",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/apps-apps.schema.json",
+        "label": "Apps"
+      }
+    },
+    "settingsSchema": "definitions/apps-settings.schema.json",
+    "authoring": {
+      "label": "Apps",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "browser"
+    }
+  }
+}

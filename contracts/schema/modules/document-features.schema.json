@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/modules/document-features-v1.json",
+  "title": "Mozaik Tenant Package Document Features Module v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["documentFeatures"],
+  "properties": {
+    "documentFeatures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label"],
+        "properties": {
+          "key": {"$ref": "#/$defs/key"},
+          "label": {"$ref": "#/$defs/label"},
+          "description": {"type": "string", "maxLength": 2000},
+          "category": {"type": "string", "minLength": 1, "maxLength": 128},
+          "defaultDocumentTypeKey": {"$ref": "#/$defs/key"},
+          "source": {"type": "string", "minLength": 1, "maxLength": 128},
+          "status": {"type": "string", "enum": ["ACTIVE", "INACTIVE"]}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "key": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "label": {"type": "string", "minLength": 1, "maxLength": 255}
+  }
+}

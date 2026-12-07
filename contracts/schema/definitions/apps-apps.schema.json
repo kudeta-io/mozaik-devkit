@@ -1,0 +1,178 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "name",
+    "title",
+    "apiVersion",
+    "entry",
+    "files"
+  ],
+  "properties": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "Package identity of the definition, qualified by the module namespace like every other definition."
+    },
+    "name": {
+      "$ref": "#/$defs/name",
+      "description": "Name of the app at runtime: the last path segment of its address (`/apps/<name>`). Unique across the package."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "Label shown in navigation and as the page title."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "icon": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Icon shown for the app in the workspace menu and page header: one of the space icon names (for example chart-pie, calculator, app-window). Any other name, or none, shows the standard app icon."
+    },
+    "apiVersion": {
+      "const": 1,
+      "description": "Version of the host bridge the app was written against."
+    },
+    "entry": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "The HTML file that starts the app; one of `files`."
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "uniqueItems": true,
+      "description": "Bundle files, relative to `apps/<name>/`. Only html, js, mjs, css, json, svg, png, jpg, webp and woff2 are accepted, at most 2 MB each and 5 MB in total. Markup and styles cannot reference other origins.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*//)(?!.*\\\\).+"
+      }
+    },
+    "surfaces": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "page"
+        ]
+      },
+      "description": "Where the app can appear. Only `page` (a full page at `/apps/<name>`) exists today."
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the app may ask the host for. Anything not listed is refused.",
+      "properties": {
+        "datasets": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "dataset",
+              "queries"
+            ],
+            "properties": {
+              "dataset": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z0-9][a-z0-9._-]*$",
+                "description": "The dataset, by its definition key (or its runtime name). Composition turns a key into the runtime name; the app's own code calls queries by the runtime name."
+              },
+              "queries": {
+                "type": "array",
+                "uniqueItems": true,
+                "maxItems": 200,
+                "items": {
+                  "$ref": "#/$defs/name"
+                },
+                "description": "Named queries of that dataset the app may run."
+              }
+            }
+          }
+        },
+        "storage": {
+          "type": "boolean",
+          "description": "Whether the app may keep small per-user settings (at most 512 KB) with the host."
+        },
+        "downloads": {
+          "type": "boolean",
+          "description": "Whether the app may hand the viewer a file to save with host.download: CSV, JSON, plain text, PDF, PNG, JPEG or XLSX, at most 10 MB. The workspace asks the viewer before saving."
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:[0-9]{1,5})?$"
+          },
+          "description": "Web origins the app may open in a new tab with host.openExternal, such as https://outlook.office.com. Each is an exact https origin: host and optional port, no path."
+        },
+        "services": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+          },
+          "description": "Services the app may list with services.list and start with services.start, by key. The viewer's own access still applies, and the workspace asks the viewer before each start."
+        },
+        "tasks": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "description": "Task definitions whose tasks the app may list, read and complete with tasks.list, tasks.get and tasks.complete (and change with tasks.update when also in taskUpdates), by key. The viewer's own access to each task still applies."
+        },
+        "taskUpdates": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "description": "Task definitions, among tasks, whose open tasks the app may also change with tasks.update: title, description, severity, due date and assignee. Each change is checked against the revision the app read; reassigning needs the viewer's own right to reassign the task."
+        }
+      }
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,62}$"
+    }
+  },
+  "title": "apps definition"
+}

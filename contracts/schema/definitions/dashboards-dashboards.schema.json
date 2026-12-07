@@ -1,0 +1,348 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "label",
+    "spaceKeys",
+    "widgets"
+  ],
+  "properties": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "spaceKeys": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+      }
+    },
+    "widgets": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "visualization",
+          "metricKeys"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "visualization": {
+            "enum": [
+              "NUMBER",
+              "LINE",
+              "BAR",
+              "BREAKDOWN",
+              "RECORDS"
+            ]
+          },
+          "metricKeys": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9._-]*$"
+            }
+          },
+          "recordTargetWidgetKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "description": "For a breakdown, selecting a row filters this RECORDS widget with the row\u2019s server-authorized query instead of opening metric details."
+          },
+          "columns": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 24,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "Ordered source field IDs displayed by a RECORDS widget."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "visualization": {
+                  "enum": [
+                    "NUMBER",
+                    "RECORDS"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "metricKeys": {
+                  "maxItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "visualization": {
+                  "const": "BREAKDOWN"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "metricKeys": {
+                  "maxItems": 12
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "visualization": {
+                  "enum": [
+                    "LINE",
+                    "BAR"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "metricKeys": {
+                  "maxItems": 4
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "recordTargetWidgetKey"
+              ]
+            },
+            "then": {
+              "properties": {
+                "visualization": {
+                  "const": "BREAKDOWN"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "columns"
+              ]
+            },
+            "then": {
+              "properties": {
+                "visualization": {
+                  "const": "RECORDS"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "collectionIntervalSeconds": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 31536000,
+      "description": "Deprecated and ignored. Dashboards are computed when someone opens them and kept for a few minutes."
+    },
+    "periods": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "Reporting windows a viewer can choose. Overrides WINDOW metric windows and the span of CURRENT trends; bars are hourly up to two days and daily beyond.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "windowSeconds"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "windowSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 2592000
+          },
+          "bucketSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 2592000,
+            "description": "Deprecated and ignored. Bars are hourly for windows up to two days and daily beyond."
+          }
+        }
+      }
+    },
+    "defaultPeriodKey": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "selectionGroups": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "defaultOptionKey",
+          "options"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "defaultOptionKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "options": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 24,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "triggerWidgetKey",
+                "updates"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                },
+                "triggerWidgetKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                },
+                "updates": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 24,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "widgetKey",
+                      "label",
+                      "metricKeys"
+                    ],
+                    "properties": {
+                      "widgetKey": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "metricKeys": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "Mutually exclusive card selections. Each option replaces labels and metric sources of explicitly targeted widgets using package-defined metrics. Separate groups must target disjoint widgets."
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "dependentRequired": {
+    "periods": [
+      "defaultPeriodKey"
+    ],
+    "defaultPeriodKey": [
+      "periods"
+    ]
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {},
+  "title": "dashboards definition"
+}

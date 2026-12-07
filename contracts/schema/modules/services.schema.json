@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Business services",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "services"
+  ],
+  "properties": {
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "title",
+          "description",
+          "category",
+          "execution"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+            "maxLength": 128
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "file-pen",
+              "users",
+              "file-text",
+              "check-circle",
+              "folder",
+              "briefcase",
+              "house",
+              "shield-check"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "durationLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "participants": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          },
+          "prerequisites": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          },
+          "spaceKeys": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+              "maxLength": 128
+            }
+          },
+          "allowedRoles": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "TENANT_ADMIN",
+                "ORG_MANAGER",
+                "USER",
+                "MEMBER",
+                "VIEWER"
+              ]
+            }
+          },
+          "aiMode": {
+            "type": "string",
+            "enum": [
+              "assisted",
+              "none",
+              "unspecified"
+            ]
+          },
+          "aiDescription": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              }
+            }
+          },
+          "execution": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "caseTypeKey"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "CASE"
+                  },
+                  "caseTypeKey": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+                    "maxLength": 128
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "GENERAL_CASE"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "definitionKey"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "PROCESS"
+                  },
+                  "definitionKey": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+                    "maxLength": 128
+                  },
+                  "inputSchema": {
+                    "type": "object"
+                  },
+                  "initialInput": {
+                    "type": "object"
+                  },
+                  "inputBindings": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "agentAssistance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "agentKey",
+              "objective"
+            ],
+            "properties": {
+              "agentKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "objective": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16000
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

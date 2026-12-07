@@ -1,0 +1,15 @@
+{
+  "name": "mozaik-devkit",
+  "owner": {
+    "name": "kudeta.io"
+  },
+  "description": "Mozaik authoring skills for coding agents.",
+  "plugins": [
+    {
+      "name": "mozaik",
+      "source": "./",
+      "description": "The skill, documentation and examples for authoring Mozaik tenant configuration packages.",
+      "version": "0.3.0"
+    }
+  ]
+}

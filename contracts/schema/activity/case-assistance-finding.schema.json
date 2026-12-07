@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/activity/case-assistance-finding.schema.json",
+  "title": "Published case assistance finding data",
+  "description": "Data payload for the internal case.assistance.finding activity event. The event supplies case, tenant, agent and sequence identity. Only explicitly published business information is allowed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findingId", "state"],
+  "properties": {
+    "findingId": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "state": { "enum": ["OPEN", "RESOLVED", "SUPERSEDED"] },
+    "title": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "summary": { "type": "string", "maxLength": 4000 },
+    "severity": { "enum": ["info", "warning", "danger"] },
+    "targets": {
+      "type": "array", "minItems": 1, "maxItems": 20,
+      "items": { "type": "object", "additionalProperties": false, "required": ["kind", "id"], "properties": {
+        "kind": { "enum": ["CASE", "TASK", "DOCUMENT"] }, "id": { "type": "string", "minLength": 1 }
+      } }
+    },
+    "sources": {
+      "type": "array", "maxItems": 20,
+      "items": { "type": "object", "additionalProperties": false, "required": ["fileId", "fileVersionId"], "properties": {
+        "fileId": { "type": "string", "format": "uuid" },
+        "fileVersionId": { "type": "string", "format": "uuid" },
+        "page": { "type": "integer", "minimum": 1 }, "section": { "type": "string", "maxLength": 255 }
+      } }
+    }
+  },
+  "allOf": [{ "if": { "properties": { "state": { "const": "OPEN" } } }, "then": { "required": ["title", "targets"] } }]
+}

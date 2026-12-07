@@ -1,0 +1,820 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/modules/task-definitions-v1.json",
+  "title": "Mozaik Tenant Package Task Definitions Module v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "taskDefinitions"
+  ],
+  "properties": {
+    "taskDefinitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "key",
+          "label",
+          "type"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "label": {
+            "$ref": "#/$defs/label"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "human",
+              "agent",
+              "system"
+            ]
+          },
+          "systemTaskType": {
+            "type": "string",
+            "enum": [
+              "ENTITY_REVIEW_REQUIRED"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ]
+          },
+          "assignment": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "assigneePrincipalKey": {
+                "$ref": "#/$defs/key"
+              },
+              "assigneeUserId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "assigneeAgentKey": {
+                "$ref": "#/$defs/key"
+              },
+              "assigneeGroupKey": {
+                "$ref": "#/$defs/key"
+              },
+              "assigneeQueueKey": {
+                "$ref": "#/$defs/key"
+              },
+              "candidateGroupKey": {
+                "$ref": "#/$defs/key"
+              },
+              "candidateGroupKeys": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/key"
+                }
+              }
+            }
+          },
+          "subject": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "objectType": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "objectId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "objectLabel": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "required": {
+                "type": "boolean"
+              }
+            }
+          },
+          "presentation": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "viewer": {
+                "type": "string",
+                "enum": [
+                  "generic-task",
+                  "document-task",
+                  "document-type-assignment",
+                  "document-metadata-review",
+                  "document-entity-review",
+                  "document-processing-incident",
+                  "document-duplicate-review",
+                  "workflow-approval",
+                  "integration-error-review",
+                  "payment-confirmation",
+                  "typst-document-review"
+                ]
+              },
+              "layout": {
+                "type": "string",
+                "enum": [
+                  "task",
+                  "document-split",
+                  "focused-workbench",
+                  "guided-preparation",
+                  "case-workspace"
+                ]
+              },
+              "documentPanel": {
+                "type": "object"
+              },
+              "taskPanel": {
+                "type": "object"
+              },
+              "context": {
+                "type": "object"
+              },
+              "steps": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "key",
+                    "label",
+                    "kind"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "instructions": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "fields",
+                        "sources",
+                        "review"
+                      ]
+                    },
+                    "fields": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^/[^/]+$"
+                      }
+                    }
+                  },
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "const": "fields"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "fields"
+                        ]
+                      },
+                      "else": {
+                        "not": {
+                          "required": [
+                            "fields"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "steps"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "layout"
+                  ],
+                  "properties": {
+                    "layout": {
+                      "const": "guided-preparation"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "form": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "termKey"
+                  ],
+                  "properties": {
+                    "termKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "listId": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "inputWidget": {
+                      "type": "string",
+                      "enum": [
+                        "combobox",
+                        "select",
+                        "radio"
+                      ]
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "readOnly": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "completion": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "outcomes": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "required": [
+                        "key"
+                      ],
+                      "properties": {
+                        "key": {
+                          "$ref": "#/$defs/key"
+                        },
+                        "label": {
+                          "$ref": "#/$defs/label"
+                        },
+                        "status": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "tone": {
+                          "type": "string",
+                          "enum": [
+                            "default",
+                            "neutral",
+                            "success",
+                            "warning",
+                            "danger"
+                          ]
+                        },
+                        "requiresComment": {
+                          "type": "boolean"
+                        },
+                        "variables": {
+                          "type": "object"
+                        },
+                        "schema": {
+                          "type": "object",
+                          "description": "Additional input constraints for this outcome, applied with the task form schema."
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "outcomesListId": {
+                "$ref": "#/$defs/key"
+              }
+            }
+          },
+          "notification": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "events": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "created": {
+                    "type": "boolean"
+                  },
+                  "assigned": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "recipients": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "assignee",
+                    "assigned-user",
+                    "claimant",
+                    "claimed-by",
+                    "reporter"
+                  ]
+                }
+              },
+              "priority": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "normal",
+                  "high",
+                  "urgent"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "body": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "notificationPolicyKey": {
+            "$ref": "#/$defs/key"
+          },
+          "notificationPolicy": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/key"
+              },
+              {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "key"
+                ],
+                "properties": {
+                  "key": {
+                    "$ref": "#/$defs/key"
+                  }
+                }
+              }
+            ]
+          },
+          "chat": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "policy",
+              "mode",
+              "message"
+            ],
+            "description": "Offer the task to its assignee or candidates on a messaging channel.",
+            "properties": {
+              "policy": {
+                "$ref": "#/$defs/key",
+                "description": "The chat policy, from the notification policy module."
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "notify",
+                  "answer"
+                ],
+                "description": "notify sends the message with a link to the task; answer also lets the employee choose the task's outcome in the chat."
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 900,
+                "description": "The question. ${task.title}, ${task.label} and ${variables.name} (a variable of the task's process) may be used; nothing else is shown."
+              },
+              "labels": {
+                "type": "object",
+                "propertyNames": {
+                  "$ref": "#/$defs/key"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                "description": "A short chat label for an outcome, when its own label is too long for a button."
+              }
+            }
+          },
+          "sla": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "policyKey": {
+                "$ref": "#/$defs/key"
+              },
+              "title": {
+                "$ref": "#/$defs/label"
+              },
+              "durationMinutes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "warningBeforeMinutes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "escalationAfterMinutes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "baseEvent": {
+                "type": "string",
+                "enum": [
+                  "CREATED",
+                  "ASSIGNED",
+                  "CLAIMED",
+                  "STARTED"
+                ]
+              },
+              "businessCalendarKey": {
+                "$ref": "#/$defs/key"
+              },
+              "timezone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "pauseWhileWaiting": {
+                "type": "boolean",
+                "default": true,
+                "description": "Hold the SLA status at PAUSED while the task is WAITING. Defaults to true, as for a stored SLA policy."
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "key": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "id": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "EXPIRE",
+                        "MARK_EXPIRED",
+                        "REASSIGN",
+                        "REASSIGN_TASK",
+                        "CREATE_TASK",
+                        "CREATE_ESCALATION_TASK",
+                        "ESCALATION_TASK",
+                        "WORKFLOW_ACTION",
+                        "WORKFLOW_ESCALATION",
+                        "EMIT_WORKFLOW_ESCALATION",
+                        "REMINDER",
+                        "REMIND",
+                        "NOTIFY",
+                        "NOTIFY_ASSIGNEE"
+                      ]
+                    },
+                    "on": {
+                      "type": "string",
+                      "enum": [
+                        "WARNING",
+                        "BREACHED",
+                        "ESCALATED",
+                        "PAUSED",
+                        "ON_TRACK"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "WARNING",
+                        "BREACHED",
+                        "ESCALATED",
+                        "PAUSED",
+                        "ON_TRACK"
+                      ]
+                    },
+                    "assigneeType": {
+                      "type": "string",
+                      "enum": [
+                        "USER",
+                        "AGENT",
+                        "GROUP",
+                        "QUEUE",
+                        "UNASSIGNED"
+                      ]
+                    },
+                    "targetType": {
+                      "type": "string",
+                      "enum": [
+                        "USER",
+                        "AGENT",
+                        "GROUP",
+                        "QUEUE",
+                        "UNASSIGNED"
+                      ]
+                    },
+                    "assigneeUserId": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    },
+                    "assigneeAgentKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "agentKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "assigneeGroupKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "groupKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "assigneeQueueKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "queueKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "workflowActionKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "actionKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "escalationActionKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "processKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "bpmnElementId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "workflowTaskKey": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "businessKey": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "idempotencyKey": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "input": {
+                      "type": "object"
+                    },
+                    "repeatEveryMinutes": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "reminderEveryMinutes": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "intervalMinutes": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "dueInMinutes": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "taskType": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "typeKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "instructions": {
+                      "type": "string"
+                    },
+                    "severity": {
+                      "type": "string",
+                      "enum": [
+                        "info",
+                        "warning",
+                        "danger",
+                        "success"
+                      ]
+                    },
+                    "actionLabel": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "viewerType": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "fourEyes": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Rejects completion by the same person as an earlier step (TASK_FOUR_EYES_POLICY_VIOLATION). Enforced when the generic task service completes the task; case tasks completed through their case are not checked.",
+            "required": [
+              "enabled"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "disallowSameUserAs": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "description": "Defaults to [\"createdBy\"]: the acting user recorded when the task was created. previousTaskCompletedBy and documentUploadedBy read workflow variables of those names; any other value names a workflow variable holding a user ID.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            }
+          },
+          "approval": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "approveOutcome"
+            ],
+            "description": "Completes the task with approveOutcome only after `required` different people chose it; any other outcome completes it at once. Each person decides once. Enforced for case tasks and generic tasks alike.",
+            "properties": {
+              "required": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "default": 1,
+                "description": "How many different people must choose approveOutcome."
+              },
+              "approveOutcome": {
+                "$ref": "#/$defs/key",
+                "description": "A key of completion.outcomes."
+              },
+              "excludes": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "requester"
+                  ]
+                },
+                "description": "requester: the person who started the case or process cannot decide."
+              }
+            }
+          },
+          "workflowBindings": {
+            "type": "array"
+          },
+          "agentExecution": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "eligible": {
+                "type": "boolean"
+              },
+              "automatic": {
+                "type": "boolean"
+              },
+              "agentKeys": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/key"
+                }
+              },
+              "serviceActorUserId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "completionOutcome": {
+                "type": "string"
+              },
+              "requiredOutputTypes": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "FILE",
+                    "DOSSIER",
+                    "TASK"
+                  ]
+                }
+              },
+              "requiredSuccessfulToolKeys": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Task completion requires an EXECUTED call to each tool in the owning run. Failed or proposed calls do not satisfy this requirement."
+              }
+            }
+          },
+          "formRef": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "not": {
+              "required": [
+                "formRef",
+                "form"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  }
+}

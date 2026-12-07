@@ -1,0 +1,4 @@
+.local/
+.DS_Store
+cli/internal/kit/bundle/*
+!cli/internal/kit/bundle/.keep

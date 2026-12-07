@@ -1,0 +1,79 @@
+{
+  "key": "drafting.create",
+  "name": "Create document draft",
+  "enabled": true,
+  "pattern": "PIPELINE",
+  "entryNode": "draft",
+  "nodes": [
+    {
+      "key": "draft",
+      "type": "AGENT",
+      "agentKey": "drafting.writer",
+      "promptOverride": "Create a new markdown document draft using only userRequest and sourceDocuments. Return title, the complete markdown document body, and a short answer describing the draft. The result is a proposal; do not claim to have saved or published it.",
+      "enabledTools": [],
+      "options": {
+        "contract": {
+          "inputBindings": {
+            "userRequest": "/input/userRequest",
+            "sourceDocuments": "/input/sourceDocuments"
+          },
+          "inputSchema": {
+            "type": "object",
+            "required": [
+              "userRequest",
+              "sourceDocuments"
+            ],
+            "properties": {
+              "userRequest": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sourceDocuments": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "required": [
+              "title",
+              "markdown",
+              "answer"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "markdown": {
+                "type": "string",
+                "minLength": 1
+              },
+              "answer": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxToolCalls": 0
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "draft",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 1,
+    "maxIterations": 1,
+    "maxConsecutiveNodeVisits": 1
+  }
+}

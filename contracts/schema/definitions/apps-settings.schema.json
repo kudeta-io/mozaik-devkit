@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "apps settings",
+  "description": "Small web apps shipped in the package and opened inside the workspace, for example a dashboard over a dataset. An app runs in a sandboxed frame with no network access of its own; it reads data only through the named queries its permissions list, and every request runs as the person viewing it. Files live under `apps/<name>/` in the module directory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,62}$"
+    }
+  },
+  "properties": {}
+}

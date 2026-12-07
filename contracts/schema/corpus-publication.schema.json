@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mozaik:corpus-publication:v1",
+  "title": "Internal corpus publication workflow values",
+  "$defs": {
+    "Input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "corpusId",
+        "releaseId"
+      ],
+      "properties": {
+        "corpusId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "releaseId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "Output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "corpusId",
+        "releaseId",
+        "status",
+        "generation",
+        "documents",
+        "chunks"
+      ],
+      "properties": {
+        "corpusId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "releaseId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "enum": [
+            "READY",
+            "PUBLISHED"
+          ]
+        },
+        "generation": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "documents": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "chunks": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Input"
+    },
+    {
+      "$ref": "#/$defs/Output"
+    }
+  ]
+}

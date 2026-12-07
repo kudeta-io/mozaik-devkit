@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/modules/authorization-v1.json",
+  "title": "Mozaik Tenant Package Authorization Module v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "policyFiles"],
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "const": "mozaik.kudeta.io/authorization/v1"
+    },
+    "kind": {
+      "type": "string",
+      "const": "AuthorizationModule"
+    },
+    "accessLevels": {"$ref": "#/$defs/relativePath"},
+    "subjectAliases": {"$ref": "#/$defs/relativePath"},
+    "policyFiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/relativePath"}
+    }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?!.*\\.\\.)(?!.*\\\\).+$"
+    }
+  }
+}

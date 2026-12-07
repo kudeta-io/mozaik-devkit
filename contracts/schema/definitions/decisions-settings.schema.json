@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "decisions settings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "const": "mozaik.kudeta.io/decisions/v1"
+    },
+    "kind": {
+      "type": "string",
+      "const": "DecisionModule"
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "packagePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?!.*\\.\\.)(?!.*\\\\).+$"
+    },
+    "pathArray": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/packagePath"
+      }
+    }
+  }
+}

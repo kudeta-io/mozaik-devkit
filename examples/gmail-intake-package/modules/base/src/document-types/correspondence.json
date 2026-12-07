@@ -1,0 +1,12 @@
+{
+  "key": "correspondence",
+  "label": "Correspondence",
+  "fields": [
+    {
+      "termKey": "intake_channel"
+    },
+    {
+      "termKey": "receiving_mailbox"
+    }
+  ]
+}

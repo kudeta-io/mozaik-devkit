@@ -1,0 +1,35 @@
+{
+  "key": "operations",
+  "label": "Operations",
+  "navigation": {
+    "version": 1,
+    "items": [
+      {
+        "id": "reports",
+        "kind": "group",
+        "label": "Reports",
+        "children": [
+          {
+            "id": "overview",
+            "kind": "dashboard",
+            "dashboardKey": "operations"
+          },
+          {
+            "id": "trends",
+            "kind": "dashboard",
+            "dashboardKey": "intake-trends"
+          },
+          {
+            "id": "monthly-intake",
+            "kind": "app",
+            "appKey": "monthly-intake"
+          }
+        ]
+      },
+      {
+        "id": "pins",
+        "kind": "pins"
+      }
+    ]
+  }
+}

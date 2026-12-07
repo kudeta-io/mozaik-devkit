@@ -1,0 +1,17 @@
+{
+  "key": "intake-trends",
+  "label": "Intake trends",
+  "spaceKeys": [
+    "operations"
+  ],
+  "widgets": [
+    {
+      "key": "created",
+      "label": "Tasks created in the last six hours",
+      "visualization": "BAR",
+      "metricKeys": [
+        "created-six-hours"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-package/v2",
+  "kind": "TenantConfigurationPackage",
+  "metadata": {
+    "key": "scheduled-maintenance-example",
+    "version": "1.0.0",
+    "name": "Scheduled maintenance example"
+  },
+  "modules": [
+    {
+      "namespace": "base",
+      "key": "scheduled-maintenance-base",
+      "path": "modules/base"
+    }
+  ]
+}

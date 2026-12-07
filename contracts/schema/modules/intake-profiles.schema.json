@@ -1,0 +1,511 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/modules/intake-profiles-v1.json",
+  "title": "Mozaik Tenant Package Intake Profiles Module v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "intakeProfiles"
+  ],
+  "properties": {
+    "intakeProfiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "label": {
+            "$ref": "#/$defs/label"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "orchestrationMode": {
+            "type": "string",
+            "enum": [
+              "SYSTEM_AUTOMATION",
+              "BPMN",
+              "DISABLED"
+            ]
+          },
+          "workflowProcessKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "contentRefreshWorkflowProcessKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "activationPolicy": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "failurePolicy": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ]
+          },
+          "typeDetection": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "label"
+              ],
+              "properties": {
+                "key": {
+                  "$ref": "#/$defs/key"
+                },
+                "label": {
+                  "$ref": "#/$defs/label"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "action": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "input": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "isDefault": {
+            "type": "boolean",
+            "description": "Explicit default for this configuration; at most one active intake profile may be default."
+          },
+          "ingestionPipeline": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "preset",
+              "version"
+            ],
+            "properties": {
+              "preset": {
+                "enum": [
+                  "default",
+                  "fast",
+                  "deep"
+                ],
+                "description": "default is the Mozaik Default Pipeline: no AI model, no classification, no review groups and no review tasks. fast and deep route reviews to operatorGroupKeys."
+              },
+              "version": {
+                "enum": [
+                  "1.0.0",
+                  "1.1.0"
+                ]
+              },
+              "classificationThreshold": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.85
+              },
+              "financialTableConfidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.75
+              },
+              "operatorGroupKeys": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/key"
+                }
+              },
+              "reviewerGroupKeys": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/key"
+                }
+              },
+              "routing": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "intervention",
+                  "dispatch",
+                  "allowedTaskDefinitionKeys",
+                  "allowedQueueKeys",
+                  "fallbackTaskDefinitionKey",
+                  "fallbackQueueKey"
+                ],
+                "properties": {
+                  "intervention": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "version"
+                    ],
+                    "properties": {
+                      "key": {
+                        "$ref": "#/$defs/key"
+                      },
+                      "version": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    }
+                  },
+                  "dispatch": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "version"
+                    ],
+                    "properties": {
+                      "key": {
+                        "$ref": "#/$defs/key"
+                      },
+                      "version": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    }
+                  },
+                  "allowedTaskDefinitionKeys": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "$ref": "#/$defs/key"
+                    }
+                  },
+                  "allowedQueueKeys": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "$ref": "#/$defs/key"
+                    }
+                  },
+                  "fallbackTaskDefinitionKey": {
+                    "$ref": "#/$defs/key"
+                  },
+                  "fallbackQueueKey": {
+                    "$ref": "#/$defs/key"
+                  }
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "version": {
+                      "const": "1.1.0"
+                    }
+                  },
+                  "required": [
+                    "version"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "routing"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "routing"
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "preset": {
+                      "const": "default"
+                    }
+                  },
+                  "required": [
+                    "preset"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "version": {
+                      "const": "1.0.0"
+                    }
+                  },
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "operatorGroupKeys"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "reviewerGroupKeys"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "routing"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "else": {
+                  "required": [
+                    "operatorGroupKeys"
+                  ]
+                }
+              }
+            ],
+            "description": "Selects the product-owned document ingestion and transformation pipeline (text extraction, splitting, classification, extraction and indexing) by preset and version."
+          },
+          "standardWorkflow": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "preset",
+              "version"
+            ],
+            "properties": {
+              "preset": {
+                "enum": [
+                  "default",
+                  "fast",
+                  "deep"
+                ],
+                "description": "default is the Mozaik Default Pipeline: no AI model, no classification, no review groups and no review tasks. fast and deep route reviews to operatorGroupKeys."
+              },
+              "version": {
+                "enum": [
+                  "1.0.0",
+                  "1.1.0"
+                ]
+              },
+              "classificationThreshold": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.85
+              },
+              "financialTableConfidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.75
+              },
+              "operatorGroupKeys": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/key"
+                }
+              },
+              "reviewerGroupKeys": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/key"
+                }
+              },
+              "routing": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "intervention",
+                  "dispatch",
+                  "allowedTaskDefinitionKeys",
+                  "allowedQueueKeys",
+                  "fallbackTaskDefinitionKey",
+                  "fallbackQueueKey"
+                ],
+                "properties": {
+                  "intervention": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "version"
+                    ],
+                    "properties": {
+                      "key": {
+                        "$ref": "#/$defs/key"
+                      },
+                      "version": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    }
+                  },
+                  "dispatch": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "version"
+                    ],
+                    "properties": {
+                      "key": {
+                        "$ref": "#/$defs/key"
+                      },
+                      "version": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    }
+                  },
+                  "allowedTaskDefinitionKeys": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "$ref": "#/$defs/key"
+                    }
+                  },
+                  "allowedQueueKeys": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "$ref": "#/$defs/key"
+                    }
+                  },
+                  "fallbackTaskDefinitionKey": {
+                    "$ref": "#/$defs/key"
+                  },
+                  "fallbackQueueKey": {
+                    "$ref": "#/$defs/key"
+                  }
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "version": {
+                      "const": "1.1.0"
+                    }
+                  },
+                  "required": [
+                    "version"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "routing"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "routing"
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "preset": {
+                      "const": "default"
+                    }
+                  },
+                  "required": [
+                    "preset"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "version": {
+                      "const": "1.0.0"
+                    }
+                  },
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "operatorGroupKeys"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "reviewerGroupKeys"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "routing"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "else": {
+                  "required": [
+                    "operatorGroupKeys"
+                  ]
+                }
+              }
+            ],
+            "description": "Deprecated name of ingestionPipeline, still accepted; rename the field.",
+            "deprecated": true
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  }
+}

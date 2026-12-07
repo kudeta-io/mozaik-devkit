@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/tenant-configuration-package-v2.json",
+  "title": "Tenant configuration package",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "modules"
+  ],
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "packagePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?!.*\\.\\.)(?!.*\\\\).+$"
+    },
+    "stringArray": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      }
+    },
+    "localeTag": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 35,
+      "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    }
+  },
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "const": "mozaik.kudeta.io/tenant-configuration-package/v2"
+    },
+    "kind": {
+      "type": "string",
+      "const": "TenantConfigurationPackage"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "name"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Optional. Studio assigns the release version when a draft is uploaded and drafts carry none."
+        },
+        "name": {
+          "$ref": "#/$defs/label"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "industry": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "useCases": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minMozaikVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "requiredFeatures": {
+          "$ref": "#/$defs/stringArray"
+        }
+      }
+    },
+    "install": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "$ref": "#/$defs/key"
+        },
+        "mergeStrategy": {
+          "type": "string",
+          "enum": [
+            "createOnly",
+            "upsert",
+            "replaceOwned",
+            "skipExisting",
+            "failOnConflict"
+          ]
+        },
+        "defaultActivation": {
+          "type": "string",
+          "enum": [
+            "candidate",
+            "active"
+          ]
+        }
+      }
+    },
+    "tenantSettings": {
+      "$ref": "#/$defs/packagePath"
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "namespace",
+          "key",
+          "path"
+        ],
+        "properties": {
+          "namespace": {
+            "$ref": "#/$defs/key"
+          },
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional. When present, the module's own version must equal it."
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^modules/[a-z0-9][a-z0-9._-]*$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "description": "SHA-256 of the module source checksum list; pins the exact module contents."
+          }
+        }
+      }
+    }
+  }
+}

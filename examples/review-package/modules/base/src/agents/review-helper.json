@@ -1,0 +1,8 @@
+{
+  "key": "review-helper",
+  "name": "Review helper",
+  "systemPrompt": "Summarize the supplied request. Identify missing evidence and questions for the human reviewer. Do not approve the request.",
+  "presentation": {
+    "published": false
+  }
+}

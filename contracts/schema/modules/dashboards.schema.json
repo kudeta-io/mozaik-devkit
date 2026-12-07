@@ -1,0 +1,681 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/modules/dashboards-v1.json",
+  "title": "Operational dashboards",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "metrics",
+    "dashboards"
+  ],
+  "properties": {
+    "metrics": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "viewKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "mode": {
+            "enum": [
+              "CURRENT",
+              "WINDOW"
+            ]
+          },
+          "timestampField": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "windowSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 2592000
+          },
+          "bucketSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 2592000,
+            "description": "Deprecated and ignored. Bars are hourly for windows up to two days and daily beyond."
+          },
+          "refreshSeconds": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 86400,
+            "description": "Deprecated and ignored. Dashboards are computed when someone opens them and kept for a few minutes."
+          },
+          "retentionDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365,
+            "description": "Deprecated and ignored. History of current counts is kept as one value a day."
+          },
+          "favorableDirection": {
+            "enum": [
+              "UP",
+              "DOWN",
+              "NEUTRAL"
+            ],
+            "default": "NEUTRAL"
+          },
+          "groupBy": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field",
+              "members"
+            ],
+            "properties": {
+              "field": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"
+              },
+              "members": {
+                "const": "ACTIVE_HUMANS"
+              },
+              "maxGroups": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "default": 50
+              },
+              "memberGroupKey": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+                "description": "Optional directory group whose active human members form this cohort, including inherited membership."
+              }
+            },
+            "description": "Counts each active human tenant member, including zeros, using a user-ID field. Total and drill-through are restricted to those members."
+          },
+          "presentation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tone",
+              "label"
+            ],
+            "properties": {
+              "icon": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              },
+              "tone": {
+                "enum": [
+                  "NEUTRAL",
+                  "INFO",
+                  "SUCCESS",
+                  "WARNING",
+                  "DANGER"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "thresholds": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "minimum",
+                    "tone",
+                    "label"
+                  ],
+                  "properties": {
+                    "minimum": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "tone": {
+                      "enum": [
+                        "NEUTRAL",
+                        "INFO",
+                        "SUCCESS",
+                        "WARNING",
+                        "DANGER"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "icon": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Semantic icon and current-count criticality. Highest matching minimum wins; independent of favorable trend direction."
+          },
+          "dataset": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Computes the metric with a named query of a dataset instead of counting the records of a view. The query runs for the dashboard: everyone who may see the dashboard sees its result.",
+            "required": [
+              "key",
+              "query",
+              "valueColumn"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z0-9][a-z0-9._-]*$",
+                "description": "The dataset's definition key (its runtime name is accepted too)."
+              },
+              "query": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "description": "The name of one of the dataset's named queries."
+              },
+              "params": {
+                "type": "object",
+                "maxProperties": 20,
+                "description": "Values for the query's declared parameters.",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "valueColumn": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "description": "The numeric result column the metric shows (a SUM, AVG, COUNT ... in the query)."
+              },
+              "labelColumn": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "description": "For a BREAKDOWN: the column naming each row's group."
+              },
+              "timeColumn": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "description": "For a LINE or BAR chart: the date or time column of each row's point."
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "WINDOW"
+                }
+              },
+              "required": [
+                "mode"
+              ]
+            },
+            "then": {
+              "required": [
+                "timestampField",
+                "windowSeconds"
+              ]
+            },
+            "else": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "timestampField"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "windowSeconds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bucketSeconds"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "groupBy"
+              ]
+            },
+            "then": {
+              "properties": {
+                "mode": {
+                  "const": "CURRENT"
+                }
+              }
+            }
+          },
+          {
+            "oneOf": [
+              {
+                "required": [
+                  "viewKey",
+                  "mode"
+                ],
+                "not": {
+                  "required": [
+                    "dataset"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "dataset"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "viewKey"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "mode"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "groupBy"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "dashboards": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "spaceKeys",
+          "widgets"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "spaceKeys": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z0-9][a-z0-9._-]*$"
+            }
+          },
+          "widgets": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 24,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "label",
+                "visualization",
+                "metricKeys"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255
+                },
+                "visualization": {
+                  "enum": [
+                    "NUMBER",
+                    "LINE",
+                    "BAR",
+                    "BREAKDOWN",
+                    "RECORDS"
+                  ]
+                },
+                "metricKeys": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 12,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                  }
+                },
+                "recordTargetWidgetKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z0-9][a-z0-9._-]*$",
+                  "description": "For a breakdown, selecting a row filters this RECORDS widget with the row’s server-authorized query instead of opening metric details."
+                },
+                "columns": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 24,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "description": "Ordered source field IDs displayed by a RECORDS widget."
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "visualization": {
+                        "enum": [
+                          "NUMBER",
+                          "RECORDS"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "metricKeys": {
+                        "maxItems": 1
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "visualization": {
+                        "const": "BREAKDOWN"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "metricKeys": {
+                        "maxItems": 12
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "visualization": {
+                        "enum": [
+                          "LINE",
+                          "BAR"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "metricKeys": {
+                        "maxItems": 4
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "required": [
+                      "recordTargetWidgetKey"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "visualization": {
+                        "const": "BREAKDOWN"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "required": [
+                      "columns"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "visualization": {
+                        "const": "RECORDS"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "collectionIntervalSeconds": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 31536000,
+            "description": "Deprecated and ignored. Dashboards are computed when someone opens them and kept for a few minutes."
+          },
+          "periods": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "description": "Reporting windows a viewer can choose. Overrides WINDOW metric windows and the span of CURRENT trends; bars are hourly up to two days and daily beyond.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "label",
+                "windowSeconds"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "windowSeconds": {
+                  "type": "integer",
+                  "minimum": 60,
+                  "maximum": 2592000
+                },
+                "bucketSeconds": {
+                  "type": "integer",
+                  "minimum": 60,
+                  "maximum": 2592000,
+                  "description": "Deprecated and ignored. Bars are hourly for windows up to two days and daily beyond."
+                }
+              }
+            }
+          },
+          "defaultPeriodKey": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+          },
+          "selectionGroups": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "defaultOptionKey",
+                "options"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                },
+                "defaultOptionKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                },
+                "options": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 24,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "triggerWidgetKey",
+                      "updates"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                      },
+                      "triggerWidgetKey": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                      },
+                      "updates": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 24,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "widgetKey",
+                            "label",
+                            "metricKeys"
+                          ],
+                          "properties": {
+                            "widgetKey": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128,
+                              "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "metricKeys": {
+                              "type": "array",
+                              "minItems": 1,
+                              "maxItems": 12,
+                              "uniqueItems": true,
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Mutually exclusive card selections. Each option replaces labels and metric sources of explicitly targeted widgets using package-defined metrics. Separate groups must target disjoint widgets."
+          }
+        },
+        "dependentRequired": {
+          "periods": [
+            "defaultPeriodKey"
+          ],
+          "defaultPeriodKey": [
+            "periods"
+          ]
+        }
+      }
+    }
+  },
+  "description": "Shared tenant/space dashboard metrics. Visibility requires an explicit dashboard read grant in the tenant authorization policy; source queries define the shared aggregation scope."
+}

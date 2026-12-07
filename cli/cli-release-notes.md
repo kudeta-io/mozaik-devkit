@@ -1,0 +1,41 @@
+Mozaik CLI for macOS, Linux and Windows, each for amd64 and arm64.
+
+0.3.0: the CLI is rewritten in Go and ships for Windows too. Commands and project files
+are unchanged, except that hooks are removed: `mozaik test` and `mozaik run-script`
+are gone, and a `hooks` entry in `mozaik.json` is ignored with a notice. Sign-ins stay under
+`~/.config/mozaik` on macOS and Linux and use `%AppData%\mozaik` on Windows, readable
+only by you.
+
+New: `mozaik review` shows what activating a stored version would change, and
+`mozaik activate` activates it after you type its version label (`--yes` in scripts). It
+runs the tenant's durable release, runtime and publication steps bound to what was
+reviewed, and resumes after an interruption.
+
+New: `mozaik seed` creates the people, groups and relations a version's organization
+seeds name and the tenant lacks, after showing them (`--dry-run`, `--yes`). Packages no
+longer define users: the tenant owns its organization and the package only seeds it.
+
+New: `mozaik dataset` lists the tenant's datasets, runs a SELECT or a named query with your
+access (`sql`, `query`), and imports a CSV or JSON file into a table (`import`): in batches,
+after showing what it replaces and asking, and recognising a rerun of the same file. A
+large import is committed by the tenant in the background; the command waits for it.
+
+New: `mozaik secret` lists the secrets the active version declares and whether each has a
+value (`list`), and sets or removes a value (`set`, `unset`), for tenant owners and
+administrators. A value is read from `--from-file`, from standard input, or typed twice
+without being shown; never from the command line, and it is never shown back.
+
+New: `mozaik validate` reads each app's bundle. A listed file that is missing, or an app without
+the Mozaik app SDK, is an error; code the app sandbox will not run as written is a warning.
+A call the app's permissions do not grant, such as a dataset query or a service key that is not
+listed, is a warning too.
+
+New: `mozaik dataset feed list|run|runs` runs the feeds that fill dataset tables from a
+database or HTTP API of yours. `run --dry-run` shows the first rows without changing
+anything. Tenant schedules run feeds with the action `platform.dataset.runFeed`.
+`mozaik validate` reports a feed whose connection the package does not declare or that
+is of the wrong kind, and a schedule that runs a feed the package does not declare.
+
+Download the executable for your OS and CPU, check it against SHA256SUMS, and place it
+on your PATH as `mozaik` (`mozaik.exe` on Windows). The executables are statically linked
+and unsigned. Each build is reproducible from its source revision.

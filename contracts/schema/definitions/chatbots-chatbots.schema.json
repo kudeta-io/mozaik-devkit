@@ -1,0 +1,200 @@
+{
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "key",
+    "name"
+  ],
+  "properties": {
+    "key": {
+      "$ref": "#/$defs/key"
+    },
+    "name": {
+      "$ref": "#/$defs/label"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "embeddingProfileKey": {
+      "$ref": "#/$defs/key"
+    },
+    "preparationProfileKey": {
+      "$ref": "#/$defs/key"
+    },
+    "answerModel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "systemPrompt": {
+      "type": "string"
+    },
+    "fileRefs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "uniqueItems": true
+    },
+    "options": {
+      "type": "object",
+      "properties": {
+        "documentSource": {
+          "$ref": "#/$defs/documentSource"
+        }
+      }
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "documentSource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "DOCUMENTS",
+                "FILES",
+                "DIRECT"
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "DOSSIER"
+              ]
+            },
+            "dossierId": {
+              "$ref": "#/$defs/uuid"
+            }
+          },
+          "required": [
+            "type",
+            "dossierId"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "VIEW"
+              ]
+            },
+            "viewId": {
+              "$ref": "#/$defs/uuid"
+            }
+          },
+          "required": [
+            "type",
+            "viewId"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "VIEW"
+              ]
+            },
+            "viewKey": {
+              "$ref": "#/$defs/key"
+            }
+          },
+          "required": [
+            "type",
+            "viewKey"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "VIEWS"
+              ]
+            },
+            "viewKeys": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/key"
+              },
+              "minItems": 1,
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "type",
+            "viewKeys"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "VIEWS"
+              ]
+            },
+            "viewIds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/uuid"
+              },
+              "minItems": 1,
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "type",
+            "viewIds"
+          ]
+        }
+      ]
+    }
+  },
+  "title": "chatbots definition"
+}

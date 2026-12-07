@@ -1,0 +1,9 @@
+{
+  "key": "created-six-hours",
+  "label": "Tasks created",
+  "viewKey": "all-tasks",
+  "mode": "WINDOW",
+  "timestampField": "created_at",
+  "windowSeconds": 21600,
+  "favorableDirection": "NEUTRAL"
+}

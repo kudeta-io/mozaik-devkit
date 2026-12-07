@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/decisions/document-routing-facts.json",
+  "title": "Document routing facts",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mode",
+    "documentTypeKey",
+    "metadata",
+    "issueCode",
+    "stage",
+    "fileId",
+    "fileVersionId",
+    "taxonomyNodeKeys",
+    "taxonomyAncestorKeys",
+    "taxonomyKeys"
+  ],
+  "properties": {
+    "mode": {
+      "enum": [
+        "INTERVENTION",
+        "DISPATCH"
+      ]
+    },
+    "documentTypeKey": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "issueCode": {
+      "type": "string"
+    },
+    "stage": {
+      "type": "string"
+    },
+    "fileId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "fileVersionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "taxonomyNodeKeys": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "taxonomyAncestorKeys": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "taxonomyKeys": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

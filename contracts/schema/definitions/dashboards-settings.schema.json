@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dashboards settings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {},
+  "description": "Shared tenant/space dashboard metrics. Visibility requires an explicit dashboard read grant in the tenant authorization policy; source queries define the shared aggregation scope."
+}

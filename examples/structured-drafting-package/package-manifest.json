@@ -1,0 +1,16 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-package/v2",
+  "kind": "TenantConfigurationPackage",
+  "metadata": {
+    "key": "structured-drafting-example",
+    "name": "Structured drafting example",
+    "version": "1.0.0"
+  },
+  "modules": [
+    {
+      "namespace": "drafting",
+      "key": "structured-drafting",
+      "path": "modules/drafting"
+    }
+  ]
+}

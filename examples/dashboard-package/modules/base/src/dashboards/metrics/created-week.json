@@ -1,0 +1,9 @@
+{
+  "key": "created-week",
+  "label": "Tasks created this week",
+  "viewKey": "all-tasks",
+  "mode": "WINDOW",
+  "timestampField": "created_at",
+  "windowSeconds": 604800,
+  "favorableDirection": "NEUTRAL"
+}

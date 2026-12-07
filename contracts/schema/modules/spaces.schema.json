@@ -1,0 +1,1137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/modules/spaces-v1.json",
+  "title": "Mozaik Tenant Package Spaces Module v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spaces"
+  ],
+  "properties": {
+    "spaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "label": {
+            "$ref": "#/$defs/label"
+          },
+          "icon": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "folderMode": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "defaultViewKey": {
+            "$ref": "#/$defs/key"
+          },
+          "enabledDocumentTypeKeys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/key"
+            }
+          },
+          "navigation": {
+            "title": "Space navigation layout",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "items"
+            ],
+            "properties": {
+              "version": {
+                "const": 1
+              },
+              "items": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "kind",
+                        "label",
+                        "children"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "kind": {
+                          "const": "group"
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 255
+                        },
+                        "labelKey": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "icon": {
+                          "type": "string",
+                          "maxLength": 64,
+                          "pattern": "^[a-z][a-z0-9-]*$"
+                        },
+                        "hidden": {
+                          "type": "boolean"
+                        },
+                        "children": {
+                          "type": "array",
+                          "maxItems": 100,
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "label",
+                                  "children"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "kind": {
+                                    "const": "group"
+                                  },
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255
+                                  },
+                                  "labelKey": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "icon": {
+                                    "type": "string",
+                                    "maxLength": 64,
+                                    "pattern": "^[a-z][a-z0-9-]*$"
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  },
+                                  "children": {
+                                    "type": "array",
+                                    "maxItems": 100,
+                                    "items": {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "additionalProperties": false,
+                                          "required": [
+                                            "id",
+                                            "kind",
+                                            "label",
+                                            "children"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            },
+                                            "kind": {
+                                              "const": "group"
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 255
+                                            },
+                                            "labelKey": {
+                                              "type": "string",
+                                              "maxLength": 255
+                                            },
+                                            "icon": {
+                                              "type": "string",
+                                              "maxLength": 64,
+                                              "pattern": "^[a-z][a-z0-9-]*$"
+                                            },
+                                            "hidden": {
+                                              "type": "boolean"
+                                            },
+                                            "children": {
+                                              "type": "array",
+                                              "maxItems": 100,
+                                              "items": {
+                                                "oneOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                      "id",
+                                                      "kind"
+                                                    ],
+                                                    "properties": {
+                                                      "id": {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 128
+                                                      },
+                                                      "kind": {
+                                                        "enum": [
+                                                          "destination",
+                                                          "view",
+                                                          "pins"
+                                                        ]
+                                                      },
+                                                      "destination": {
+                                                        "enum": [
+                                                          "start-work",
+                                                          "dashboard",
+                                                          "inbox",
+                                                          "search",
+                                                          "views",
+                                                          "favorites",
+                                                          "documents",
+                                                          "tasks",
+                                                          "dossiers",
+                                                          "cases",
+                                                          "processes",
+                                                          "entities",
+                                                          "catalogs",
+                                                          "agents",
+                                                          "epost",
+                                                          "process-tasks"
+                                                        ]
+                                                      },
+                                                      "viewKey": {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 128
+                                                      },
+                                                      "hidden": {
+                                                        "type": "boolean"
+                                                      }
+                                                    },
+                                                    "allOf": [
+                                                      {
+                                                        "if": {
+                                                          "properties": {
+                                                            "kind": {
+                                                              "const": "destination"
+                                                            }
+                                                          }
+                                                        },
+                                                        "then": {
+                                                          "required": [
+                                                            "destination"
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "if": {
+                                                          "properties": {
+                                                            "kind": {
+                                                              "const": "view"
+                                                            }
+                                                          }
+                                                        },
+                                                        "then": {
+                                                          "required": [
+                                                            "viewKey"
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                      "id",
+                                                      "kind",
+                                                      "serviceKey"
+                                                    ],
+                                                    "properties": {
+                                                      "id": {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 128
+                                                      },
+                                                      "kind": {
+                                                        "const": "service"
+                                                      },
+                                                      "serviceKey": {
+                                                        "type": "string",
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                                      },
+                                                      "hidden": {
+                                                        "type": "boolean"
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                      "id",
+                                                      "kind",
+                                                      "dashboardKey"
+                                                    ],
+                                                    "properties": {
+                                                      "id": {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 128
+                                                      },
+                                                      "kind": {
+                                                        "const": "dashboard"
+                                                      },
+                                                      "hidden": {
+                                                        "type": "boolean"
+                                                      },
+                                                      "dashboardKey": {
+                                                        "type": "string",
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                      "id",
+                                                      "kind",
+                                                      "offeringKey"
+                                                    ],
+                                                    "properties": {
+                                                      "id": {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 128
+                                                      },
+                                                      "kind": {
+                                                        "const": "offering"
+                                                      },
+                                                      "hidden": {
+                                                        "type": "boolean"
+                                                      },
+                                                      "offeringKey": {
+                                                        "type": "string",
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                                      }
+                                                    },
+                                                    "deprecated": true
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                      "id",
+                                                      "kind",
+                                                      "appKey"
+                                                    ],
+                                                    "properties": {
+                                                      "id": {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 128
+                                                      },
+                                                      "kind": {
+                                                        "const": "app"
+                                                      },
+                                                      "hidden": {
+                                                        "type": "boolean"
+                                                      },
+                                                      "appKey": {
+                                                        "type": "string",
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                      "id",
+                                                      "kind",
+                                                      "datasetKey"
+                                                    ],
+                                                    "properties": {
+                                                      "id": {
+                                                        "type": "string",
+                                                        "minLength": 1,
+                                                        "maxLength": 128
+                                                      },
+                                                      "kind": {
+                                                        "const": "dataset"
+                                                      },
+                                                      "hidden": {
+                                                        "type": "boolean"
+                                                      },
+                                                      "datasetKey": {
+                                                        "type": "string",
+                                                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                                      }
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "additionalProperties": false,
+                                          "required": [
+                                            "id",
+                                            "kind"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            },
+                                            "kind": {
+                                              "enum": [
+                                                "destination",
+                                                "view",
+                                                "pins"
+                                              ]
+                                            },
+                                            "destination": {
+                                              "enum": [
+                                                "start-work",
+                                                "dashboard",
+                                                "inbox",
+                                                "search",
+                                                "views",
+                                                "favorites",
+                                                "documents",
+                                                "tasks",
+                                                "dossiers",
+                                                "cases",
+                                                "processes",
+                                                "entities",
+                                                "catalogs",
+                                                "agents",
+                                                "epost",
+                                                "process-tasks"
+                                              ]
+                                            },
+                                            "viewKey": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            },
+                                            "hidden": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "allOf": [
+                                            {
+                                              "if": {
+                                                "properties": {
+                                                  "kind": {
+                                                    "const": "destination"
+                                                  }
+                                                }
+                                              },
+                                              "then": {
+                                                "required": [
+                                                  "destination"
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "if": {
+                                                "properties": {
+                                                  "kind": {
+                                                    "const": "view"
+                                                  }
+                                                }
+                                              },
+                                              "then": {
+                                                "required": [
+                                                  "viewKey"
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "object",
+                                          "additionalProperties": false,
+                                          "required": [
+                                            "id",
+                                            "kind",
+                                            "serviceKey"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            },
+                                            "kind": {
+                                              "const": "service"
+                                            },
+                                            "serviceKey": {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                            },
+                                            "hidden": {
+                                              "type": "boolean"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "additionalProperties": false,
+                                          "required": [
+                                            "id",
+                                            "kind",
+                                            "dashboardKey"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            },
+                                            "kind": {
+                                              "const": "dashboard"
+                                            },
+                                            "hidden": {
+                                              "type": "boolean"
+                                            },
+                                            "dashboardKey": {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "additionalProperties": false,
+                                          "required": [
+                                            "id",
+                                            "kind",
+                                            "offeringKey"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            },
+                                            "kind": {
+                                              "const": "offering"
+                                            },
+                                            "hidden": {
+                                              "type": "boolean"
+                                            },
+                                            "offeringKey": {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                            }
+                                          },
+                                          "deprecated": true
+                                        },
+                                        {
+                                          "type": "object",
+                                          "additionalProperties": false,
+                                          "required": [
+                                            "id",
+                                            "kind",
+                                            "appKey"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            },
+                                            "kind": {
+                                              "const": "app"
+                                            },
+                                            "hidden": {
+                                              "type": "boolean"
+                                            },
+                                            "appKey": {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "additionalProperties": false,
+                                          "required": [
+                                            "id",
+                                            "kind",
+                                            "datasetKey"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            },
+                                            "kind": {
+                                              "const": "dataset"
+                                            },
+                                            "hidden": {
+                                              "type": "boolean"
+                                            },
+                                            "datasetKey": {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "id",
+                                  "kind"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "kind": {
+                                    "enum": [
+                                      "destination",
+                                      "view",
+                                      "pins"
+                                    ]
+                                  },
+                                  "destination": {
+                                    "enum": [
+                                      "start-work",
+                                      "dashboard",
+                                      "inbox",
+                                      "search",
+                                      "views",
+                                      "favorites",
+                                      "documents",
+                                      "tasks",
+                                      "dossiers",
+                                      "cases",
+                                      "processes",
+                                      "entities",
+                                      "catalogs",
+                                      "agents",
+                                      "epost",
+                                      "process-tasks"
+                                    ]
+                                  },
+                                  "viewKey": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "allOf": [
+                                  {
+                                    "if": {
+                                      "properties": {
+                                        "kind": {
+                                          "const": "destination"
+                                        }
+                                      }
+                                    },
+                                    "then": {
+                                      "required": [
+                                        "destination"
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "if": {
+                                      "properties": {
+                                        "kind": {
+                                          "const": "view"
+                                        }
+                                      }
+                                    },
+                                    "then": {
+                                      "required": [
+                                        "viewKey"
+                                      ]
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "serviceKey"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "kind": {
+                                    "const": "service"
+                                  },
+                                  "serviceKey": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "dashboardKey"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "kind": {
+                                    "const": "dashboard"
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  },
+                                  "dashboardKey": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "offeringKey"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "kind": {
+                                    "const": "offering"
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  },
+                                  "offeringKey": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                  }
+                                },
+                                "deprecated": true
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "appKey"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "kind": {
+                                    "const": "app"
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  },
+                                  "appKey": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "datasetKey"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "kind": {
+                                    "const": "dataset"
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  },
+                                  "datasetKey": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "kind"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "kind": {
+                          "enum": [
+                            "destination",
+                            "view",
+                            "pins"
+                          ]
+                        },
+                        "destination": {
+                          "enum": [
+                            "start-work",
+                            "dashboard",
+                            "inbox",
+                            "search",
+                            "views",
+                            "favorites",
+                            "documents",
+                            "tasks",
+                            "dossiers",
+                            "cases",
+                            "processes",
+                            "entities",
+                            "catalogs",
+                            "agents",
+                            "epost",
+                            "process-tasks"
+                          ]
+                        },
+                        "viewKey": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "hidden": {
+                          "type": "boolean"
+                        }
+                      },
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "kind": {
+                                "const": "destination"
+                              }
+                            }
+                          },
+                          "then": {
+                            "required": [
+                              "destination"
+                            ]
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "kind": {
+                                "const": "view"
+                              }
+                            }
+                          },
+                          "then": {
+                            "required": [
+                              "viewKey"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "kind",
+                        "serviceKey"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "kind": {
+                          "const": "service"
+                        },
+                        "serviceKey": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                        },
+                        "hidden": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "kind",
+                        "dashboardKey"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "kind": {
+                          "const": "dashboard"
+                        },
+                        "hidden": {
+                          "type": "boolean"
+                        },
+                        "dashboardKey": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "kind",
+                        "offeringKey"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "kind": {
+                          "const": "offering"
+                        },
+                        "hidden": {
+                          "type": "boolean"
+                        },
+                        "offeringKey": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                        }
+                      },
+                      "deprecated": true
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "kind",
+                        "appKey"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "kind": {
+                          "const": "app"
+                        },
+                        "hidden": {
+                          "type": "boolean"
+                        },
+                        "appKey": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "kind",
+                        "datasetKey"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "kind": {
+                          "const": "dataset"
+                        },
+                        "hidden": {
+                          "type": "boolean"
+                        },
+                        "datasetKey": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "newMenu": {
+                "type": "array",
+                "maxItems": 50,
+                "description": "Ordered actions in the New menu. Omit for platform defaults; an empty array removes all shortcuts.",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "action"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "builtin"
+                        },
+                        "action": {
+                          "enum": [
+                            "case",
+                            "markdown",
+                            "upload",
+                            "view"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "serviceKey"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "service"
+                        },
+                        "serviceKey": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "offeringKey"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "offering"
+                        },
+                        "offeringKey": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+                        }
+                      },
+                      "deprecated": true
+                    }
+                  ]
+                },
+                "uniqueItems": true
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  }
+}

@@ -1,0 +1,495 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "name",
+    "enabled",
+    "environment",
+    "auth",
+    "tenant"
+  ],
+  "properties": {
+    "key": {
+      "$ref": "#/$defs/key"
+    },
+    "name": {
+      "$ref": "#/$defs/label"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "MOCK",
+        "TEST",
+        "PRODUCTION"
+      ]
+    },
+    "baseUrl": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "API_KEY",
+            "API_KEY_AND_BEARER",
+            "NONE"
+          ]
+        },
+        "apiKeySecretRef": {
+          "$ref": "#/$defs/secretRef"
+        },
+        "bearerTokenSecretRef": {
+          "$ref": "#/$defs/secretRef"
+        }
+      }
+    },
+    "tenant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "participantId",
+        "senderName"
+      ],
+      "properties": {
+        "participantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "isBusinessTenant": {
+          "type": "boolean",
+          "default": true
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "defaultCostCenter": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        }
+      }
+    },
+    "outbound": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "defaultChannelPreferences": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/channel"
+          }
+        },
+        "defaultDocumentTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "validatePdfA": {
+          "type": "boolean",
+          "default": false
+        },
+        "maxDocumentBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "statusPolling": {
+          "$ref": "#/$defs/polling"
+        }
+      }
+    },
+    "inbound": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "polling": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "intervalSeconds": {
+              "type": "integer",
+              "minimum": 5
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "letterTypes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "CLASSIC_LETTER",
+                  "SMART_LETTER",
+                  "SMART_LETTER_ANSWER",
+                  "SIMPLE_SHORT_MESSAGE",
+                  "INCAMAIL",
+                  "SECURESEND"
+                ]
+              }
+            },
+            "letterFolder": {
+              "type": "string",
+              "enum": [
+                "INBOX_FOLDER",
+                "SENT_FOLDER"
+              ]
+            },
+            "readStatus": {
+              "type": "string",
+              "enum": [
+                "UNREAD",
+                "READ",
+                "ALL"
+              ]
+            },
+            "lookbackDays": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "markReadAfterImport": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+        "import": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "destinationFolderKey": {
+              "$ref": "#/$defs/key"
+            },
+            "defaultDocumentTypeKey": {
+              "$ref": "#/$defs/key"
+            },
+            "sourceDefinitionKey": {
+              "$ref": "#/$defs/key"
+            },
+            "createdByServiceUserKey": {
+              "$ref": "#/$defs/key"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      }
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "secretRef": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "DIGITAL",
+        "PHYSICAL",
+        "SMS",
+        "AUTO",
+        "EBILL",
+        "EMAIL"
+      ]
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "name",
+        "enabled",
+        "environment",
+        "auth",
+        "tenant"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "name": {
+          "$ref": "#/$defs/label"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "environment": {
+          "type": "string",
+          "enum": [
+            "MOCK",
+            "TEST",
+            "PRODUCTION"
+          ]
+        },
+        "baseUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "auth": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "API_KEY",
+                "API_KEY_AND_BEARER",
+                "NONE"
+              ]
+            },
+            "apiKeySecretRef": {
+              "$ref": "#/$defs/secretRef"
+            },
+            "bearerTokenSecretRef": {
+              "$ref": "#/$defs/secretRef"
+            }
+          }
+        },
+        "tenant": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "participantId",
+            "senderName"
+          ],
+          "properties": {
+            "participantId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "isBusinessTenant": {
+              "type": "boolean",
+              "default": true
+            },
+            "senderName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "defaultCostCenter": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 128
+            }
+          }
+        },
+        "outbound": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "defaultChannelPreferences": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/channel"
+              }
+            },
+            "defaultDocumentTypes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "validatePdfA": {
+              "type": "boolean",
+              "default": false
+            },
+            "maxDocumentBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "statusPolling": {
+              "$ref": "#/$defs/polling"
+            }
+          }
+        },
+        "inbound": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "polling": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "intervalSeconds": {
+                  "type": "integer",
+                  "minimum": 5
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "letterTypes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "CLASSIC_LETTER",
+                      "SMART_LETTER",
+                      "SMART_LETTER_ANSWER",
+                      "SIMPLE_SHORT_MESSAGE",
+                      "INCAMAIL",
+                      "SECURESEND"
+                    ]
+                  }
+                },
+                "letterFolder": {
+                  "type": "string",
+                  "enum": [
+                    "INBOX_FOLDER",
+                    "SENT_FOLDER"
+                  ]
+                },
+                "readStatus": {
+                  "type": "string",
+                  "enum": [
+                    "UNREAD",
+                    "READ",
+                    "ALL"
+                  ]
+                },
+                "lookbackDays": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "markReadAfterImport": {
+                  "type": "boolean",
+                  "default": true
+                }
+              }
+            },
+            "import": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "destinationFolderKey": {
+                  "$ref": "#/$defs/key"
+                },
+                "defaultDocumentTypeKey": {
+                  "$ref": "#/$defs/key"
+                },
+                "sourceDefinitionKey": {
+                  "$ref": "#/$defs/key"
+                },
+                "createdByServiceUserKey": {
+                  "$ref": "#/$defs/key"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "polling": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "intervalSeconds": {
+          "type": "integer",
+          "minimum": 5
+        },
+        "maxAgeHours": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  },
+  "title": "epost definition"
+}

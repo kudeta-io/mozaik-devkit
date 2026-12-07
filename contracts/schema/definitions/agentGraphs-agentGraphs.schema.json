@@ -1,0 +1,675 @@
+{
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "key",
+    "name",
+    "nodes",
+    "edges"
+  ],
+  "properties": {
+    "key": {
+      "$ref": "#/$defs/key"
+    },
+    "name": {
+      "$ref": "#/$defs/label"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "pattern": {
+      "type": "string",
+      "enum": [
+        "SUPERVISOR",
+        "HANDOFF",
+        "PIPELINE",
+        "PARALLEL_FAN_OUT",
+        "HIERARCHICAL"
+      ]
+    },
+    "entryNode": {
+      "$ref": "#/$defs/key"
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "key",
+          "type"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "AGENT",
+              "ROUTER",
+              "TOOL",
+              "AGGREGATOR",
+              "SUBGRAPH",
+              "WAIT"
+            ]
+          },
+          "agentKey": {
+            "$ref": "#/$defs/key"
+          },
+          "graphKey": {
+            "$ref": "#/$defs/key"
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "toolMode": {
+            "type": "string",
+            "enum": [
+              "AGENT_ENABLED_TOOLS",
+              "INTERSECTION",
+              "READ_ONLY"
+            ]
+          },
+          "enabledToolsOverride": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^!?([a-z][a-z0-9_]*|\\*)(\\.([a-z][a-z0-9_]*|\\*))*([.]\\*\\*)?$|^!?\\*\\*$",
+              "description": "Exact legacy tool ID or dotted qualified name. * matches one segment (* alone allows all); terminal ** matches descendants. Prefix ! denies; deny wins."
+            },
+            "maxItems": 128,
+            "uniqueItems": true
+          },
+          "promptOverride": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modelOverride": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "joinNode": {
+                "$ref": "#/$defs/key",
+                "description": "Common AGGREGATOR reached by every parallel branch. Inferred when uniquely determined."
+              },
+              "contextUpdates": {
+                "type": "object",
+                "propertyNames": {
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^/(input|nodes|context|output)(/.*)?$"
+                },
+                "description": "Atomically assign shared context fields from the completed node snapshot."
+              },
+              "decisionStrategy": {
+                "type": "string",
+                "enum": [
+                  "NONE",
+                  "STATIC",
+                  "RULE_EXPRESSION",
+                  "LLM_STRUCTURED_DECISION",
+                  "DEFAULT_EDGE_ORDER"
+                ]
+              },
+              "decision": {
+                "type": "object"
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "when",
+                    "decision"
+                  ],
+                  "properties": {
+                    "when": {
+                      "type": "object"
+                    },
+                    "decision": {
+                      "type": "object"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "maxLength": 512
+                    }
+                  }
+                }
+              },
+              "invalidDecisionPolicy": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "error-route"
+                ]
+              },
+              "contract": {
+                "type": "object",
+                "properties": {
+                  "inputBindings": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^/(input|nodes|context)(/.*)?$"
+                    }
+                  },
+                  "inputSchema": {
+                    "type": "object"
+                  },
+                  "outputSchema": {
+                    "type": "object"
+                  },
+                  "resultFromInput": {
+                    "type": "string",
+                    "pattern": "^/.+"
+                  },
+                  "resultUpdatePaths": {
+                    "type": "array",
+                    "maxItems": 16,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^/[^/]+$"
+                    }
+                  },
+                  "questionLifecycle": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "previousQuestions",
+                      "answers",
+                      "currentQuestions",
+                      "outputQuestions"
+                    ],
+                    "properties": {
+                      "previousQuestions": {
+                        "type": "string",
+                        "pattern": "^/.+"
+                      },
+                      "answers": {
+                        "type": "string",
+                        "pattern": "^/.+"
+                      },
+                      "currentQuestions": {
+                        "type": "string",
+                        "pattern": "^/.+"
+                      },
+                      "outputQuestions": {
+                        "type": "string",
+                        "pattern": "^/.+"
+                      }
+                    }
+                  },
+                  "outputBindings": {
+                    "type": "object",
+                    "description": "SUBGRAPH only: fields exported from the isolated child result.",
+                    "propertyNames": {
+                      "minLength": 1
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^/(output|nodes|context)(/.*)?$"
+                    }
+                  }
+                }
+              },
+              "activityPresentation": {
+                "$ref": "#/$defs/activityPresentation"
+              },
+              "toolName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$",
+                "description": "TOOL only: exact tool name executed under agentKey authority."
+              },
+              "map": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "items",
+                  "itemKey",
+                  "inputBindings"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "string",
+                    "pattern": "^/(input|nodes|context)(/.*)?$"
+                  },
+                  "itemKey": {
+                    "type": "string",
+                    "pattern": "^/.+"
+                  },
+                  "inputBindings": {
+                    "type": "object",
+                    "propertyNames": {
+                      "minLength": 1
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^/(input|nodes|context|item|itemKey|itemIndex)(/.*)?$"
+                    }
+                  },
+                  "maxItems": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 256,
+                    "default": 100
+                  },
+                  "maxConcurrency": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "default": 4
+                  }
+                }
+              },
+              "wait": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "prompt"
+                ],
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "SUBGRAPH"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "else": {
+              "properties": {
+                "options": {
+                  "properties": {
+                    "contract": {
+                      "properties": {
+                        "outputBindings": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "TOOL"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "required": [
+                "agentKey",
+                "options"
+              ],
+              "properties": {
+                "options": {
+                  "required": [
+                    "toolName",
+                    "contract"
+                  ],
+                  "properties": {
+                    "contract": {
+                      "required": [
+                        "inputBindings",
+                        "inputSchema",
+                        "outputSchema"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "inputBindings": {},
+                        "inputSchema": {},
+                        "outputSchema": {}
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "options": {
+                  "properties": {
+                    "toolName": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "options": {
+                  "required": [
+                    "map"
+                  ]
+                }
+              },
+              "required": [
+                "options"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "SUBGRAPH"
+                },
+                "options": {
+                  "properties": {
+                    "contract": {
+                      "properties": {
+                        "inputBindings": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "WAIT"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "options"
+              ],
+              "properties": {
+                "options": {
+                  "required": [
+                    "wait",
+                    "contract"
+                  ],
+                  "properties": {
+                    "contract": {
+                      "required": [
+                        "outputSchema"
+                      ]
+                    },
+                    "decisionStrategy": {
+                      "not": {
+                        "const": "LLM_STRUCTURED_DECISION"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "options": {
+                  "properties": {
+                    "wait": false
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "edges": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "condition": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "options": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "description": "Initial shared context; isolated copies are passed to parallel branches."
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "maxSteps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "maxIterations": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "maxConsecutiveNodeVisits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
+    },
+    "analysis": {
+      "type": "object"
+    },
+    "options": {
+      "type": "object",
+      "properties": {
+        "contextSchema": {
+          "type": "object",
+          "description": "JSON Schema for initial and updated shared context; only local schema references are supported."
+        },
+        "contextReducers": {
+          "type": "object",
+          "propertyNames": {
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "enum": [
+              "equal",
+              "append",
+              "sum",
+              "merge"
+            ]
+          },
+          "description": "Per-field parallel merge rule; defaults to equal (conflicting values fail)."
+        },
+        "activityPresentation": {
+          "$ref": "#/$defs/activityPresentation"
+        },
+        "inputSchema": {
+          "type": "object",
+          "description": "JSON Schema for explicitly submitted graph input. Required for conversation-bound graphs."
+        },
+        "outputSchema": {
+          "type": "object",
+          "description": "Optional JSON Schema labels and structure for rendering the final result."
+        },
+        "documentOutput": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Link a tool-created Markdown document to a pinned PDF template. Legacy content/title pointers remain supported for existing runs.",
+          "required": [
+            "templateId",
+            "templateVersion",
+            "locale"
+          ],
+          "properties": {
+            "contentPath": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^/"
+            },
+            "titlePath": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^/"
+            },
+            "templateId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "templateVersion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "locale": {
+              "type": "string",
+              "minLength": 1
+            },
+            "documentPath": {
+              "type": "string",
+              "pattern": "^/",
+              "description": "JSON pointer into the final output containing the receipt of a document creation tool (fileId and fileVersionId)."
+            },
+            "autoRender": {
+              "type": "boolean",
+              "default": true,
+              "description": "Set false to link the saved document and let the user render from the document editor."
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "contentPath",
+                "titlePath"
+              ]
+            },
+            {
+              "required": [
+                "documentPath"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "activityPresentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "eventType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "fields": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "path"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^/",
+                "maxLength": 512
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "title": "agentGraphs definition"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "mozaik",
+  "version": "0.3.0",
+  "description": "The skill, documentation and examples for authoring Mozaik tenant configuration packages.",
+  "author": {
+    "name": "kudeta.io"
+  },
+  "repository": "https://github.com/kudeta-io/mozaik-devkit",
+  "keywords": [
+    "mozaik",
+    "configuration",
+    "authoring"
+  ],
+  "license": "Apache-2.0"
+}

@@ -1,0 +1,4609 @@
+{
+  "description": "Tools a tenant agent can be granted with enabledTools, by qualified name. The tenant's tool policy and the actor's permissions still apply.",
+  "tools": [
+    {
+      "name": "cases.start",
+      "legacyName": "start_case",
+      "title": "Start a configured case",
+      "description": "Start the conversation workflow only when the user explicitly asks to begin a new case. Use the configured case input schema; never invent required facts. One case per conversation.",
+      "kind": "WRITE",
+      "domain": "cases",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "case workflow"
+      ],
+      "requiredPermissions": [],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "input": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "title",
+          "input"
+        ]
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "cases.tasks.comment",
+      "legacyName": "comment_case_task",
+      "title": "Add case task research",
+      "description": "Post a research finding to an active permitted task in the linked case. Include source record IDs/revisions and calculations in the comment. Does not claim or complete the task. One contribution per task and contributionKey; exact retries return the original comment.",
+      "kind": "WRITE",
+      "domain": "cases",
+      "risk": "LOW",
+      "sideEffects": [
+        "ADD_TASK_COMMENT"
+      ],
+      "requiredPermissions": [],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "contributionKey",
+          "comment"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string"
+          },
+          "contributionKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16000
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "commentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "commentId"
+        ]
+      }
+    },
+    {
+      "name": "cases.workflow.execute",
+      "legacyName": "workflow_action",
+      "title": "Submit a workflow action",
+      "description": "Propose a reviewed operation on the linked case. Use EDIT_DOCUMENT for changes to an editable draft, ANSWER_QUESTIONS for a configured question set, and DOCUMENT_ACTION only for an available document action with that interaction. Do not send revision instructions to a question/recheck action. Every operation requires explicit human approval.",
+      "kind": "WRITE",
+      "domain": "cases",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "case workflow"
+      ],
+      "requiredPermissions": [],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SUBMIT_TASK",
+              "ANSWER_QUESTIONS",
+              "DOCUMENT_ACTION",
+              "EDIT_DOCUMENT"
+            ]
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Case revision for SUBMIT_TASK, question set revision for ANSWER_QUESTIONS, document revision for EDIT_DOCUMENT or DOCUMENT_ACTION."
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "generationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actionKey": {
+            "type": "string"
+          },
+          "input": {
+            "type": "object"
+          },
+          "answers": {
+            "type": "object",
+            "description": "Answers keyed by the exact question ID. Use {\"text\":\"answer\"} for text questions or {\"optionId\":\"configured option ID\"} for single-choice questions. expectedRevision is the question set revision for ANSWER_QUESTIONS.",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "optionId": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "oneOf": [
+                {
+                  "required": [
+                    "text"
+                  ]
+                },
+                {
+                  "required": [
+                    "optionId"
+                  ]
+                }
+              ]
+            }
+          },
+          "sourceFileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "artifactContext": {
+            "type": "object",
+            "description": "For tasks requiring artifact review, copy workspace.artifacts.reviewContext from read_case_workflow after reviewing the artifact and its source coverage. Preserve generationId, revision and sourceRevision exactly.",
+            "additionalProperties": false,
+            "required": [
+              "generationId",
+              "revision",
+              "sourceRevision"
+            ],
+            "properties": {
+              "generationId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sourceRevision": {
+                "type": "string"
+              },
+              "exclusions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "fileId",
+                    "fileVersionId",
+                    "reason"
+                  ],
+                  "properties": {
+                    "fileId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "fileVersionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "operations": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "Use the existing document block IDs and editable field pointers from workflow.document.document and definition.reviewFields. Preserve section headings, bindings and assets. Narrative sections use block operations; setData is only for editable data fields.",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "operation": {
+                      "const": "replaceBlockContent"
+                    },
+                    "blockId": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "blockId",
+                    "content"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "operation": {
+                      "const": "setData"
+                    },
+                    "path": {
+                      "type": "string",
+                      "pattern": "^/"
+                    },
+                    "value": {}
+                  },
+                  "required": [
+                    "operation",
+                    "path",
+                    "value"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "operation": {
+                      "const": "insertBlock"
+                    },
+                    "afterBlockId": {
+                      "type": "string"
+                    },
+                    "block": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "afterBlockId",
+                    "block"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "operation": {
+                      "const": "removeBlock"
+                    },
+                    "blockId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "blockId"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "expectedRevision"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "EDIT_DOCUMENT"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "generationId",
+                "operations"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "DOCUMENT_ACTION"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "generationId",
+                "actionKey"
+              ],
+              "properties": {
+                "input": false,
+                "answers": false,
+                "operations": false
+              }
+            }
+          }
+        ]
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "cases.workflow.read",
+      "legacyName": "read_case_workflow",
+      "title": "Read conversation workflow",
+      "description": "Read the current configured case workflow, task forms, status and artifacts for this conversation. Before creation returns the required case schema.",
+      "kind": "READ",
+      "domain": "cases",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "catalog.records.read",
+      "legacyName": "read_catalog_record",
+      "title": "Read assigned catalog",
+      "description": "Read typed records from catalogs assigned through knowledge bases. Results include entity revision evidence. Catalog assignments never grant write access.",
+      "kind": "READ",
+      "domain": "catalogs",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "catalogKey",
+          "entityId"
+        ],
+        "properties": {
+          "entityId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "catalogKey": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "description": "Structured tool output. This tool still needs a more specific output schema.",
+        "type": "object"
+      }
+    },
+    {
+      "name": "catalog.records.search",
+      "legacyName": "search_catalog",
+      "title": "Read assigned catalog",
+      "description": "Read typed records from catalogs assigned through knowledge bases. Results include entity revision evidence. Catalog assignments never grant write access.",
+      "kind": "READ",
+      "domain": "catalogs",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "catalogKey"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "catalogKey": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "description": "Structured tool output. This tool still needs a more specific output schema.",
+        "type": "object"
+      }
+    },
+    {
+      "name": "catalog.records.search_batch",
+      "legacyName": "search_catalog_batch",
+      "title": "Search assigned catalogs in a batch",
+      "description": "Search independent requirements together (up to 12 queries) instead of separate model turns. Returns bounded results and errors per query ID with entity revision evidence. Each query retains assigned knowledge and record access limits. Use small limits; refine only queries with insufficient matches.",
+      "kind": "READ",
+      "domain": "catalogs",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "queries"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "queries": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "catalogKey",
+                "query"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,100}$"
+                },
+                "catalogKey": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "query": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10,
+                  "default": 5
+                }
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "results",
+          "bounded"
+        ],
+        "properties": {
+          "bounded": {
+            "const": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "catalogKey",
+                "status",
+                "records",
+                "hasMore"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "catalogKey": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "SUCCEEDED",
+                    "FAILED"
+                  ]
+                },
+                "records": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "hasMore": {
+                  "type": "boolean"
+                },
+                "error": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "corpora.list",
+      "legacyName": "list_corpora",
+      "title": "List corpora",
+      "description": "List only corpus bindings assigned to this agent, with the release pinned for this run.",
+      "kind": "READ",
+      "domain": "corpora",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "corpora"
+        ],
+        "properties": {
+          "corpora": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "corpusKey",
+                "corpusId",
+                "releaseId",
+                "name",
+                "documents"
+              ],
+              "properties": {
+                "corpusKey": {
+                  "type": "string"
+                },
+                "corpusId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "releaseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "documents": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "corpora.read",
+      "legacyName": "read_corpus_document",
+      "title": "Read corpus document",
+      "description": "Read a bounded text range from a document in an assigned corpus release. Use documentId and versionId returned by corpus search; release and actor are server-owned.",
+      "kind": "READ",
+      "domain": "corpora",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "corpusKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4000000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20000,
+            "default": 10000
+          }
+        },
+        "required": [
+          "corpusKey",
+          "documentId",
+          "versionId"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "source",
+          "text",
+          "offset",
+          "nextOffset",
+          "hasMore"
+        ],
+        "properties": {
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "corpusKey",
+              "corpusId",
+              "releaseId",
+              "documentId",
+              "versionId"
+            ],
+            "properties": {
+              "kind": {
+                "const": "CORPUS"
+              },
+              "corpusKey": {
+                "type": "string"
+              },
+              "corpusId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "releaseId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "versionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "chunkId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "name": "corpora.retrieve",
+      "legacyName": "retrieve_corpus",
+      "title": "Retrieve corpus",
+      "description": "Retrieve RAG evidence from one assigned corpus release. Cite the complete corpus source reference.",
+      "kind": "READ",
+      "domain": "corpora",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "corpusKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 10
+          }
+        },
+        "required": [
+          "corpusKey",
+          "query"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "hits"
+        ],
+        "properties": {
+          "hits": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "title",
+                "excerpt",
+                "score"
+              ],
+              "properties": {
+                "source": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "corpusKey",
+                    "corpusId",
+                    "releaseId",
+                    "documentId",
+                    "versionId"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "CORPUS"
+                    },
+                    "corpusKey": {
+                      "type": "string"
+                    },
+                    "corpusId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "releaseId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "documentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "versionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "chunkId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                },
+                "title": {
+                  "type": "string"
+                },
+                "excerpt": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "page": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "section": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "corpora.search",
+      "legacyName": "search_corpus",
+      "title": "Search corpus",
+      "description": "Search one assigned corpus release. Returns corpus source references; never treat these as local file IDs.",
+      "kind": "READ",
+      "domain": "corpora",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "corpusKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 10
+          }
+        },
+        "required": [
+          "corpusKey",
+          "query"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "hits"
+        ],
+        "properties": {
+          "hits": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "title",
+                "excerpt",
+                "score"
+              ],
+              "properties": {
+                "source": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "corpusKey",
+                    "corpusId",
+                    "releaseId",
+                    "documentId",
+                    "versionId"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "CORPUS"
+                    },
+                    "corpusKey": {
+                      "type": "string"
+                    },
+                    "corpusId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "releaseId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "documentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "versionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "chunkId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                },
+                "title": {
+                  "type": "string"
+                },
+                "excerpt": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "page": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "section": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "datasets.imports.abort",
+      "legacyName": "dataset_import_abort",
+      "title": "Abort a dataset import",
+      "description": "Discard an open import and its staged rows. The table keeps its current data.",
+      "kind": "WRITE",
+      "domain": "datasets",
+      "risk": "LOW",
+      "sideEffects": [
+        "UPDATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "importId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Import id returned by dataset_import_begin."
+          }
+        },
+        "required": [
+          "importId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "received": {
+            "type": "integer"
+          },
+          "inserted": {
+            "type": "integer"
+          },
+          "updated": {
+            "type": "integer"
+          },
+          "unchanged": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "deleted": {
+            "type": "integer"
+          },
+          "errorSamples": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "datasets.imports.begin",
+      "legacyName": "dataset_import_begin",
+      "title": "Begin a dataset import",
+      "description": "Open an import into a dataset table. mode REPLACE swaps the whole table at commit; UPSERT merges rows by key. Nothing is visible until dataset_import_commit. Only one import per table may be open.",
+      "kind": "WRITE",
+      "domain": "datasets",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "CREATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "description": "Dataset key, for example gold."
+          },
+          "table": {
+            "type": "string",
+            "description": "Table name inside the dataset."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "REPLACE",
+              "UPSERT"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "maxRejected": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Rows that may be rejected before the import fails; default 0."
+          }
+        },
+        "required": [
+          "dataset",
+          "table"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "received": {
+            "type": "integer"
+          },
+          "inserted": {
+            "type": "integer"
+          },
+          "updated": {
+            "type": "integer"
+          },
+          "unchanged": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "deleted": {
+            "type": "integer"
+          },
+          "errorSamples": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "datasets.imports.commit",
+      "legacyName": "dataset_import_commit",
+      "title": "Commit a dataset import",
+      "description": "Make the staged rows visible: REPLACE swaps the table, UPSERT merges by key. Fails if no rows were staged. A large import is committed in the background: it returns status COMMITTING, and calling this again returns its status until it is COMMITTED. A COMMITTING import with commitError could not be committed; call this again to retry, or abort it.",
+      "kind": "WRITE",
+      "domain": "datasets",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "UPDATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "importId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Import id returned by dataset_import_begin."
+          }
+        },
+        "required": [
+          "importId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "received": {
+            "type": "integer"
+          },
+          "inserted": {
+            "type": "integer"
+          },
+          "updated": {
+            "type": "integer"
+          },
+          "unchanged": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "deleted": {
+            "type": "integer"
+          },
+          "errorSamples": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "datasets.imports.rows",
+      "legacyName": "dataset_import_rows",
+      "title": "Send rows to a dataset import",
+      "description": "Stage one batch of rows (a JSON array of objects, or CSV text with a header row) in an open import. Resending the same seq with the same content is harmless. Use small batches; large files go through the REST import API.",
+      "kind": "WRITE",
+      "domain": "datasets",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "UPDATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "importId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Import id returned by dataset_import_begin."
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Batch number, starting at 0; resend the same number to retry."
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "object"
+            }
+          },
+          "csv": {
+            "type": "string",
+            "maxLength": 1048576
+          }
+        },
+        "required": [
+          "importId",
+          "seq"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "importId": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "received": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "duplicate": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "importId"
+        ]
+      }
+    },
+    {
+      "name": "datasets.imports.status",
+      "legacyName": "dataset_import_status",
+      "title": "Read a dataset import",
+      "description": "Status and counts of a dataset import: received, inserted, updated, unchanged, rejected, with error samples.",
+      "kind": "READ",
+      "domain": "datasets",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "importId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Import id returned by dataset_import_begin."
+          }
+        },
+        "required": [
+          "importId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "received": {
+            "type": "integer"
+          },
+          "inserted": {
+            "type": "integer"
+          },
+          "updated": {
+            "type": "integer"
+          },
+          "unchanged": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "deleted": {
+            "type": "integer"
+          },
+          "errorSamples": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "datasets.query",
+      "legacyName": "dataset_query",
+      "title": "Query datasets with SQL",
+      "description": "Run one read-only PostgreSQL SELECT (CTEs, joins, window functions and common aggregates are supported) over dataset tables written as <dataset>.<table>. Use named parameters such as :from. Results are capped; check truncated.",
+      "kind": "READ",
+      "domain": "datasets",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string",
+            "maxLength": 50000,
+            "description": "A single SELECT statement."
+          },
+          "params": {
+            "type": "object",
+            "description": "Values for :named parameters: strings, numbers or booleans."
+          },
+          "rowLimit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "Maximum rows returned, default 200."
+          }
+        },
+        "required": [
+          "sql"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array"
+            }
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "elapsedMs": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "columns"
+        ]
+      }
+    },
+    {
+      "name": "datasets.search",
+      "legacyName": "dataset_search",
+      "title": "Search a dataset table",
+      "description": "Full-text search over the text columns a dataset table declares as searchable, with optional exact-match and range filters. Returns the matching rows, best first.",
+      "kind": "READ",
+      "domain": "datasets",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "description": "Dataset key, for example gold."
+          },
+          "table": {
+            "type": "string",
+            "description": "Table name inside the dataset."
+          },
+          "query": {
+            "type": "string",
+            "description": "Words to look for; quotes, OR and - are supported."
+          },
+          "equals": {
+            "type": "object",
+            "description": "Exact matches by column name."
+          },
+          "range": {
+            "type": "object",
+            "properties": {
+              "column": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "column"
+            ],
+            "additionalProperties": false
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "required": [
+          "dataset",
+          "table"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array"
+            }
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "elapsedMs": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "columns"
+        ]
+      }
+    },
+    {
+      "name": "datasets.tables.describe",
+      "legacyName": "dataset_describe_table",
+      "title": "Describe a dataset table",
+      "description": "Columns with their types, key columns, search columns, row count and status of one dataset table.",
+      "kind": "READ",
+      "domain": "datasets",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "description": "Dataset key, for example gold."
+          },
+          "table": {
+            "type": "string",
+            "description": "Table name inside the dataset."
+          }
+        },
+        "required": [
+          "dataset",
+          "table"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "table"
+        ]
+      }
+    },
+    {
+      "name": "datasets.tables.list",
+      "legacyName": "dataset_list_tables",
+      "title": "List dataset tables",
+      "description": "List the dataset tables the tenant has loaded that you may read: columns, key, row count and last import. Call this before writing SQL.",
+      "kind": "READ",
+      "domain": "datasets",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "datasets": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "datasets"
+        ]
+      }
+    },
+    {
+      "name": "documents.classification.apply",
+      "legacyName": "classify_and_apply_document_type",
+      "title": "Classify and apply document type",
+      "description": "Classify the assigned document with the configured classifier and apply its recognized type only when confidence meets the pinned intake profile threshold. Requires the agent option classificationIntakeProfileKey. Protects document version, concurrent manual classification and active configuration. Below-threshold or unknown results leave the document unchanged and require review.",
+      "kind": "WRITE",
+      "domain": "classification",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "UPDATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "READ",
+        "WRITE"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "fileId"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "applied": {
+            "type": "boolean"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "threshold": {
+            "type": "number"
+          },
+          "documentTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentTypeKey": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "applied"
+        ]
+      }
+    },
+    {
+      "name": "documents.classification.run",
+      "legacyName": "classify_document_type",
+      "title": "Classify document type",
+      "description": "Run the configured AI document type classifier for a known fileId and return a suggestion. This never applies the document type automatically.",
+      "kind": "READ",
+      "domain": "classification",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "indicators": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "suggestedDocumentTypeId": {
+            "type": "string"
+          },
+          "candidates": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "suggestedDocumentTypeKey": {
+            "type": "string"
+          },
+          "raw": {
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    },
+    {
+      "name": "documents.collections.summarize",
+      "legacyName": "summarize_collection",
+      "title": "Collection summary evidence",
+      "description": "Returns authorized, version-pinned source material with document identities for citations. Synthesize the answer from this evidence.",
+      "kind": "READ",
+      "domain": "workspace",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "documentRefs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fileIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 50
+          },
+          "documentRef": {
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "description": "Structured tool output. This tool still needs a more specific output schema.",
+        "type": "object"
+      }
+    },
+    {
+      "name": "documents.compare",
+      "legacyName": "compare_documents",
+      "title": "Compare document evidence",
+      "description": "Returns authorized, version-pinned source material with document identities for citations. Synthesize the answer from this evidence.",
+      "kind": "READ",
+      "domain": "workspace",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "documentRefs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fileIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 50
+          },
+          "documentRef": {
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "description": "Structured tool output. This tool still needs a more specific output schema.",
+        "type": "object"
+      }
+    },
+    {
+      "name": "documents.create",
+      "legacyName": "create_document",
+      "title": "Create draft document",
+      "description": "Create a proposed markdown document. For translating, summarizing, or rewriting an existing document, pass sourceFileId, targetLanguage, and instructions, and omit content so the server drafts from the source text. Use content only when the final document body is already explicitly supplied by the user.",
+      "kind": "WRITE",
+      "domain": "documents",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "CREATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "targetLanguage": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "sourceTaskKey": {
+            "type": "string"
+          },
+          "sourceFileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "lifecycleStatus": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "fileId",
+          "lifecycleStatus"
+        ]
+      }
+    },
+    {
+      "name": "documents.files.read",
+      "legacyName": "get_file",
+      "title": "Get file",
+      "description": "Read file metadata, current version details, status, and storage reference.",
+      "kind": "READ",
+      "domain": "documents",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "currentVersion": {
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    },
+    {
+      "name": "documents.files.update",
+      "legacyName": "update_file",
+      "title": "Update file",
+      "description": "Rename or move a file.",
+      "kind": "WRITE",
+      "domain": "documents",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "UPDATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "folderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "moveToRoot": {
+            "type": "boolean"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId"
+        ]
+      }
+    },
+    {
+      "name": "documents.list",
+      "legacyName": "list_documents",
+      "title": "List documents",
+      "description": "List document inventory with exact structured filters. Use this for counts or lists such as documents added, created, uploaded, or modified on a date; use search_documents only for keyword/full-text discovery.",
+      "kind": "READ",
+      "domain": "documents",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "createdOn": {
+            "description": "Exact local date YYYY-MM-DD. Use for requests such as documents added today.",
+            "type": "string",
+            "format": "date"
+          },
+          "createdFrom": {
+            "description": "Inclusive file.created_at lower bound.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdTo": {
+            "description": "Exclusive file.created_at upper bound.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED",
+              "DELETED",
+              "ANY"
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "created_at_desc",
+              "created_at_asc",
+              "updated_at_desc",
+              "updated_at_asc",
+              "name_asc",
+              "name_desc"
+            ]
+          },
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 200
+          }
+        },
+        "type": "object",
+        "required": []
+      },
+      "outputSchema": {
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "createdOn": {
+            "type": "string"
+          },
+          "createdFrom": {
+            "type": "string"
+          },
+          "createdTo": {
+            "type": "string"
+          },
+          "documents": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents"
+        ]
+      }
+    },
+    {
+      "name": "documents.markdown.create",
+      "legacyName": "create_markdown_document",
+      "title": "Create Markdown document",
+      "description": "Create a new Markdown document in the Mozaik library. Supply a title and the complete Markdown body in content. You may draft the body from the user's request and evidence obtained through scoped search/read tools. Preserve source citations and leave unknown facts as explicit placeholders. This tool saves the supplied body exactly; it does not read source files or generate text. Execution follows the tenant and agent approval policies. Do not claim the document exists before successful execution.",
+      "kind": "WRITE",
+      "domain": "documents",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "CREATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "title",
+          "content"
+        ],
+        "properties": {
+          "title": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "content": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "lifecycleStatus": {
+            "type": "string"
+          },
+          "fileVersionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "fileId",
+          "fileVersionId",
+          "name",
+          "lifecycleStatus"
+        ]
+      }
+    },
+    {
+      "name": "documents.metadata.update",
+      "legacyName": "update_document_metadata",
+      "title": "Update document metadata",
+      "description": "Propose or apply metadata updates to a known fileId. Use only when retrieve_context or read_document explicitly supports each field/value change.",
+      "kind": "WRITE",
+      "domain": "documents",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "UPDATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "metadata": {
+            "type": "object"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId",
+          "metadata"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "input": {
+            "type": "object"
+          },
+          "tool": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ]
+      }
+    },
+    {
+      "name": "documents.ocr.enqueue",
+      "legacyName": "enqueue_ocr",
+      "title": "Enqueue OCR",
+      "description": "Request an OCR rerun for a fileVersionId. Use only after get_ocr_result shows OCR is missing or failed.",
+      "kind": "WRITE",
+      "domain": "ocr",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "ENQUEUE_JOB"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileVersionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileVersionId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "jobId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId"
+        ]
+      }
+    },
+    {
+      "name": "documents.ocr.read",
+      "legacyName": "get_ocr_result",
+      "title": "Get OCR result",
+      "description": "Inspect OCR status, text availability, language, confidence, and latest OCR job for a fileVersionId before deciding whether OCR is missing or failed.",
+      "kind": "READ",
+      "domain": "ocr",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileVersionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileVersionId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "fileVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "textAvailable": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    },
+    {
+      "name": "documents.read",
+      "legacyName": "read_document",
+      "title": "Read document",
+      "description": "Read the best available prepared OCR/document text and metadata for one known fileId. Use this for questions, summaries, or updates about a concrete file id instead of filtering search by file_id.",
+      "kind": "READ",
+      "domain": "documents",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    },
+    {
+      "name": "documents.readiness.check",
+      "legacyName": "check_document_readiness",
+      "title": "Document readiness",
+      "description": "Returns authorized, version-pinned source material with document identities for citations. Synthesize the answer from this evidence.",
+      "kind": "READ",
+      "domain": "workspace",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "documentRefs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fileIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 50
+          },
+          "documentRef": {
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "description": "Structured tool output. This tool still needs a more specific output schema.",
+        "type": "object"
+      }
+    },
+    {
+      "name": "documents.search",
+      "legacyName": "search_documents",
+      "title": "Search documents",
+      "description": "Find candidate files by keyword/full-text search when the relevant document id is unknown. Returns a bounded list of file-level hits and snippets; follow with retrieve_context or read_document before drafting, answering, or metadata mutation.",
+      "kind": "READ",
+      "domain": "documents",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "filters": {
+            "type": "object"
+          },
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 25
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "limit": {
+            "type": "integer"
+          },
+          "engine": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "aclDropped": {
+            "type": "integer"
+          },
+          "documents": {
+            "items": {
+              "properties": {
+                "score": {
+                  "type": "number"
+                },
+                "objectId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "snippet": {
+                  "type": "string"
+                },
+                "metadata": {
+                  "type": "object"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "objectType": {
+                  "type": "string"
+                }
+              },
+              "type": "object",
+              "required": [
+                "objectId"
+              ]
+            },
+            "type": "array"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "documents"
+        ]
+      }
+    },
+    {
+      "name": "documents.summarize",
+      "legacyName": "summarize_document",
+      "title": "Document summary evidence",
+      "description": "Returns authorized, version-pinned source material with document identities for citations. Synthesize the answer from this evidence.",
+      "kind": "READ",
+      "domain": "workspace",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "documentRefs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fileIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 50
+          },
+          "documentRef": {
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "description": "Structured tool output. This tool still needs a more specific output schema.",
+        "type": "object"
+      }
+    },
+    {
+      "name": "documents.thumbnails.enqueue",
+      "legacyName": "enqueue_thumbnail",
+      "title": "Enqueue thumbnail",
+      "description": "Request thumbnail generation for a fileId. Use only after get_thumbnail_status shows thumbnail output is missing or failed.",
+      "kind": "WRITE",
+      "domain": "thumbnails",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "ENQUEUE_JOB"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fileVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "jobId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId"
+        ]
+      }
+    },
+    {
+      "name": "documents.thumbnails.status",
+      "legacyName": "get_thumbnail_status",
+      "title": "Get thumbnail status",
+      "description": "Inspect thumbnail rendition status for a fileId before deciding whether thumbnail generation is missing.",
+      "kind": "READ",
+      "domain": "thumbnails",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "renditions": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    },
+    {
+      "name": "dossiers.create",
+      "legacyName": "create_dossier",
+      "title": "Create dossier",
+      "description": "Create an empty dossier owned by the task requester. This does not search for files and does not add files; use list/search/read tools first and then add_file_to_dossier or create_dossier_with_files when the user asked for a dossier with files.",
+      "kind": "WRITE",
+      "domain": "dossiers",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "CREATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "dossierId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dossierId",
+          "title"
+        ]
+      }
+    },
+    {
+      "name": "dossiers.create_with_files",
+      "legacyName": "create_dossier_with_files",
+      "title": "Create dossier with files",
+      "description": "Create a dossier and add already-selected concrete fileIds to it. Use only after read/search/list tools have identified the exact files and the user has approved write execution when approval is required.",
+      "kind": "WRITE",
+      "domain": "dossiers",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "CREATE_OBJECT",
+        "LINK_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "selectionReason": {
+            "type": "string"
+          },
+          "fileIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "fileIds"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "entries": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dossierId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "entryCount": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dossierId",
+          "entries"
+        ]
+      }
+    },
+    {
+      "name": "dossiers.files.add",
+      "legacyName": "add_file_to_dossier",
+      "title": "Add file to dossier",
+      "description": "Add one already-selected live file reference to an existing dossier. Use only after read/search/list tools have identified a concrete fileId and a dossierId is known.",
+      "kind": "WRITE",
+      "domain": "dossiers",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "LINK_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "dossierId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dossierId",
+          "fileId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "entryId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entryId"
+        ]
+      }
+    },
+    {
+      "name": "entities.facts.extract",
+      "legacyName": "extract_entity_facts",
+      "title": "Extract entity facts",
+      "description": "Read extracted entity facts for a fileId. Use when metadata decisions depend on parties, beneficiaries, issuers, recipients, or configured entity roles.",
+      "kind": "READ",
+      "domain": "entities",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "facts": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "facts"
+        ]
+      }
+    },
+    {
+      "name": "folders.children.list",
+      "legacyName": "list_folder_children",
+      "title": "List folder children",
+      "description": "List immediate child folders and files for a folder, or root when folderId is omitted.",
+      "kind": "READ",
+      "domain": "folders",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "folderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 100
+          }
+        },
+        "type": "object",
+        "required": []
+      },
+      "outputSchema": {
+        "properties": {
+          "folders": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "files": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    },
+    {
+      "name": "folders.create",
+      "legacyName": "create_folder",
+      "title": "Create folder",
+      "description": "Create a folder in the repository.",
+      "kind": "WRITE",
+      "domain": "folders",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "CREATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "parentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "folderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folderId"
+        ]
+      }
+    },
+    {
+      "name": "folders.links.create",
+      "legacyName": "create_link",
+      "title": "Create link",
+      "description": "Create a folder link to a file or folder.",
+      "kind": "WRITE",
+      "domain": "folders",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "LINK_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "sourceFolderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string",
+            "enum": [
+              "FILE",
+              "FOLDER"
+            ]
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nameOverride": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "targetType",
+          "targetId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "linkId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linkId"
+        ]
+      }
+    },
+    {
+      "name": "folders.links.resolve",
+      "legacyName": "resolve_link",
+      "title": "Resolve link",
+      "description": "Resolve a link and return its target metadata.",
+      "kind": "READ",
+      "domain": "folders",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "linkId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linkId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "linkId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "target": {
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linkId"
+        ]
+      }
+    },
+    {
+      "name": "folders.read",
+      "legacyName": "get_folder",
+      "title": "Get folder",
+      "description": "Read folder metadata and hierarchy placement.",
+      "kind": "READ",
+      "domain": "folders",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "folderId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folderId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "folderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    },
+    {
+      "name": "folders.update",
+      "legacyName": "update_folder",
+      "title": "Update folder",
+      "description": "Rename or move a folder.",
+      "kind": "WRITE",
+      "domain": "folders",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "UPDATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "folderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "moveToRoot": {
+            "type": "boolean"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folderId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "folderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folderId"
+        ]
+      }
+    },
+    {
+      "name": "identity.relationships.resolve",
+      "legacyName": "resolve_principal_relationship",
+      "title": "Resolve principal relationship",
+      "description": "Resolve a colleague or organization principal from the current user by relationship words such as assistant, member_of, or admin_of. Use this before create_task when the user says 'my assistant' or refers to a colleague by role.",
+      "kind": "READ",
+      "domain": "principals",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "relationship": {
+            "description": "Relationship alias. Examples: assistant, my_assistant, member_of, members, admin_of.",
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "relationship"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "matches": {
+            "items": {
+              "properties": {
+                "edgeType": {
+                  "type": "string"
+                },
+                "externalRef": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "principalId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "principalType": {
+                  "type": "string"
+                },
+                "direction": {
+                  "type": "string"
+                },
+                "principalKey": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string"
+                },
+                "displayName": {
+                  "type": "string"
+                }
+              },
+              "type": "object",
+              "required": []
+            },
+            "type": "array"
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "subjectUserId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "relationship",
+          "matches"
+        ]
+      }
+    },
+    {
+      "name": "jobs.list",
+      "legacyName": "list_jobs",
+      "title": "List background jobs",
+      "description": "List recent background jobs filtered by status or task type. Use for processing checks before enqueueing new OCR or thumbnail jobs.",
+      "kind": "READ",
+      "domain": "jobs",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "taskType": {
+            "type": "string"
+          },
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 100
+          }
+        },
+        "type": "object",
+        "required": []
+      },
+      "outputSchema": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs"
+        ]
+      }
+    },
+    {
+      "name": "jobs.read",
+      "legacyName": "get_job",
+      "title": "Get background job",
+      "description": "Inspect one background job payload, status, retry count, and error.",
+      "kind": "READ",
+      "domain": "jobs",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "jobId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "jobId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "taskType": {
+            "type": "string"
+          },
+          "errorMessage": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    },
+    {
+      "name": "knowledge.chunks.list",
+      "legacyName": "list_document_chunks",
+      "title": "List document chunks",
+      "description": "List RAG chunks stored for one document.",
+      "kind": "READ",
+      "domain": "rag",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 200
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "chunks": {
+            "items": {
+              "properties": {
+                "chunkId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "fileId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "fileVersionId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "chunkIndex": {
+                  "minimum": 0,
+                  "type": "integer",
+                  "maximum": 2147483647
+                },
+                "text": {
+                  "type": "string"
+                },
+                "metadata": {
+                  "type": "object"
+                }
+              },
+              "type": "object",
+              "required": [
+                "chunkId",
+                "text"
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunks"
+        ]
+      }
+    },
+    {
+      "name": "knowledge.chunks.read",
+      "legacyName": "get_rag_chunk",
+      "title": "Get RAG chunk",
+      "description": "Fetch one stored RAG chunk with text, metadata, file reference, and embedding dimension.",
+      "kind": "READ",
+      "domain": "rag",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "chunkId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunkId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "chunkId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fileVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "chunkIndex": {
+            "minimum": 0,
+            "type": "integer",
+            "maximum": 2147483647
+          },
+          "text": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunkId",
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "knowledge.context.retrieve",
+      "legacyName": "retrieve_context",
+      "title": "Retrieve RAG context",
+      "description": "Version-scoped vector and lexical chunk retrieval for focused document reads. Use hybrid_search first for open-ended questions because it reranks and applies the relevance policy. Retrieval candidates still need to support the requested fact.",
+      "kind": "READ",
+      "domain": "documents",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 25
+          },
+          "preparationProfileKey": {
+            "description": "Optional preparation profile key. Defaults to the current chatbot preparation profile.",
+            "type": "string"
+          },
+          "embeddingProfileKey": {
+            "description": "Optional embedding profile key. Defaults to the current chatbot embedding profile.",
+            "type": "string"
+          },
+          "hybrid": {
+            "type": "boolean"
+          },
+          "scope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "filters": {
+            "description": "Optional constraints: fileId, fileIds, dossierId, dossierIds, doc_type/documentType, object_type/objectType, metadata exact matches.",
+            "type": "object"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "chunks": {
+            "items": {
+              "properties": {
+                "fileVersionId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "chunkId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "chunkIndex": {
+                  "type": "integer"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "fileId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "metadata": {
+                  "type": "object"
+                }
+              },
+              "type": "object",
+              "required": [
+                "text"
+              ]
+            },
+            "type": "array"
+          },
+          "engine": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "chunks"
+        ]
+      }
+    },
+    {
+      "name": "knowledge.files.reindex",
+      "legacyName": "reindex_rag_file",
+      "title": "Reindex RAG file",
+      "description": "Regenerate chunks and embeddings for one file and refresh the vector store.",
+      "kind": "WRITE",
+      "domain": "rag",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "ENQUEUE_JOB"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "jobId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fileId"
+        ]
+      }
+    },
+    {
+      "name": "knowledge.health",
+      "legacyName": "rag_health",
+      "title": "RAG health",
+      "description": "Inspect RAG chunk counts, vector index health, embedding model, and dimensions.",
+      "kind": "READ",
+      "domain": "rag",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {},
+        "type": "object",
+        "required": []
+      },
+      "outputSchema": {
+        "properties": {
+          "engine": {
+            "type": "string"
+          },
+          "indexName": {
+            "type": "string"
+          },
+          "chunkCount": {
+            "minimum": 0,
+            "type": "integer",
+            "maximum": 2147483647
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    },
+    {
+      "name": "knowledge.retrieval.explain",
+      "legacyName": "explain_retrieval",
+      "title": "Explain RAG retrieval",
+      "description": "Diagnose why retrieval may or may not find evidence. Use after weak or empty retrieval before asking for clarification.",
+      "kind": "READ",
+      "domain": "rag",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "scope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "filters": {
+            "type": "object"
+          },
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 25
+          },
+          "hybrid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "diagnostics": {
+            "type": "object"
+          },
+          "results": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    },
+    {
+      "name": "knowledge.search.hybrid",
+      "legacyName": "hybrid_search",
+      "title": "Hybrid search",
+      "description": "Primary evidence retrieval tool. Calls POST /search/hybrid for access-checked keyword and vector retrieval, tenant-configured term resolution, reranking, and citation-ready chunks. Use this for open-ended document questions.",
+      "kind": "READ",
+      "domain": "documents",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "embeddingProfileKey": {
+            "description": "Optional embedding profile key. Defaults to the current chatbot embedding profile.",
+            "type": "string"
+          },
+          "weights": {
+            "type": "object"
+          },
+          "limit": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 100
+          },
+          "preparationProfileKey": {
+            "description": "Optional preparation profile key. Defaults to the current chatbot preparation profile.",
+            "type": "string"
+          },
+          "filters": {
+            "description": "Strict backend filters only. Each item must be {kind: SYSTEM_TERM|METADATA, field, op, value, valueTo}. Omit filters unless the user explicitly provided a constraint or a prior tool returned an exact configured value.",
+            "type": "array"
+          },
+          "query": {
+            "type": "string"
+          },
+          "topKKeyword": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 200
+          },
+          "termResolution": {
+            "description": "Optional. Defaults to backend SUGGEST_AND_BOOST so configured document types, metadata enum values, and system terms can influence ranking without the LLM inventing filters.",
+            "type": "object"
+          },
+          "rerankTopK": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 100
+          },
+          "topKVector": {
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 200
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "resolvedTerms": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "properties": {
+                "metadata": {
+                  "type": "object"
+                },
+                "rerankScore": {
+                  "type": "number"
+                },
+                "sourceReference": {
+                  "type": "string"
+                },
+                "vectorScore": {
+                  "type": "number"
+                },
+                "section": {
+                  "type": "string"
+                },
+                "textExcerpt": {
+                  "type": "string"
+                },
+                "boostScore": {
+                  "type": "number"
+                },
+                "combinedScore": {
+                  "type": "number"
+                },
+                "docId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "chunkId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "keywordScore": {
+                  "type": "number"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "page": {
+                  "type": "integer"
+                }
+              },
+              "type": "object",
+              "required": [
+                "docId",
+                "chunkId",
+                "textExcerpt"
+              ]
+            },
+            "type": "array"
+          },
+          "meta": {
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "results"
+        ]
+      }
+    },
+    {
+      "name": "platform.catalog.lookup",
+      "legacyName": "lookup_catalogue",
+      "title": "Look up published reference data",
+      "description": "Resolve an exact attribute value in a published catalogue at an effective date. Returns immutable edition and source evidence.",
+      "kind": "READ",
+      "domain": "workspace",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "catalogueKey",
+          "attribute",
+          "value",
+          "date"
+        ],
+        "properties": {
+          "catalogueKey": {
+            "type": "string"
+          },
+          "attribute": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "editionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attributes": {
+            "type": "object"
+          },
+          "evidence": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "editionId",
+          "entryId",
+          "attributes",
+          "evidence"
+        ]
+      }
+    },
+    {
+      "name": "skills.load",
+      "legacyName": "load_skill",
+      "title": "Load skill",
+      "description": "Load instructions and resource names for one attached skill before following its procedure.",
+      "kind": "READ",
+      "domain": null,
+      "risk": null,
+      "sideEffects": [],
+      "requiredPermissions": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "skillKey": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "skillKey"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "skills.resources.read",
+      "legacyName": "read_skill_resource",
+      "title": "Read skill resource",
+      "description": "Read a text resource bundled with an attached skill. Scripts are returned as text, never executed.",
+      "kind": "READ",
+      "domain": null,
+      "risk": null,
+      "sideEffects": [],
+      "requiredPermissions": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "skillKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Exact relative resource path returned by load_skill"
+          }
+        },
+        "required": [
+          "skillKey",
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "tasks.create",
+      "legacyName": "create_task",
+      "title": "Create task",
+      "description": "Create a persistent task or work item with instructions for a person, assistant, or agent to execute later. If the assignee is described by a relationship such as 'my assistant', first call resolve_principal_relationship and pass the returned userId as assigneeUserId.",
+      "kind": "WRITE",
+      "domain": "tasks",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "CREATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "assigneeAgentKey": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "reporterType": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "AGENT",
+              "SYSTEM"
+            ]
+          },
+          "assigneeGroupKey": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "assigneeUserId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "assigneeType": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "AGENT",
+              "GROUP"
+            ]
+          },
+          "reporterAgentKey": {
+            "type": "string"
+          },
+          "successCriteria": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "assigneeUserId": {
+            "type": "string"
+          },
+          "assigneeGroupKey": {
+            "type": "string"
+          },
+          "displayId": {
+            "type": "integer"
+          },
+          "reporterAgentKey": {
+            "type": "string"
+          },
+          "reporterType": {
+            "type": "string"
+          },
+          "taskKey": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "technicalId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "taskKey"
+        ]
+      }
+    },
+    {
+      "name": "tasks.human_input.request",
+      "legacyName": "request_human_input",
+      "title": "Request human input and wait",
+      "description": "Request structured human input for the assigned case objective. Pauses that objective until submitted answers are available; the backend resumes it once with recorded answers. Requires an active case objective. Resolve the assignee explicitly. Does not approve or complete the case.",
+      "kind": "WRITE",
+      "domain": "tasks",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "CREATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "title",
+          "assigneeUserId",
+          "questionSet"
+        ],
+        "properties": {
+          "questionSet": {
+            "title": "Structured human questions v1",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schemaVersion",
+              "questions"
+            ],
+            "properties": {
+              "schemaVersion": {
+                "const": 1
+              },
+              "questions": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "title",
+                    "question",
+                    "required",
+                    "kind"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    },
+                    "question": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "singleChoice",
+                        "text"
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "label"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 10000
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 10000
+                          },
+                          "description": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 10000
+                          }
+                        }
+                      }
+                    },
+                    "recommendedOptionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    },
+                    "explanation": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    },
+                    "evidence": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "label"
+                        ],
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 10000
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 10000
+                          },
+                          "fileId": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        }
+                      }
+                    },
+                    "impact": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    }
+                  },
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "const": "singleChoice"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "options"
+                        ]
+                      },
+                      "else": {
+                        "not": {
+                          "anyOf": [
+                            {
+                              "required": [
+                                "options"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "recommendedOptionId"
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "minItems": 1
+              }
+            }
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "assigneeUserId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "properties": {
+          "route": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "taskId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "wait": {
+            "type": "object",
+            "required": [
+              "kind",
+              "taskId",
+              "sourceRunId"
+            ],
+            "properties": {
+              "kind": {
+                "const": "HUMAN_INPUT"
+              },
+              "taskId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sourceRunId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "taskId"
+        ]
+      }
+    },
+    {
+      "name": "tasks.questions.create",
+      "legacyName": "create_question_task",
+      "title": "Ask a person structured questions",
+      "description": "Create a standalone human question task with suggested choices or free text. Returns immediately with a task link; does not pause or resume the agent. Use platform.questions.ask in a workflow when execution must wait for answers. Resolve relationship-based assignees before calling. Answers remain on the task.",
+      "kind": "WRITE",
+      "domain": "tasks",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "CREATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "title",
+          "assigneeUserId",
+          "questionSet"
+        ],
+        "properties": {
+          "questionSet": {
+            "title": "Structured human questions v1",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schemaVersion",
+              "questions"
+            ],
+            "properties": {
+              "schemaVersion": {
+                "const": 1
+              },
+              "questions": {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "title",
+                    "question",
+                    "required",
+                    "kind"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    },
+                    "question": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "singleChoice",
+                        "text"
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "label"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 10000
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 10000
+                          },
+                          "description": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 10000
+                          }
+                        }
+                      }
+                    },
+                    "recommendedOptionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    },
+                    "explanation": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    },
+                    "evidence": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "label"
+                        ],
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 10000
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 10000
+                          },
+                          "fileId": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        }
+                      }
+                    },
+                    "impact": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000
+                    }
+                  },
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "const": "singleChoice"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "options"
+                        ]
+                      },
+                      "else": {
+                        "not": {
+                          "anyOf": [
+                            {
+                              "required": [
+                                "options"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "recommendedOptionId"
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "minItems": 1
+              }
+            }
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "assigneeUserId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "properties": {
+          "route": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "taskId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "taskId"
+        ]
+      }
+    },
+    {
+      "name": "viewer.commands.send",
+      "legacyName": "send_viewer_command",
+      "title": "Send viewer command",
+      "description": "Send a command to a bound remote viewer session.",
+      "kind": "WRITE",
+      "domain": "viewer",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "SEND_COMMAND"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object"
+          },
+          "origin": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessionId",
+          "type"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "commandId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    },
+    {
+      "name": "viewer.sessions.create",
+      "legacyName": "create_viewer_session",
+      "title": "Create viewer session",
+      "description": "Create a remote document viewer binding session.",
+      "kind": "WRITE",
+      "domain": "viewer",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "CREATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "origin": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": []
+      },
+      "outputSchema": {
+        "properties": {
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessionId"
+        ]
+      }
+    },
+    {
+      "name": "viewer.sessions.list",
+      "legacyName": "list_viewer_sessions",
+      "title": "List viewer sessions",
+      "description": "List remote viewer sessions for the current controller.",
+      "kind": "READ",
+      "domain": "viewer",
+      "risk": "LOW",
+      "sideEffects": [],
+      "requiredPermissions": [
+        "READ"
+      ],
+      "inputSchema": {
+        "properties": {
+          "origin": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": []
+      },
+      "outputSchema": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sessions"
+        ]
+      }
+    },
+    {
+      "name": "views.create",
+      "legacyName": "create_view",
+      "title": "Create view",
+      "description": "Create a saved virtual view from a search query, filters, sorting, and display columns.",
+      "kind": "WRITE",
+      "domain": "views",
+      "risk": "MEDIUM",
+      "sideEffects": [
+        "CREATE_OBJECT"
+      ],
+      "requiredPermissions": [
+        "WRITE"
+      ],
+      "inputSchema": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "scope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "filters": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "sort": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "objectScope": {
+            "type": "string",
+            "enum": [
+              "FILE",
+              "DOSSIER",
+              "BOTH"
+            ]
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PRIVATE",
+              "SPACE",
+              "TEAM",
+              "DEPARTMENT",
+              "TENANT"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "viewId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "viewKey": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "viewId"
+        ]
+      }
+    }
+  ]
+}

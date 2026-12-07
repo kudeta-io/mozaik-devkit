@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/modules/ai-config-v1.json",
+  "title": "Mozaik Tenant Package AI Config Module v1",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "provider": {
+      "type": "object"
+    },
+    "taskPolicies": {
+      "type": "object"
+    },
+    "modelRouting": {
+      "type": "object"
+    },
+    "langGraph": {
+      "type": "object"
+    },
+    "defaultAgentModel": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Default model inherited by agents without a model override."
+    },
+    "providerConnections": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "propertyNames": {
+        "enum": [
+          "OPENAI",
+          "AZURE_OPENAI",
+          "ANTHROPIC",
+          "VERTEX",
+          "BEDROCK",
+          "LOCAL"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "providerType"
+        ],
+        "properties": {
+          "providerType": {
+            "enum": [
+              "OPENAI",
+              "AZURE_OPENAI",
+              "ANTHROPIC",
+              "VERTEX",
+              "BEDROCK",
+              "LOCAL"
+            ]
+          },
+          "credentialRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endpoint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,520 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "label",
+    "trigger",
+    "action"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/key"
+    },
+    "label": {
+      "$ref": "#/$defs/label"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Whether automatic dispatch is enabled. Set explicitly. Disabled schedules remain available for an explicit manual run."
+    },
+    "trigger": {
+      "$ref": "#/$defs/trigger"
+    },
+    "action": {
+      "$ref": "#/$defs/action",
+      "description": "Action and input dispatched through the durable workflow-action queue; a scheduled launch is not completion of its target."
+    },
+    "policy": {
+      "$ref": "#/$defs/policy"
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "description": "A recurring dispatch of a registered workflow action in the active tenant configuration.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "properties": {
+              "actionKey": {
+                "enum": [
+                  "platform.case.start",
+                  "platform.case.startForEach",
+                  "platform.workflow.startProcess",
+                  "platform.agent.run"
+                ]
+              }
+            },
+            "required": [
+              "actionKey"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "then": {
+        "required": [
+          "policy"
+        ],
+        "properties": {
+          "policy": {
+            "required": [
+              "runAsUserId"
+            ]
+          }
+        }
+      },
+      "properties": {
+        "$order": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+        }
+      }
+    }
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "DAILY",
+            "CRON",
+            "INTERVAL"
+          ]
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "IANA timezone such as Europe/Zurich; defaults to UTC. Does not turn INTERVAL into a wall-clock schedule."
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Required for DAILY, local time in HH:mm."
+        },
+        "expression": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "description": "Required for CRON: Quartz six- or seven-field cron syntax, including seconds; not Unix five-field cron."
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Preferred INTERVAL field: positive ISO-8601 duration, at least one millisecond, e.g. PT5M or PT1H."
+        },
+        "every": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Legacy alias for INTERVAL duration. Author duration in new definitions; duration takes precedence when both are present."
+        }
+      },
+      "description": "DAILY and CRON use a timezone (UTC when omitted). INTERVAL is elapsed time, first firing one interval after registration. Backend validation checks actual ZoneId, Quartz cron and positive Java Duration values.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "DAILY"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "time"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "CRON"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "expression"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "INTERVAL"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "duration"
+                ]
+              },
+              {
+                "required": [
+                  "every"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actionKey"
+      ],
+      "properties": {
+        "actionKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "description": "Registered workflow action key. Built-in schedule targets include platform.case.start, platform.case.startForEach, platform.workflow.startProcess, platform.agent.run, platform.case.checkServiceLevels, platform.dataset.runFeed and platform.notification.digest (a digest of a view or query to a person or group). Availability depends on the deployed backend."
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Target action input. Omission means {}. For platform.case.checkServiceLevels the input must be empty; tenant and scope come from the trusted schedule occurrence. For platform.dataset.runFeed it is exactly {\"dataset\", \"feed\"}: a feed the package declares; the schedule may fire at most every 5 minutes, and an occurrence is skipped while a run of the feed is waiting or running. For platform.case.startForEach it names a case type, a one-type search query, the input property that receives each record's id and a maxCases cap of at most 100."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "actionKey": {
+                "const": "platform.case.checkServiceLevels"
+              }
+            },
+            "required": [
+              "actionKey"
+            ]
+          },
+          "then": {
+            "properties": {
+              "input": {
+                "maxProperties": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "actionKey": {
+                "const": "platform.dataset.runFeed"
+              }
+            },
+            "required": [
+              "actionKey"
+            ]
+          },
+          "then": {
+            "required": [
+              "input"
+            ],
+            "properties": {
+              "input": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "dataset",
+                  "feed"
+                ],
+                "properties": {
+                  "dataset": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                    "description": "The dataset's name."
+                  },
+                  "feed": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                    "description": "The key of one of the dataset's feeds."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "actionKey": {
+                "const": "platform.case.startForEach"
+              }
+            },
+            "required": [
+              "actionKey"
+            ]
+          },
+          "then": {
+            "required": [
+              "input"
+            ],
+            "properties": {
+              "input": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "typeKey",
+                  "title",
+                  "query",
+                  "recordField",
+                  "maxCases"
+                ],
+                "properties": {
+                  "typeKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "description": "Key of the case type to start; it must be a case type of the package."
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000,
+                    "description": "Case title. ${record.title} (the hit's title, else the record id) and ${record.id} are replaced per record; the result is cut to 255 characters."
+                  },
+                  "query": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "scope"
+                    ],
+                    "description": "Search run as the schedule's runAsUserId: only records that user may see match.",
+                    "properties": {
+                      "scope": {
+                        "oneOf": [
+                          {
+                            "$ref": "#/$defs/forEachScope"
+                          },
+                          {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 1,
+                            "items": {
+                              "$ref": "#/$defs/forEachScope"
+                            }
+                          }
+                        ],
+                        "description": "Exactly one object type; each matching record of that type starts one case."
+                      },
+                      "text": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "filters": {
+                        "type": "array",
+                        "maxItems": 50,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "field"
+                          ],
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "op": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 32,
+                              "description": "Search filter operator; eq when omitted."
+                            },
+                            "value": {},
+                            "valueTo": {}
+                          }
+                        }
+                      },
+                      "sort": {
+                        "type": "array",
+                        "maxItems": 10,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "field"
+                          ],
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "dir": {
+                              "type": "string",
+                              "enum": [
+                                "asc",
+                                "desc"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "recordField": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+                    "description": "Top-level case input property set to the record id. The case type's inputSchema must declare it; input must not set it."
+                  },
+                  "input": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Fixed case input shared by every started case."
+                  },
+                  "maxCases": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "description": "Hard cap. When the query matches more records, the run fails and starts no case."
+                  },
+                  "skip": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "any",
+                      "none"
+                    ],
+                    "description": "Which records get no new case. open (the default): a record that already has an open case of this type naming it in recordField. any: a record that ever had a case of this type naming it, open or closed (once per record). none: start for every matching record."
+                  },
+                  "skipOpen": {
+                    "type": "boolean",
+                    "deprecated": true,
+                    "description": "Deprecated: use skip. true means skip open, false means skip none. Given together with skip, both must mean the same."
+                  }
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "skip",
+                        "skipOpen"
+                      ],
+                      "properties": {
+                        "skipOpen": {
+                          "const": true
+                        },
+                        "skip": {
+                          "not": {
+                            "const": "open"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "required": [
+                        "skip",
+                        "skipOpen"
+                      ],
+                      "properties": {
+                        "skipOpen": {
+                          "const": false
+                        },
+                        "skip": {
+                          "not": {
+                            "const": "none"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "misfireHandling": {
+          "type": "string",
+          "enum": [
+            "SKIP"
+          ],
+          "description": "SKIP missed occurrences; no catch-up replay."
+        },
+        "concurrency": {
+          "type": "string",
+          "enum": [
+            "ALLOW_PARALLEL"
+          ],
+          "description": "ALLOW_PARALLEL permits target work from different occurrences to overlap; no singleton or coalescing policy is implemented."
+        },
+        "runAsUserId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Required active tenant member for built-in case, workflow and agent launches. The SLA maintenance action needs no user impersonation. Caller input cannot replace this identity."
+        }
+      }
+    },
+    "forEachScope": {
+      "type": "string",
+      "enum": [
+        "ENTITY",
+        "CASE",
+        "TASK",
+        "PROCESS",
+        "FILE",
+        "DOSSIER",
+        "FOLDER",
+        "LINK"
+      ]
+    }
+  },
+  "title": "schedules definition"
+}

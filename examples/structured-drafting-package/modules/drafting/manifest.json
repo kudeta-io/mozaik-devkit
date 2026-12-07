@@ -1,0 +1,13 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-module/v1",
+  "kind": "TenantConfigurationModule",
+  "metadata": {
+    "key": "structured-drafting",
+    "name": "Structured drafting"
+  },
+  "definitionNamespace": "drafting",
+  "definitions": {
+    "agents": "src/agents",
+    "agentGraphs": "src/agentGraphs"
+  }
+}

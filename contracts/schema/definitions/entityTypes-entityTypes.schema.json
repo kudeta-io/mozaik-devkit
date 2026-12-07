@@ -1,0 +1,305 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "label",
+    "attributes"
+  ],
+  "properties": {
+    "key": {
+      "$ref": "#/$defs/key"
+    },
+    "label": {
+      "$ref": "#/$defs/label"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ]
+    },
+    "aliasesSupported": {
+      "type": "boolean"
+    },
+    "documentLinksSupported": {
+      "type": "boolean"
+    },
+    "displayAttributeKey": {
+      "$ref": "#/$defs/key"
+    },
+    "tableMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "preparationProfileKey",
+        "tableRefs",
+        "columns"
+      ],
+      "properties": {
+        "preparationProfileKey": {
+          "$ref": "#/$defs/key"
+        },
+        "tableRefs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^#/(tables|sheets)/[0-9]+$"
+          }
+        },
+        "headerRows": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "columns": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "constants": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "decimalSeparator": {
+          "enum": [
+            ".",
+            ","
+          ]
+        },
+        "publication": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "catalogueKey",
+            "reviewerRoles",
+            "publisherRoles"
+          ],
+          "properties": {
+            "reviewTask": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "assigneeType",
+                "assigneeKey"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255,
+                  "pattern": ".*\\S.*"
+                },
+                "assigneeType": {
+                  "enum": [
+                    "GROUP",
+                    "QUEUE"
+                  ]
+                },
+                "assigneeKey": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"
+                }
+              }
+            },
+            "catalogueKey": {
+              "$ref": "#/$defs/key"
+            },
+            "reviewerRoles": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": ".*\\S.*"
+              }
+            },
+            "publisherRoles": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": ".*\\S.*"
+              }
+            }
+          }
+        }
+      }
+    },
+    "identityAttributes": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/key"
+      },
+      "description": "Exact, case-sensitive composite identity from TEXT or IDENTIFIER attributes. Every component is required when configured."
+    },
+    "attributes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "valueType"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "anyOf": [
+                {
+                  "required": [
+                    "decimalScale"
+                  ]
+                },
+                {
+                  "required": [
+                    "minimum"
+                  ]
+                },
+                {
+                  "properties": {
+                    "exclusiveMinimum": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "exclusiveMinimum"
+                  ]
+                }
+              ]
+            },
+            "then": {
+              "properties": {
+                "valueType": {
+                  "const": "DECIMAL"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "exclusiveMinimum": {
+                  "const": true
+                }
+              },
+              "required": [
+                "exclusiveMinimum"
+              ]
+            },
+            "then": {
+              "required": [
+                "minimum"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "label": {
+            "$ref": "#/$defs/label"
+          },
+          "valueType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "displayRole": {
+            "type": "string",
+            "enum": [
+              "PRIMARY_NAME",
+              "SECONDARY_NAME",
+              "ALIAS_NAME",
+              "NONE"
+            ]
+          },
+          "identifierRole": {
+            "type": "string",
+            "enum": [
+              "STRONG",
+              "WEAK",
+              "NONE"
+            ]
+          },
+          "normalizer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "searchable": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "enumValues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "decimalScale": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18
+          },
+          "minimum": {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+          },
+          "exclusiveMinimum": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  },
+  "title": "entityTypes definition"
+}

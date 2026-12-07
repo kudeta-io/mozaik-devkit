@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "datasets settings",
+  "description": "Typed tables a tenant fills by pushing CSV or JSON rows and queries with read-only SQL. A definition must be active before rows are imported; adding a column is free, changing a key or a column type requires a full reload of that table.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {},
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,62}$"
+    }
+  }
+}

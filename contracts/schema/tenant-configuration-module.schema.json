@@ -1,0 +1,377 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/tenant-configuration-module-v1.json",
+  "title": "Tenant configuration module",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "packagePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?!.*\\.\\.)(?!.*\\\\).+$"
+    },
+    "stringArray": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      }
+    },
+    "localeTag": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 35,
+      "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "definitions"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "mozaik.kudeta.io/tenant-configuration-module/v1"
+    },
+    "kind": {
+      "const": "TenantConfigurationModule"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "name"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Required for a module installed on its own, where a published version is immutable. A module defined inside a configuration package needs none: the package version identifies it."
+        },
+        "name": {
+          "$ref": "#/$defs/label"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "industry": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "useCases": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minMozaikVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "requiredFeatures": {
+          "$ref": "#/$defs/stringArray"
+        }
+      }
+    },
+    "definitions": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 0,
+      "properties": {
+        "taxonomy": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "terms": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "aiConfig": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Singleton configuration document, relative to this module."
+        },
+        "documentFeatures": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "entityTypes": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "relationshipTypes": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "intakeProfiles": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "processingProfiles": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "documentTypes": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "chatbots": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "agents": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "agentGraphs": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "spaces": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "views": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "lists": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "keyValueStores": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "schedules": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "decisions": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "translations": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Translation dictionary directory, relative to this module."
+        },
+        "bpmnDefinitions": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "taskDefinitions": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "businessRoles": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "businessCalendars": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "organizationSeeds": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "sources": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "secrets": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "integrations": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "epost": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "toolPolicy": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "notificationPolicy": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "authorization": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Singleton configuration document, relative to this module."
+        },
+        "entitySeeds": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "documentGenerations": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "caseTypes": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "services": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "documentSeeds": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "knowledgeBases": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "documentTemplates": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "catalogs": {
+          "$ref": "#/$defs/packagePath"
+        },
+        "forms": {
+          "$ref": "#/$defs/packagePath"
+        },
+        "dossierTypes": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "dashboards": {
+          "$ref": "#/$defs/packagePath"
+        },
+        "datasets": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "offerings": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Legacy alias for services. New packages use services.",
+          "deprecated": true
+        },
+        "skills": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
+        "apps": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        }
+      }
+    },
+    "definitionNamespace": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Stable definition namespace. Owned identities use namespace.localKey; versions are separate."
+    },
+    "dependencies": {
+      "description": "Modules this module references, by namespace. A list resolves them inside the same configuration; an object pins each to an exact version, for a module installed on its own.",
+      "oneOf": [
+        {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/key"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    "role": {
+      "enum": [
+        "shared",
+        "business-capability"
+      ]
+    }
+  }
+}

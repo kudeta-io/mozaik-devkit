@@ -1,0 +1,16 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-package/v2",
+  "kind": "TenantConfigurationPackage",
+  "metadata": {
+    "key": "gmail-intake-example",
+    "name": "Gmail intake example",
+    "version": "1.0.0"
+  },
+  "modules": [
+    {
+      "namespace": "base",
+      "key": "gmail-intake-base",
+      "path": "modules/base"
+    }
+  ]
+}

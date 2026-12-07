@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent outcome",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "disposition",
+    "items",
+    "limitations"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "disposition": {
+      "enum": [
+        "completed",
+        "attention_required",
+        "no_change",
+        "partial"
+      ]
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "maxLength": 2000
+      }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "explanation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,100}$"
+          },
+          "kind": {
+            "enum": [
+              "finding",
+              "recommendation",
+              "blocker",
+              "question",
+              "change"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "explanation": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toolCallId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "toolCallId",
+                "label"
+              ],
+              "properties": {
+                "toolCallId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 255
+                }
+              }
+            }
+          },
+          "questionRef": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sourceId",
+              "questionId"
+            ],
+            "properties": {
+              "sourceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "questionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 10000
+              }
+            }
+          },
+          "proposal": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "value"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^/.+",
+                "maxLength": 255
+              },
+              "value": {
+                "type": "object"
+              },
+              "sourceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "baseline": {
+                "type": "array",
+                "maxItems": 2000
+              },
+              "catalogue": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "entityId",
+                  "revision"
+                ],
+                "properties": {
+                  "entityId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "question"
+                }
+              }
+            },
+            "then": {
+              "oneOf": [
+                {
+                  "required": [
+                    "taskId"
+                  ]
+                },
+                {
+                  "required": [
+                    "questionRef"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "change"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "toolCallId"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "questionRef"
+              ]
+            },
+            "then": {
+              "properties": {
+                "kind": {
+                  "const": "question"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "no_change"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "items": {
+            "not": {
+              "contains": {
+                "properties": {
+                  "kind": {
+                    "const": "change"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

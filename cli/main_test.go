@@ -1,0 +1,298 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/kudeta-io/mozaik-devkit/cli/internal/kit"
+	"github.com/kudeta-io/mozaik-devkit/cli/internal/tenant"
+	"github.com/kudeta-io/mozaik-devkit/cli/internal/testkit"
+)
+
+type recorder struct {
+	validated int
+	result    tenant.Validation
+	review    tenant.Review
+	activated int
+	active    string
+	seeded    []bool
+}
+
+func (r *recorder) Seed(_ string, dryRun bool) (tenant.SeedResult, error) {
+	r.seeded = append(r.seeded, dryRun)
+	created := []tenant.SeedEntry{{Kind: "unit", Key: "finance"}}
+	raw, _ := json.Marshal(map[string]any{"dryRun": dryRun, "created": created})
+	return tenant.SeedResult{DryRun: dryRun, Created: created, Raw: raw}, nil
+}
+
+func (r *recorder) Configurations() ([]tenant.Entry, error) { return nil, nil }
+func (r *recorder) Validate([]byte) (tenant.Validation, error) {
+	r.validated++
+	return r.result, nil
+}
+func (r *recorder) Export([]byte) ([]byte, string, *tenant.Validation, error) {
+	return nil, "", nil, nil
+}
+func (r *recorder) Push(string, json.Number, []byte) (tenant.Entry, error) {
+	return tenant.Entry{}, nil
+}
+func (r *recorder) Create([]byte) (tenant.Entry, error)  { return tenant.Entry{}, nil }
+func (r *recorder) Download(string) ([]byte, error)      { return nil, nil }
+func (r *recorder) Review(string) (tenant.Review, error) { return r.review, nil }
+func (r *recorder) Snapshot(id string) (tenant.Entry, error) {
+	return tenant.Entry{Configuration: r.review.Snapshot.Configuration, ActiveConfigurationID: r.active}, nil
+}
+func (r *recorder) Operations(string) ([]tenant.Operation, error) { return nil, nil }
+func (r *recorder) Operation(string, string) (tenant.Operation, error) {
+	return tenant.Operation{}, nil
+}
+func (r *recorder) StartOperation(id, _, kind string, _ tenant.Proof) (tenant.Operation, error) {
+	result := `{}`
+	switch kind {
+	case "PREPARE_RUNTIME":
+		result = `{"publicationReady":true}`
+	case "PUBLISH":
+		r.activated++
+		r.active = id
+		result = `{"followUpState":"SUCCEEDED"}`
+	}
+	return tenant.Operation{ID: kind, Kind: kind, State: "SUCCEEDED", Result: json.RawMessage(result)}, nil
+}
+
+func harness(t *testing.T) (app, *bytes.Buffer, *bytes.Buffer, *recorder) {
+	k := testkit.Kit(t)
+	var out, errs bytes.Buffer
+	r := &recorder{result: tenant.Validation{Valid: true}}
+	return app{out: &out, err: &errs, kit: func() (*kit.Kit, error) { return k, nil },
+		tenant: func(string, string) tenant.Activator { return r }}, &out, &errs, r
+}
+
+func in(t *testing.T, dir string) {
+	old, _ := os.Getwd()
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chdir(old) })
+}
+
+func TestInitAndNamedConfigurations(t *testing.T) {
+	a, _, _, _ := harness(t)
+	project := filepath.Join(t.TempDir(), "example")
+	if err := a.run([]string{"init", project}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.run([]string{"--config", "second", "init", project, "--add"}); err != nil {
+		t.Fatal(err)
+	}
+	in(t, project)
+	first, err := a.loadProject("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, _ := a.loadProject("second")
+	if first.name != "default" || first.pkg == second.pkg {
+		t.Fatal(first, second)
+	}
+	data, _ := os.ReadFile("mozaik.json")
+	if strings.Contains(string(data), "hooks") {
+		t.Fatal("no hooks are written")
+	}
+	if _, err := os.Stat(".mozaik/schemas/tenant-configuration-package.schema.json"); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.run([]string{"init", project}); err == nil || !strings.Contains(err.Error(), "not empty") {
+		t.Fatal(err)
+	}
+	if _, err := a.loadProject("absent"); err == nil || !strings.Contains(err.Error(), "unknown configuration") {
+		t.Fatal(err)
+	}
+	// Schemas follow the kit: stale ones go, new ones come.
+	os.WriteFile(".mozaik/schemas/stale.schema.json", []byte("{}"), 0o644)
+	k, _ := a.kit()
+	if err := a.syncSchemas(project, k); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(".mozaik/schemas/stale.schema.json"); err == nil {
+		t.Fatal("stale schema kept")
+	}
+}
+
+func TestKitInstallWritesClaudeCodeSkillsAndTheMCPServer(t *testing.T) {
+	a, out, _, _ := harness(t)
+	project := filepath.Join(t.TempDir(), "example")
+	a.run([]string{"init", project})
+	in(t, project)
+	tenantID := "349B6781-B78E-4A89-8DD3-8876A7B0ED24"
+	if err := a.run([]string{"kit", "install", "--api-url", "https://api.example.test/api/v1/", "--tenant", tenantID}); err != nil {
+		t.Fatal(err)
+	}
+	skill, _ := os.ReadFile(".claude/skills/mozaik/SKILL.md")
+	if !regexp.MustCompile(`\.mozaik-authoring/[a-f0-9]{64}-[a-f0-9]{16}/authoring/docs/`).Match(skill) || bytes.Contains(skill, []byte("{{KIT}}")) {
+		t.Fatal(string(skill))
+	}
+	// Every link of the installed skill resolves in the project.
+	for _, m := range regexp.MustCompile(`\]\(([^)#]+)`).FindAllStringSubmatch(string(skill), -1) {
+		if _, err := os.Stat(m[1]); err != nil {
+			t.Error("broken link " + m[1])
+		}
+	}
+	claude, _ := os.ReadFile("CLAUDE.md")
+	if !bytes.Contains(claude, []byte("claude-code-admin-mcp")) {
+		t.Fatal(string(claude))
+	}
+	var mcp struct {
+		MCPServers map[string]struct {
+			URL     string
+			Headers map[string]string
+			OAuth   struct{ ClientID string } `json:"oauth"`
+		} `json:"mcpServers"`
+	}
+	data, _ := os.ReadFile(".mcp.json")
+	json.Unmarshal(data, &mcp)
+	server := mcp.MCPServers["mozaik"]
+	if server.URL != "https://api.example.test/api/v1/admin/authoring/mcp" || server.Headers["X-Tenant-Id"] != strings.ToLower(tenantID) ||
+		server.OAuth.ClientID != "mozaik-authoring" {
+		t.Fatal(string(data))
+	}
+	project2, _ := a.loadProject("")
+	if project2.config.Object("tenant").String("apiUrl") != "https://api.example.test/api/v1" {
+		t.Fatal("the tenant is remembered")
+	}
+	if !strings.Contains(out.String(), "Installed authoring kit") {
+		t.Fatal(out.String())
+	}
+	if err := a.run([]string{"kit", "install", "--api-url", "http://api.example.test/api/v1", "--tenant", tenantID}); err == nil {
+		t.Fatal("http accepted")
+	}
+}
+
+func TestProjectPathsCannotEscape(t *testing.T) {
+	root := t.TempDir()
+	for _, p := range []string{"../outside", "/etc/passwd"} {
+		if _, err := within(root, p); err == nil || !strings.Contains(err.Error(), "inside") {
+			t.Fatal(p, err)
+		}
+	}
+}
+
+func TestValidateChecksLocallyAndAsksTheTenantOnlyWhenConnected(t *testing.T) {
+	a, out, _, r := harness(t)
+	project := filepath.Join(t.TempDir(), "example")
+	a.run([]string{"init", project})
+	testkit.Copy(t, filepath.Join(testkit.Devkit(), "examples/scheduled-maintenance-package"), filepath.Join(project, "configurations/default"))
+	in(t, project)
+	if err := a.run([]string{"validate"}); err != nil || r.validated != 0 || !strings.Contains(out.String(), "Not validated by a tenant") {
+		t.Fatal(err, r.validated, out.String())
+	}
+	p, _ := a.loadProject("")
+	p.rememberTenant("https://api.example.test/api/v1", "349b6781-b78e-4a89-8dd3-8876a7b0ed24", "")
+	if err := a.run([]string{"validate"}); err != nil || r.validated != 1 || !strings.Contains(out.String(), "Valid on the tenant") {
+		t.Fatal(err, r.validated)
+	}
+	if err := a.run([]string{"validate", "--local"}); err != nil || r.validated != 1 {
+		t.Fatal(err, r.validated)
+	}
+	if err := a.run([]string{"validate", "--server"}); err != nil || r.validated != 2 {
+		t.Fatal("--server is still accepted", err)
+	}
+	r.result = tenant.Validation{Valid: false, Issues: []tenant.Issue{{Severity: "error", Code: "X", Path: "/a", Message: "bad"}}}
+	if err := a.run([]string{"validate"}); err == nil || !strings.Contains(out.String(), "error: X /a bad") {
+		t.Fatal(err, out.String())
+	}
+	os.WriteFile("configurations/default/package-manifest.json", []byte("{}"), 0o644)
+	if err := a.run([]string{"validate"}); err == nil || !strings.Contains(err.Error(), "local check found") || r.validated != 3 {
+		t.Fatal("the tenant is not asked when the local check fails", err, r.validated)
+	}
+}
+
+func TestHooksAreIgnoredWithANoticeAndTheirCommandsAreGone(t *testing.T) {
+	a, _, errs, _ := harness(t)
+	project := filepath.Join(t.TempDir(), "example")
+	a.run([]string{"init", project})
+	in(t, project)
+	p, _ := a.loadProject("")
+	hooks := p.config
+	hooks.Set("hooks", map[string]any{"seed": []any{"seed.py"}})
+	data, _ := json.MarshalIndent(p.doc, "", "  ")
+	os.WriteFile("mozaik.json", data, 0o644)
+	if err := a.run([]string{"validate", "--local"}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(errs.String(), "hooks in mozaik.json are ignored") != 1 {
+		t.Fatal(errs.String())
+	}
+	for _, command := range []string{"test", "run-script"} {
+		if err := a.run([]string{command}); err == nil || !strings.Contains(err.Error(), "removed in 0.3.0") {
+			t.Fatal(command, err)
+		}
+	}
+}
+
+func TestActivateAsksForTheVersionLabelUnlessYesIsGiven(t *testing.T) {
+	a, out, _, r := harness(t)
+	project := filepath.Join(t.TempDir(), "example")
+	a.run([]string{"init", project})
+	in(t, project)
+	p, _ := a.loadProject("")
+	p.rememberTenant("https://api.example.test/api/v1", "349b6781-b78e-4a89-8dd3-8876a7b0ed24", "")
+	r.review.Snapshot = tenant.Entry{Configuration: tenant.Configuration{ID: "v2", VersionLabel: "2.0.0", PackageContentHash: "h"},
+		Revision: "3", ActiveConfigurationID: "v1"}
+	r.review.Validation.Valid, r.review.Plan.ActivationAllowed = true, true
+	if err := a.run([]string{"activate", "v2"}); err == nil || !strings.Contains(err.Error(), "--yes") || r.activated != 0 {
+		t.Fatal("a script must pass --yes", err, out.String())
+	}
+	a.interactive = true
+	a.in = strings.NewReader("1.0.0\n")
+	if err := a.run([]string{"activate", "v2"}); err == nil || r.activated != 0 {
+		t.Fatal("a wrong answer activates nothing", err)
+	}
+	a.in = strings.NewReader("2.0.0\n")
+	if err := a.run([]string{"activate", "v2"}); err != nil || r.activated != 1 || !strings.Contains(out.String(), "state: ACTIVATED") {
+		t.Fatal(err, out.String())
+	}
+	a.interactive = false
+	r.active = "v1"
+	if err := a.run([]string{"activate", "v2", "--yes"}); err != nil || r.activated != 2 {
+		t.Fatal(err)
+	}
+	if err := a.run([]string{"review", "v2"}); err != nil || !strings.Contains(out.String(), "activation: allowed") {
+		t.Fatal(err, out.String())
+	}
+	r.review.Plan.ActivationAllowed = false
+	if err := a.run([]string{"review", "v2"}); err == nil || !strings.Contains(out.String(), "activation: blocked") {
+		t.Fatal("a blocked review fails", err)
+	}
+}
+
+func TestSeedPreviewsAndAsksBeforeCreating(t *testing.T) {
+	a, out, _, r := harness(t)
+	project := filepath.Join(t.TempDir(), "example")
+	a.run([]string{"init", project})
+	in(t, project)
+	p, _ := a.loadProject("")
+	p.rememberTenant("https://api.example.test/api/v1", "349b6781-b78e-4a89-8dd3-8876a7b0ed24", "")
+	if err := a.run([]string{"seed", "v2", "--dry-run"}); err != nil || len(r.seeded) != 1 || !r.seeded[0] ||
+		!strings.Contains(out.String(), "would create 1 item(s)") {
+		t.Fatal("a dry run only previews", err, r.seeded, out.String())
+	}
+	if err := a.run([]string{"seed", "v2"}); err == nil || !strings.Contains(err.Error(), "--yes") || len(r.seeded) != 2 {
+		t.Fatal("a script must pass --yes", err, r.seeded)
+	}
+	a.interactive = true
+	a.in = strings.NewReader("n\n")
+	if err := a.run([]string{"seed", "v2"}); err == nil || len(r.seeded) != 3 {
+		t.Fatal("no creates nothing", err, r.seeded)
+	}
+	a.in = strings.NewReader("y\n")
+	if err := a.run([]string{"seed", "v2"}); err != nil || len(r.seeded) != 5 || r.seeded[4] {
+		t.Fatal(err, r.seeded)
+	}
+	if !strings.Contains(out.String(), "created 1 item(s)") {
+		t.Fatal(out.String())
+	}
+}

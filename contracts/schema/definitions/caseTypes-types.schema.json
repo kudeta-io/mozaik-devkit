@@ -1,0 +1,1203 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "name",
+    "dossier"
+  ],
+  "properties": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "inputSchema": {
+      "type": "object"
+    },
+    "initialInput": {
+      "type": "object"
+    },
+    "dossier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "create"
+      ],
+      "properties": {
+        "create": {
+          "const": true
+        },
+        "titleSuffix": {
+          "type": "string",
+          "maxLength": 100
+        }
+      }
+    },
+    "actions": {
+      "deprecated": true,
+      "description": "Not run: package validation rejects case actions. Model the step in the CMMN plan (a human task or a process task).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "kind",
+          "targetKey",
+          "trigger",
+          "inputBindings"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "DOCUMENT_GENERATION",
+              "WORKFLOW"
+            ]
+          },
+          "targetKey": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "trigger": {
+            "enum": [
+              "MANUAL",
+              "ON_CREATE"
+            ]
+          },
+          "inputBindings": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^/(input|case)(/.*)?$"
+            }
+          },
+          "allowedStatuses": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "OPEN",
+                "IN_PROGRESS",
+                "WAITING"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "cmmn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "resource"
+          ]
+        },
+        {
+          "required": [
+            "xml"
+          ]
+        }
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource": {
+          "type": "string"
+        },
+        "xml": {
+          "type": "string"
+        },
+        "processes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "taskForms": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema": {
+            "type": "object"
+          },
+          "minSources": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "completionLabel": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "PREPARATION",
+              "DECISION"
+            ]
+          },
+          "inputRequirement": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "textPointer"
+            ],
+            "properties": {
+              "textPointer": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "minTextLength": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "reviewArtifacts": {
+            "type": "boolean"
+          },
+          "outcomePointer": {
+            "type": "string",
+            "pattern": "^/"
+          },
+          "outputBindings": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^(/|$)"
+            }
+          },
+          "evidenceLabel": {
+            "type": "string"
+          },
+          "outcomes": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "schema": {
+                  "type": "object"
+                },
+                "variables": {
+                  "type": "object"
+                },
+                "snapshot": {
+                  "type": "boolean"
+                },
+                "lockCase": {
+                  "type": "boolean"
+                },
+                "requireSourceCoverage": {
+                  "type": "boolean"
+                },
+                "approvalRequirements": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "reviews"
+                  ],
+                  "properties": {
+                    "reviews": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 16,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "key",
+                          "label",
+                          "agentKeys",
+                          "scope"
+                        ],
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]*$"
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "agentKeys": {
+                            "type": "array",
+                            "minItems": 1,
+                            "uniqueItems": true,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "scope": {
+                            "const": "CURRENT_DOCUMENT"
+                          },
+                          "blockingKinds": {
+                            "type": "array",
+                            "uniqueItems": true,
+                            "items": {
+                              "enum": [
+                                "blocker",
+                                "finding",
+                                "recommendation"
+                              ]
+                            }
+                          },
+                          "allowHumanResolution": {
+                            "type": "boolean",
+                            "default": false
+                          }
+                        }
+                      }
+                    },
+                    "override": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "roles"
+                      ],
+                      "properties": {
+                        "roles": {
+                          "type": "array",
+                          "minItems": 1,
+                          "uniqueItems": true,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "formRef": {
+            "type": "string",
+            "minLength": 1
+          },
+          "presentation": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "layout": {
+                "enum": [
+                  "task",
+                  "focused-workbench",
+                  "guided-preparation",
+                  "case-workspace"
+                ]
+              },
+              "steps": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "key",
+                    "label",
+                    "kind"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "instructions": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "fields",
+                        "sources",
+                        "review"
+                      ]
+                    },
+                    "fields": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^/[^/]+$"
+                      }
+                    }
+                  },
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "const": "fields"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "fields"
+                        ]
+                      },
+                      "else": {
+                        "not": {
+                          "required": [
+                            "fields"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "steps"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "layout"
+                  ],
+                  "properties": {
+                    "layout": {
+                      "const": "guided-preparation"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "variables": {
+            "type": "object"
+          },
+          "dateBindings": {
+            "type": "object",
+            "maxProperties": 16,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sourcePointer": {
+                  "type": "string",
+                  "pattern": "^/",
+                  "description": "JSON pointer into the submitted form to the anchor date: a date-time, or a date (start of that day in the tenant time zone). Without it the anchor is the submission time."
+                },
+                "offset": {
+                  "type": "string",
+                  "pattern": "^[+-]?P",
+                  "default": "PT0S",
+                  "description": "ISO-8601 offset from the anchor: a calendar period (P30D, P1M, P1Y) or a duration (PT4H); a leading - goes back in time (-P30D: 30 days before). At most 3660 days either way."
+                }
+              }
+            }
+          },
+          "requirePriorSnapshotOutcome": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Require a prior recorded decision snapshot with this outcome for the same exact artifact generation, revision and file version."
+          },
+          "taskDefinitionRef": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Reusable human task definition. Its form and outcome definitions are pinned into this case; this entry supplies case-specific bindings."
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "schema"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "formRef"
+                  ]
+                },
+                {
+                  "required": [
+                    "taskDefinitionRef"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "required": [
+              "formRef"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "schema"
+                  ]
+                },
+                {
+                  "required": [
+                    "taskDefinitionRef"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "required": [
+              "taskDefinitionRef"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "schema"
+                  ]
+                },
+                {
+                  "required": [
+                    "formRef"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "variables": {
+      "type": "object"
+    },
+    "workspace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "headerFields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "pointer"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "pointer": {
+                "type": "string",
+                "pattern": "^/"
+              }
+            }
+          }
+        },
+        "assignment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "competencies",
+            "people",
+            "requirements"
+          ],
+          "properties": {
+            "competencies": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key",
+                  "name"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            "people": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "userId",
+                  "competencies"
+                ],
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "competencies": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "requirements": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "participantRoles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label",
+              "kinds"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kinds": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "USER",
+                    "AGENT",
+                    "ENTITY"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "milestones": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "weight": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "targetDatePointer": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "repetition": {
+                "const": "FIRST_ACHIEVEMENT"
+              }
+            }
+          }
+        },
+        "feedbackVariable": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mainView": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "OVERVIEW",
+                "DOCUMENT",
+                "TASK"
+              ]
+            },
+            "generationKey": {
+              "type": "string",
+              "minLength": 1
+            },
+            "taskFormKey": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fallback": {
+              "const": "OVERVIEW"
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "kind": {
+                  "const": "OVERVIEW"
+                }
+              },
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "generationKey"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "taskFormKey"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "DOCUMENT"
+                }
+              },
+              "required": [
+                "generationKey"
+              ],
+              "not": {
+                "required": [
+                  "taskFormKey"
+                ]
+              }
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "TASK"
+                }
+              },
+              "required": [
+                "taskFormKey"
+              ],
+              "not": {
+                "required": [
+                  "generationKey"
+                ]
+              }
+            }
+          ]
+        },
+        "caseMap": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "resource": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^resources/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.case-map\\.json$"
+            }
+          },
+          "required": [
+            "resource"
+          ]
+        }
+      }
+    },
+    "artifactHistory": {
+      "type": "boolean"
+    },
+    "generationInputBindings": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(/|$)"
+      }
+    },
+    "inputFormRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "serviceLevels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "label",
+        "durationSeconds",
+        "completionActionKey"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31536000
+        },
+        "warningBeforeSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 31535999
+        },
+        "completionActionKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pauseTaskTypes": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "steps": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label",
+              "durationSeconds",
+              "actionKey"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "durationSeconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31536000
+              },
+              "warningBeforeSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 31535999
+              },
+              "actionKey": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "taskTargets": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label",
+              "durationSeconds",
+              "taskType"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "durationSeconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31536000
+              },
+              "warningBeforeSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 31535999
+              },
+              "taskType": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "businessLifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stageVariable",
+        "initialStage",
+        "stages"
+      ],
+      "properties": {
+        "stageVariable": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "initialStage": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tone": {
+                "enum": [
+                  "info",
+                  "success",
+                  "warning",
+                  "danger",
+                  "neutral"
+                ]
+              },
+              "terminal": {
+                "type": "boolean"
+              },
+              "taskFormKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                }
+              }
+            }
+          }
+        },
+        "engineStages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+          }
+        },
+        "sentAtVariable": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "recipientVariable": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "responseDueAtVariable": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "lastReminderAtVariable": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "followUpTaskFormKey": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "waitingStages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "businessData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "indexedFields"
+      ],
+      "properties": {
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "additionalProperties",
+            "properties"
+          ],
+          "properties": {
+            "type": {
+              "const": "object"
+            },
+            "additionalProperties": {
+              "const": false
+            },
+            "properties": {
+              "type": "object",
+              "maxProperties": 100,
+              "propertyNames": {
+                "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "enum": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    }
+                  },
+                  "minimum": {
+                    "type": "number"
+                  },
+                  "maximum": {
+                    "type": "number"
+                  },
+                  "minLength": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "maxLength": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "indexedFields": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "description": "Events the case can receive, keyed by event. Each names one plain CMMN eventListener; an event the case's current stage does not listen for is recorded as refused, not an error.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "listener"
+        ],
+        "properties": {
+          "listener": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Id of the CMMN eventListener that occurs."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "schema": {
+            "type": "object",
+            "description": "JSON Schema the event payload must satisfy."
+          },
+          "variables": {
+            "type": "object",
+            "description": "Case variables set from the payload before the listener occurs, as name to JSON pointer.",
+            "propertyNames": {
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^/"
+            }
+          }
+        }
+      }
+    },
+    "conversation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "channel",
+        "addressPointer"
+      ],
+      "description": "Binds each case to one conversation address on a messaging channel, read from its initial input. Inbound messages from that address reach the case as case events; the address is available to its processes as conversationAddress.",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        "addressPointer": {
+          "type": "string",
+          "pattern": "^/[A-Za-z][A-Za-z0-9_]{0,63}$",
+          "description": "Required top-level string field of the case input holding the address."
+        }
+      }
+    },
+    "inputDateBindings": {
+      "type": "object",
+      "maxProperties": 16,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sourcePointer": {
+            "type": "string",
+            "pattern": "^/",
+            "description": "JSON pointer into the submitted form to the anchor date: a date-time, or a date (start of that day in the tenant time zone). Without it the anchor is the submission time."
+          },
+          "offset": {
+            "type": "string",
+            "pattern": "^[+-]?P",
+            "default": "PT0S",
+            "description": "ISO-8601 offset from the anchor: a calendar period (P30D, P1M, P1Y) or a duration (PT4H); a leading - goes back in time (-P30D: 30 days before). At most 3660 days either way."
+          }
+        }
+      },
+      "description": "Case variables computed when the case starts, from its start form (inputFormRef): each variable is the anchor date plus the offset. Use them as CMMN timer due dates, e.g. a reminder 30 days before an expiry date."
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "cmmn"
+      ]
+    }
+  ],
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "required": [
+            "inputSchema"
+          ],
+          "not": {
+            "required": [
+              "inputFormRef"
+            ]
+          }
+        },
+        {
+          "required": [
+            "inputFormRef"
+          ],
+          "not": {
+            "required": [
+              "inputSchema"
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "$order": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+        }
+      }
+    }
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {},
+  "title": "caseTypes definition"
+}

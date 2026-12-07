@@ -1,0 +1,606 @@
+{
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "key",
+    "label"
+  ],
+  "properties": {
+    "key": {
+      "$ref": "#/$defs/key"
+    },
+    "label": {
+      "$ref": "#/$defs/label"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "taxonomyNodeKey": {
+      "$ref": "#/$defs/key",
+      "deprecated": true,
+      "description": "Legacy single taxonomy default. Prefer defaultTaxonomyNodeKeys."
+    },
+    "defaultTaxonomyNodeKeys": {
+      "type": "array",
+      "description": "Taxonomy nodes assigned by default when this document type is detected.",
+      "items": {
+        "$ref": "#/$defs/key"
+      },
+      "uniqueItems": true
+    },
+    "allowedTaxonomyNodeKeys": {
+      "type": "array",
+      "description": "Taxonomy nodes compatible with this document type. Defaults are always treated as allowed.",
+      "items": {
+        "$ref": "#/$defs/key"
+      },
+      "uniqueItems": true
+    },
+    "taxonomyPolicy": {
+      "type": "string",
+      "description": "Controls how taxonomy compatibility is applied for this document type.",
+      "enum": [
+        "open",
+        "suggested",
+        "strict"
+      ]
+    },
+    "processingProfileKey": {
+      "$ref": "#/$defs/key"
+    },
+    "secondaryWorkflowProcessKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ]
+    },
+    "icon": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Document type display settings used by clients when rendering documents of this type.",
+      "properties": {
+        "metadataLayout": {
+          "$ref": "#/$defs/metadataLayout"
+        },
+        "documentNameTemplate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Template for calculated document names. Supports metadata tokens like {{document_date}}, {{document_emitter}}, and {{original_name}}."
+        },
+        "fallbackMode": {
+          "type": "string",
+          "enum": [
+            "original_name",
+            "file_id"
+          ]
+        },
+        "iconColor": {
+          "type": "string",
+          "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+          "description": "Custom hexadecimal badge color, including optional alpha. Omit for the theme default."
+        }
+      }
+    },
+    "processingCapabilities": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "requiresTableExtraction": {
+          "type": "boolean",
+          "description": "When true, extraction Docling preparation must produce real table cells instead of using a fast text-only profile."
+        }
+      }
+    },
+    "aiExtractionHints": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "routingRules": {
+      "type": "array",
+      "description": "Deterministic document routing rules used by the Stage A document-type detector.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "key",
+          "type"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "QR_JSON_PATH",
+              "PREFIX",
+              "CONTAINS",
+              "REGISTRY_ID",
+              "SWISS_QR_BILL"
+            ]
+          },
+          "jsonPath": {
+            "type": "string",
+            "minLength": 1
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "equals": {
+            "type": "string",
+            "minLength": 1
+          },
+          "prefix": {
+            "type": "string",
+            "minLength": 1
+          },
+          "contains": {
+            "type": "string",
+            "minLength": 1
+          },
+          "registryId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "termKey"
+        ],
+        "properties": {
+          "termKey": {
+            "$ref": "#/$defs/key"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "referenceKind": {
+            "type": "string",
+            "enum": [
+              "entity"
+            ]
+          },
+          "referenceEntityTypeKey": {
+            "$ref": "#/$defs/key"
+          },
+          "defaultInputWidget": {
+            "type": "string",
+            "enum": [
+              "entity-picker",
+              "text"
+            ]
+          },
+          "evidenceMappings": {
+            "type": "array",
+            "description": "Maps metadata fields from deterministic document evidence sources. The static source catalog is declared in this schema so Studio can offer source/path completion.",
+            "items": {
+              "$ref": "#/$defs/evidenceMapping"
+            }
+          },
+          "requiresRefinement": {
+            "type": "boolean"
+          },
+          "derivedFromEntityRole": {
+            "$ref": "#/$defs/key"
+          },
+          "derivedFromEntityAttribute": {
+            "$ref": "#/$defs/key"
+          }
+        }
+      }
+    },
+    "entityRoles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cardinality": {
+            "type": "string",
+            "enum": [
+              "SINGLE",
+              "MULTIPLE"
+            ],
+            "default": "SINGLE"
+          },
+          "allowedEntityTypeKeys": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "manualCreateAllowed": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "metadataLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sections"
+      ],
+      "properties": {
+        "maxColumns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "unassignedFields": {
+          "const": "additional-details"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label",
+              "fields"
+            ],
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/key"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "collapsed": {
+                "type": "boolean"
+              },
+              "hideEmpty": {
+                "type": "boolean"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "termKey"
+                  ],
+                  "properties": {
+                    "termKey": {
+                      "$ref": "#/$defs/key"
+                    },
+                    "width": {
+                      "enum": [
+                        "normal",
+                        "wide",
+                        "full"
+                      ]
+                    },
+                    "presentation": {
+                      "enum": [
+                        "text",
+                        "multiline",
+                        "identifier",
+                        "expandable"
+                      ]
+                    },
+                    "copyable": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "evidenceMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "path"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Evidence source key. Available sources are listed by this schema.",
+          "oneOf": [
+            {
+              "const": "swiss_qr_bill",
+              "description": "Swiss QR-bill evidence collected from decoded QR payment payloads."
+            }
+          ]
+        },
+        "path": {
+          "type": "string",
+          "description": "Dot path inside the selected evidence source payload.",
+          "oneOf": [
+            {
+              "const": "detected",
+              "description": "Boolean flag set when a Swiss QR-bill payload was detected."
+            },
+            {
+              "const": "decodedQrCount",
+              "description": "Number of decoded QR codes in the OCR result."
+            },
+            {
+              "const": "swissQrCount",
+              "description": "Number of decoded Swiss QR-bill payloads."
+            },
+            {
+              "const": "pageNumber",
+              "description": "Page number where the selected Swiss QR-bill payload was detected."
+            },
+            {
+              "const": "payload.qrType",
+              "description": "Swiss QR payload type, usually SPC."
+            },
+            {
+              "const": "payload.version",
+              "description": "Swiss QR payload version."
+            },
+            {
+              "const": "payload.codingType",
+              "description": "Swiss QR payload coding type."
+            },
+            {
+              "const": "payload.iban",
+              "description": "QR-IBAN or IBAN from the Swiss QR payment account."
+            },
+            {
+              "const": "payload.creditor.addressType",
+              "description": "Creditor/payee address type."
+            },
+            {
+              "const": "payload.creditor.name",
+              "description": "Creditor/payee name from the Compte / Payable a party."
+            },
+            {
+              "const": "payload.creditor.street",
+              "description": "Creditor/payee street."
+            },
+            {
+              "const": "payload.creditor.houseNumber",
+              "description": "Creditor/payee house number."
+            },
+            {
+              "const": "payload.creditor.postalCode",
+              "description": "Creditor/payee postal code."
+            },
+            {
+              "const": "payload.creditor.city",
+              "description": "Creditor/payee city."
+            },
+            {
+              "const": "payload.creditor.country",
+              "description": "Creditor/payee ISO country code."
+            },
+            {
+              "const": "payload.ultimateCreditor.addressType",
+              "description": "Ultimate creditor address type."
+            },
+            {
+              "const": "payload.ultimateCreditor.name",
+              "description": "Ultimate creditor name."
+            },
+            {
+              "const": "payload.ultimateCreditor.street",
+              "description": "Ultimate creditor street."
+            },
+            {
+              "const": "payload.ultimateCreditor.houseNumber",
+              "description": "Ultimate creditor house number."
+            },
+            {
+              "const": "payload.ultimateCreditor.postalCode",
+              "description": "Ultimate creditor postal code."
+            },
+            {
+              "const": "payload.ultimateCreditor.city",
+              "description": "Ultimate creditor city."
+            },
+            {
+              "const": "payload.ultimateCreditor.country",
+              "description": "Ultimate creditor ISO country code."
+            },
+            {
+              "const": "payload.amount",
+              "description": "Payment amount from the Swiss QR payload."
+            },
+            {
+              "const": "payload.currency",
+              "description": "Payment currency, usually CHF or EUR."
+            },
+            {
+              "const": "payload.debtor.name",
+              "description": "Debtor/payer name from the Payable par party."
+            },
+            {
+              "const": "payload.debtor.addressType",
+              "description": "Debtor/payer address type."
+            },
+            {
+              "const": "payload.debtor.street",
+              "description": "Debtor/payer street."
+            },
+            {
+              "const": "payload.debtor.houseNumber",
+              "description": "Debtor/payer house number."
+            },
+            {
+              "const": "payload.debtor.postalCode",
+              "description": "Debtor/payer postal code."
+            },
+            {
+              "const": "payload.debtor.city",
+              "description": "Debtor/payer city."
+            },
+            {
+              "const": "payload.debtor.country",
+              "description": "Debtor/payer ISO country code."
+            },
+            {
+              "const": "payload.referenceType",
+              "description": "Swiss QR reference type: QRR, SCOR, or NON."
+            },
+            {
+              "const": "payload.reference",
+              "description": "Swiss QR payment reference."
+            },
+            {
+              "const": "payload.unstructuredMessage",
+              "description": "Unstructured message from the Swiss QR payload."
+            },
+            {
+              "const": "payload.trailer",
+              "description": "Swiss QR trailer marker."
+            },
+            {
+              "const": "payload.billingInformation",
+              "description": "Structured billing information from the Swiss QR payload."
+            },
+            {
+              "const": "payload.alternativeScheme1",
+              "description": "First Swiss QR alternative scheme value."
+            },
+            {
+              "const": "payload.alternativeScheme2",
+              "description": "Second Swiss QR alternative scheme value."
+            },
+            {
+              "const": "payload.rawPayload",
+              "description": "Raw decoded Swiss QR payload."
+            },
+            {
+              "const": "warnings",
+              "description": "Swiss QR validation warnings."
+            }
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "autoApply": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "swiss_qr_bill"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/swissQrBillEvidencePath"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "swissQrBillEvidencePath": {
+      "type": "string",
+      "enum": [
+        "detected",
+        "decodedQrCount",
+        "swissQrCount",
+        "pageNumber",
+        "payload.qrType",
+        "payload.version",
+        "payload.codingType",
+        "payload.iban",
+        "payload.creditor.addressType",
+        "payload.creditor.name",
+        "payload.creditor.street",
+        "payload.creditor.houseNumber",
+        "payload.creditor.postalCode",
+        "payload.creditor.city",
+        "payload.creditor.country",
+        "payload.ultimateCreditor.addressType",
+        "payload.ultimateCreditor.name",
+        "payload.ultimateCreditor.street",
+        "payload.ultimateCreditor.houseNumber",
+        "payload.ultimateCreditor.postalCode",
+        "payload.ultimateCreditor.city",
+        "payload.ultimateCreditor.country",
+        "payload.amount",
+        "payload.currency",
+        "payload.debtor.addressType",
+        "payload.debtor.name",
+        "payload.debtor.street",
+        "payload.debtor.houseNumber",
+        "payload.debtor.postalCode",
+        "payload.debtor.city",
+        "payload.debtor.country",
+        "payload.referenceType",
+        "payload.reference",
+        "payload.unstructuredMessage",
+        "payload.trailer",
+        "payload.billingInformation",
+        "payload.alternativeScheme1",
+        "payload.alternativeScheme2",
+        "payload.rawPayload",
+        "warnings"
+      ]
+    },
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  },
+  "title": "documentTypes definition"
+}

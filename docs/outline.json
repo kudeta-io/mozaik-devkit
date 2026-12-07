@@ -1,0 +1,436 @@
+{
+  "index": "index.md",
+  "start": [
+    {
+      "file": "getting-started.md",
+      "title": "Getting started",
+      "slug": "authoring-getting-started"
+    },
+    {
+      "file": "features.md",
+      "title": "Features",
+      "slug": "authoring-features"
+    },
+    {
+      "file": "glossary.md",
+      "title": "Glossary",
+      "slug": "authoring-glossary"
+    }
+  ],
+  "categories": [
+    {
+      "title": "Document management",
+      "pages": [
+        {
+          "file": "concepts/document-types.md",
+          "title": "Document types",
+          "key": "documentTypes",
+          "slug": "authoring-document-types"
+        },
+        {
+          "file": "concepts/terms.md",
+          "title": "Terms",
+          "key": "terms",
+          "slug": "authoring-terms"
+        },
+        {
+          "file": "concepts/taxonomy.md",
+          "title": "Taxonomy",
+          "key": "taxonomy",
+          "slug": "authoring-taxonomy"
+        },
+        {
+          "file": "concepts/document-features.md",
+          "title": "Document features",
+          "key": "documentFeatures",
+          "slug": "authoring-document-features"
+        },
+        {
+          "file": "concepts/dossier-types.md",
+          "title": "Dossier types",
+          "key": "dossierTypes",
+          "slug": "authoring-dossier-types"
+        },
+        {
+          "file": "concepts/intake-profiles.md",
+          "title": "Intake profiles",
+          "key": "intakeProfiles",
+          "slug": "authoring-intake-profiles"
+        },
+        {
+          "file": "concepts/processing-profiles.md",
+          "title": "Processing profiles",
+          "key": "processingProfiles",
+          "slug": "authoring-processing-profiles"
+        }
+      ]
+    },
+    {
+      "title": "Business data and reference information",
+      "pages": [
+        {
+          "file": "concepts/entity-types.md",
+          "title": "Entity types",
+          "key": "entityTypes",
+          "slug": "authoring-entity-types"
+        },
+        {
+          "file": "concepts/relationship-types.md",
+          "title": "Relationship types",
+          "key": "relationshipTypes",
+          "slug": "authoring-relationship-types"
+        },
+        {
+          "file": "concepts/entity-seeds.md",
+          "title": "Entity seeds",
+          "key": "entitySeeds",
+          "slug": "authoring-entity-seeds"
+        },
+        {
+          "file": "concepts/catalogs.md",
+          "title": "Catalogs",
+          "key": "catalogs",
+          "slug": "authoring-catalogs"
+        },
+        {
+          "file": "concepts/lists.md",
+          "title": "Lists",
+          "key": "lists",
+          "slug": "authoring-lists"
+        },
+        {
+          "file": "concepts/datasets.md",
+          "title": "Datasets",
+          "key": "datasets",
+          "slug": "authoring-datasets"
+        }
+      ]
+    },
+    {
+      "title": "Business processes and human work",
+      "pages": [
+        {
+          "file": "concepts/case-types.md",
+          "title": "Case types",
+          "key": "caseTypes",
+          "slug": "authoring-case-types"
+        },
+        {
+          "file": "concepts/task-definitions.md",
+          "title": "Task definitions",
+          "key": "taskDefinitions",
+          "slug": "authoring-task-definitions"
+        },
+        {
+          "file": "concepts/forms.md",
+          "title": "Forms",
+          "key": "forms",
+          "slug": "authoring-forms"
+        },
+        {
+          "file": "concepts/bpmn-definitions.md",
+          "title": "BPMN definitions",
+          "key": "bpmnDefinitions",
+          "slug": "authoring-bpmn-definitions"
+        },
+        {
+          "file": "concepts/decisions.md",
+          "title": "Decisions",
+          "key": "decisions",
+          "slug": "authoring-decisions"
+        },
+        {
+          "file": "concepts/business-roles.md",
+          "title": "Business roles",
+          "key": "businessRoles",
+          "slug": "authoring-business-roles"
+        },
+        {
+          "file": "concepts/business-calendars.md",
+          "title": "Business calendars",
+          "key": "businessCalendars",
+          "slug": "authoring-business-calendars"
+        },
+        {
+          "file": "concepts/schedules.md",
+          "title": "Schedules",
+          "key": "schedules",
+          "slug": "authoring-schedules"
+        },
+        {
+          "file": "concepts/services.md",
+          "title": "Services",
+          "key": "services",
+          "slug": "authoring-services"
+        }
+      ]
+    },
+    {
+      "title": "AI and knowledge",
+      "pages": [
+        {
+          "file": "concepts/ai-configuration.md",
+          "title": "AI configuration",
+          "key": "aiConfig",
+          "slug": "authoring-ai-configuration"
+        },
+        {
+          "file": "concepts/knowledge-bases.md",
+          "title": "Knowledge bases",
+          "key": "knowledgeBases",
+          "slug": "authoring-knowledge-bases"
+        },
+        {
+          "file": "concepts/shared-skills.md",
+          "title": "Shared skills",
+          "key": "skills",
+          "slug": "authoring-shared-skills"
+        },
+        {
+          "file": "concepts/agents.md",
+          "title": "Agents",
+          "key": "agents",
+          "slug": "authoring-agents"
+        },
+        {
+          "file": "concepts/agent-graphs.md",
+          "title": "Agent graphs",
+          "key": "agentGraphs",
+          "slug": "authoring-agent-graphs"
+        },
+        {
+          "file": "concepts/chatbots.md",
+          "title": "Chatbots",
+          "key": "chatbots",
+          "slug": "authoring-chatbots"
+        }
+      ]
+    },
+    {
+      "title": "Document generation",
+      "pages": [
+        {
+          "file": "concepts/document-seeds.md",
+          "title": "Document seeds",
+          "key": "documentSeeds",
+          "slug": "authoring-document-seeds"
+        },
+        {
+          "file": "concepts/document-templates.md",
+          "title": "Document templates",
+          "key": "documentTemplates",
+          "slug": "authoring-document-templates"
+        },
+        {
+          "file": "concepts/document-generations.md",
+          "title": "Document generations",
+          "key": "documentGenerations",
+          "slug": "authoring-document-generations"
+        }
+      ]
+    },
+    {
+      "title": "Workspaces and reporting",
+      "pages": [
+        {
+          "file": "concepts/spaces.md",
+          "title": "Spaces",
+          "key": "spaces",
+          "slug": "authoring-spaces"
+        },
+        {
+          "file": "concepts/views.md",
+          "title": "Views",
+          "key": "views",
+          "slug": "authoring-views"
+        },
+        {
+          "file": "concepts/dashboards.md",
+          "title": "Dashboards",
+          "key": "dashboards",
+          "slug": "authoring-dashboards"
+        },
+        {
+          "file": "concepts/apps.md",
+          "title": "Apps",
+          "key": "apps",
+          "slug": "authoring-apps"
+        }
+      ]
+    },
+    {
+      "title": "Integrations and communication",
+      "pages": [
+        {
+          "file": "concepts/sources.md",
+          "title": "Sources",
+          "key": "sources",
+          "slug": "authoring-sources"
+        },
+        {
+          "file": "concepts/integrations.md",
+          "title": "Integrations",
+          "key": "integrations",
+          "slug": "authoring-integrations"
+        },
+        {
+          "file": "concepts/epost.md",
+          "title": "ePost",
+          "key": "epost",
+          "slug": "authoring-epost"
+        },
+        {
+          "file": "concepts/notification-policy.md",
+          "title": "Notification policy",
+          "key": "notificationPolicy",
+          "slug": "authoring-notification-policy"
+        }
+      ]
+    },
+    {
+      "title": "Identity, permissions and security",
+      "pages": [
+        {
+          "file": "concepts/organization-seeds.md",
+          "title": "Organization seeds",
+          "key": "organizationSeeds",
+          "slug": "authoring-organization-seeds"
+        },
+        {
+          "file": "concepts/authorization.md",
+          "title": "Authorization",
+          "key": "authorization",
+          "slug": "authoring-authorization"
+        },
+        {
+          "file": "concepts/tool-policy.md",
+          "title": "Tool policy",
+          "key": "toolPolicy",
+          "slug": "authoring-tool-policy"
+        },
+        {
+          "file": "concepts/secrets.md",
+          "title": "Secrets",
+          "key": "secrets",
+          "slug": "authoring-secrets"
+        }
+      ]
+    },
+    {
+      "title": "Packaging and shared configuration",
+      "pages": [
+        {
+          "file": "concepts/configuration-packages.md",
+          "title": "Configuration packages",
+          "key": null,
+          "slug": "authoring-configuration-packages"
+        },
+        {
+          "file": "concepts/module-packages.md",
+          "title": "Module packages",
+          "key": null,
+          "slug": "authoring-module-packages"
+        },
+        {
+          "file": "concepts/tenant-settings.md",
+          "title": "Tenant settings",
+          "key": null,
+          "slug": "authoring-tenant-settings"
+        },
+        {
+          "file": "concepts/translations.md",
+          "title": "Translations",
+          "key": "translations",
+          "slug": "authoring-translations"
+        },
+        {
+          "file": "concepts/key-value-stores.md",
+          "title": "Key-value stores",
+          "key": "keyValueStores",
+          "slug": "authoring-key-value-stores"
+        }
+      ]
+    }
+  ],
+  "howTo": [
+    {
+      "file": "how-to/authoring-workflow.md",
+      "title": "Authoring workflow and completion criteria",
+      "description": "The stages of a change, from understanding the request to activation, and what to report at handoff.",
+      "slug": "how-to-authoring-workflow"
+    },
+    {
+      "file": "how-to/authoring-environments.md",
+      "title": "Authoring environments",
+      "description": "What each place you author from can do: Claude Code with the mozaik CLI, offline, or the web Studio.",
+      "slug": "how-to-authoring-environments"
+    },
+    {
+      "file": "how-to/business-request-to-design.md",
+      "title": "From a business request to a design",
+      "description": "Turn a broad business request into questions, a solution design the user agrees to, and slices that each validate.",
+      "slug": "how-to-business-request-to-design"
+    },
+    {
+      "file": "how-to/architecture-decisions.md",
+      "title": "Choose the smallest correct Mozaik design",
+      "description": "Start with the business outcome, inputs, outputs, responsible people and failure consequences.",
+      "slug": "how-to-architecture-decisions"
+    },
+    {
+      "file": "how-to/validation.md",
+      "title": "Validation, evidence and delivery",
+      "description": "What each check proves, how to run it with the mozaik CLI or in the web Studio, and how to report it.",
+      "slug": "how-to-validation"
+    },
+    {
+      "file": "how-to/admin-cycle.md",
+      "title": "Admin MCP authoring and diagnostic cycle",
+      "description": "Review, activate, test and diagnose a configuration through the tenant's admin MCP server, after mozaik push.",
+      "slug": "how-to-admin-cycle"
+    },
+    {
+      "file": "how-to/engineering-patterns.md",
+      "title": "Engineering patterns: guarantees and authored responsibilities",
+      "description": "What the platform guarantees (idempotency, concurrency, retries, permissions) and what remains the author's responsibility.",
+      "slug": "how-to-engineering-patterns"
+    },
+    {
+      "file": "how-to/converting-artifacts.md",
+      "title": "Converting a web artifact into an app",
+      "description": "A Claude artifact, an exported HTML page or a prototype often becomes a Mozaik app.",
+      "slug": "how-to-converting-artifacts"
+    },
+    {
+      "file": "how-to/agent-prompts.md",
+      "title": "Writing and reviewing agent prompts",
+      "description": "Use this guide when creating, changing or reviewing a tenant agent's prompt.",
+      "slug": "how-to-agent-prompts"
+    },
+    {
+      "file": "how-to/human-questions.md",
+      "title": "Authoring structured human questions",
+      "description": "Read this guide before creating an agent graph that asks a person for clarification.",
+      "slug": "how-to-human-questions"
+    },
+    {
+      "file": "how-to/approvals.md",
+      "title": "Configurable action approvals",
+      "description": "An approval belongs to a business action, not to an agent or to the case as a whole.",
+      "slug": "how-to-approvals"
+    },
+    {
+      "file": "how-to/business-capabilities.md",
+      "title": "Forms, catalogs, schedules, and administration",
+      "description": "Reusable forms, catalogs of entity records, catalog knowledge for agents, scheduled starts and the administrative MCP tools.",
+      "slug": "how-to-business-capabilities"
+    },
+    {
+      "file": "how-to/authoring-evaluations.md",
+      "title": "Evaluate authoring quality",
+      "description": "Review scenarios that test whether an agent designs, discovers and reports correctly, and how to grade them.",
+      "slug": "how-to-authoring-evaluations"
+    }
+  ],
+  "slug": "authoring-configuration"
+}

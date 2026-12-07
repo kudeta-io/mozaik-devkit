@@ -1,0 +1,29 @@
+{
+  "key": "monthly-intake",
+  "name": "monthly_intake",
+  "title": "Monthly intake",
+  "description": "Documents received per month, with a CSV export",
+  "apiVersion": 1,
+  "entry": "index.html",
+  "files": [
+    "index.html",
+    "app.js",
+    "app.css",
+    "mozaik-app-sdk.js"
+  ],
+  "surfaces": [
+    "page"
+  ],
+  "permissions": {
+    "datasets": [
+      {
+        "dataset": "intake-data",
+        "queries": [
+          "documents_by_month"
+        ]
+      }
+    ],
+    "storage": true,
+    "downloads": true
+  }
+}

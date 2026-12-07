@@ -1,0 +1,12 @@
+{
+  "key": "all-tasks",
+  "label": "All tasks",
+  "objectScopes": [
+    "TASK"
+  ],
+  "spaceKeys": [
+    "operations"
+  ],
+  "visibility": "SPACE",
+  "filters": []
+}

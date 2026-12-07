@@ -1,0 +1,862 @@
+{
+  "description": "What a tenant configuration can build, by business outcome. Each feature names the concepts it combines, the platform actions and agent tools it uses, and where to start. docs/features.md is generated from this file (tools/catalogs.py).",
+  "patterns": [
+    {
+      "id": "reporting",
+      "title": "Reporting on data from your other systems",
+      "ask": "Load the exports of our ERP, CRM or ticketing tool and show revenue, margin and workload by client, team and month.",
+      "features": [
+        "datasets",
+        "apps",
+        "spaces",
+        "permissions",
+        "external-apis",
+        "schedules-and-deadlines",
+        "agents"
+      ],
+      "questions": [
+        "Which systems and tables does the data come from, and how big are they?",
+        "Is a file export enough to start, or must it refresh by itself (a feed from a database or an API, and how often)?",
+        "Which figures and breakdowns does each audience need, and who may see which dataset?"
+      ],
+      "notes": "Built-in dashboards count records in saved views or show a figure, trend or breakdown from a dataset's named query; apps draw what dashboards do not. Start with a file import (mozaik dataset import, or the workspace's Import CSV screen for a team granted import), then add a feed once the tables are right. Access applies to a whole dataset, never to rows: split datasets by audience. An agent granted the dataset tools can answer questions about the data."
+    },
+    {
+      "id": "work-monitoring",
+      "title": "Watching the work",
+      "ask": "Show managers how many requests are open, overdue or waiting, per team and per person, and let them open the list behind each number.",
+      "features": [
+        "dashboards",
+        "saved-views",
+        "spaces",
+        "cases",
+        "schedules-and-deadlines"
+      ],
+      "questions": [
+        "Which work items count (tasks, cases, documents) and which states matter?",
+        "Who watches which numbers, and over which period?"
+      ],
+      "examples": [
+        "examples/dashboard-package"
+      ],
+      "notes": "Dashboard aggregates are shared with everyone who can open the dashboard, whatever their access to the records."
+    },
+    {
+      "id": "document-intake",
+      "title": "Incoming documents become work",
+      "ask": "Invoices, letters and contracts arrive by email or are scanned; recognise them, extract what matters and send them to the right person.",
+      "features": [
+        "external-sources",
+        "searchable-uploads",
+        "ai-classification",
+        "document-types",
+        "document-routing",
+        "approvals-and-questions",
+        "dossiers"
+      ],
+      "questions": [
+        "Which document types arrive, through which channels, and how many a day?",
+        "Which fields must be extracted, and what happens when the AI is unsure?",
+        "Who handles each type, and which rules decide it?"
+      ],
+      "examples": [
+        "examples/gmail-intake-package"
+      ],
+      "notes": "AI recognition needs the tenant's own provider key. Rules belong in decision tables, not in prompts."
+    },
+    {
+      "id": "case-management",
+      "title": "Following a matter from start to end",
+      "ask": "Track every client onboarding, complaint or claim as a case with its documents, deadlines, people and steps until it is closed.",
+      "features": [
+        "cases",
+        "dossiers",
+        "forms",
+        "approvals-and-questions",
+        "schedules-and-deadlines",
+        "notifications",
+        "organization"
+      ],
+      "questions": [
+        "What starts a case and what closes it?",
+        "Which stages, roles and deadlines does it have?",
+        "Which documents and data belong to it?"
+      ],
+      "notes": "Use a case only when people manage the matter over time; a single approval is a process, not a case."
+    },
+    {
+      "id": "request-approval",
+      "title": "Requests and approvals",
+      "ask": "Staff request purchases, access or leave through a form; the right managers approve; then something happens.",
+      "features": [
+        "start-work",
+        "forms",
+        "processes",
+        "business-rules",
+        "approvals-and-questions",
+        "notifications",
+        "external-apis"
+      ],
+      "questions": [
+        "Who may request what, with which information?",
+        "Who approves, under which thresholds, and in which order?",
+        "What must happen after approval, and in which system?"
+      ],
+      "examples": [
+        "examples/review-package"
+      ],
+      "notes": "Approval chains and thresholds belong in decision tables so the business can change them."
+    },
+    {
+      "id": "document-production",
+      "title": "Producing documents",
+      "ask": "Draft offers, contracts and letters from our templates and the client's data, have a senior review them, and send them.",
+      "features": [
+        "document-generation",
+        "templated-documents",
+        "agent-graphs",
+        "approvals-and-questions",
+        "postal-delivery",
+        "business-records"
+      ],
+      "questions": [
+        "Which documents, from which templates and data?",
+        "Who drafts (a person or an agent), who reviews, and who approves?",
+        "How do they leave: download, email or post?"
+      ],
+      "examples": [
+        "examples/structured-drafting-package"
+      ],
+      "notes": "A rendered PDF is not an approval. Electronic signature is not built in."
+    },
+    {
+      "id": "knowledge-assistant",
+      "title": "Answers from your documents",
+      "ask": "Let employees or clients ask questions about our policies, contracts or product documentation and get answers from our own documents.",
+      "features": [
+        "knowledge",
+        "agents",
+        "chatbots",
+        "approvals-and-questions",
+        "permissions"
+      ],
+      "questions": [
+        "Which documents are the source of truth, and who may see them?",
+        "What happens when the answer is not in the documents?"
+      ],
+      "notes": "Retrieval covers documents the tenant holds; keep the scope to what each audience may read."
+    },
+    {
+      "id": "business-records",
+      "title": "Keeping business records",
+      "ask": "Keep our clients, suppliers, properties or contracts with their relationships, documents and history in one place.",
+      "features": [
+        "business-records",
+        "reference-data",
+        "dossiers",
+        "saved-views",
+        "schedules-and-deadlines"
+      ],
+      "questions": [
+        "Which record types, fields and relationships?",
+        "Where does the data come from today, and who maintains it?",
+        "Which reminders or checks depend on it (renewals, expiries)?"
+      ],
+      "notes": "Records are for things people open and edit; large tabular exports belong in datasets."
+    },
+    {
+      "id": "system-integration",
+      "title": "Connecting other systems",
+      "ask": "When something changes in our CRM, ERP or messenger, react here, and push the results back.",
+      "features": [
+        "external-apis",
+        "external-tools",
+        "processes",
+        "schedules-and-deadlines",
+        "credentials"
+      ],
+      "questions": [
+        "Which system starts the exchange, and which direction does data flow?",
+        "Which API or database, with which credentials and allowed hosts?",
+        "What happens when the other system is down?"
+      ],
+      "notes": "Only the connection kinds and actions in the catalogs exist; an operator must allow each external host."
+    },
+    {
+      "id": "agent-analysis",
+      "title": "Agents that analyse and recommend",
+      "ask": "Have AI specialists go through a file, a data room or a set of figures, each from their angle, and write a recommendation for a person to decide.",
+      "features": [
+        "agent-graphs",
+        "agents",
+        "knowledge",
+        "shared-skills",
+        "document-generation",
+        "approvals-and-questions"
+      ],
+      "questions": [
+        "Which specialists, reading which sources, producing which result?",
+        "Which decision stays with a person, and on what evidence?"
+      ],
+      "examples": [
+        "examples/structured-drafting-package"
+      ],
+      "notes": "An agent's review never replaces a person's approval. Every model call uses the tenant's own key."
+    },
+    {
+      "id": "workspace",
+      "title": "A workspace for a team",
+      "ask": "Give each department its own space with its documents, work, reports, tools and the services it offers.",
+      "features": [
+        "spaces",
+        "saved-views",
+        "start-work",
+        "dashboards",
+        "apps",
+        "permissions",
+        "translations"
+      ],
+      "questions": [
+        "Which teams, and what does each need on its first screen?",
+        "Which services does each team offer to others?"
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "intake",
+      "title": "Document intake and processing",
+      "features": [
+        {
+          "id": "searchable-uploads",
+          "title": "Every document searchable, without AI",
+          "outcome": "Uploads and imported files are split into documents, their text extracted (with OCR for scans), language and tables detected, and indexed for full-text search. This is what a tenant does with an empty configuration.",
+          "concepts": [
+            "intakeProfiles"
+          ],
+          "presets": [
+            "default"
+          ],
+          "pages": [
+            "getting-started.md"
+          ]
+        },
+        {
+          "id": "ai-classification",
+          "title": "Classify documents and extract their metadata",
+          "outcome": "Arriving documents get a document type and their fields filled in by AI, with a review task when the result is uncertain.",
+          "concepts": [
+            "intakeProfiles",
+            "documentTypes",
+            "terms",
+            "taxonomy",
+            "aiConfig",
+            "secrets"
+          ],
+          "presets": [
+            "fast",
+            "deep"
+          ],
+          "actions": [
+            "platform.document.detectType",
+            "platform.ai.classifyDocument",
+            "platform.ai.extractMetadata"
+          ],
+          "limits": "Needs the tenant's own AI provider key; without one, AI steps are skipped."
+        },
+        {
+          "id": "document-routing",
+          "title": "Route documents to the right people with rules",
+          "outcome": "After a document is understood, decision tables choose the follow-up task and queue, and send recognition problems to an operator.",
+          "concepts": [
+            "intakeProfiles",
+            "decisions",
+            "taskDefinitions"
+          ],
+          "presets": [
+            "fast",
+            "deep"
+          ],
+          "actions": [
+            "platform.decision.evaluate",
+            "platform.document.routeTask"
+          ],
+          "limits": "Decision-based routing needs ingestion pipeline version 1.1.0, selected explicitly."
+        },
+        {
+          "id": "external-sources",
+          "title": "Import from mailboxes and cloud storage",
+          "outcome": "Attachments from Gmail mailboxes, and files from Dropbox, Google Drive, SharePoint, OneDrive, S3 or a custom document system, arrive as documents with metadata set from where they came from.",
+          "concepts": [
+            "sources",
+            "secrets",
+            "intakeProfiles",
+            "documentTypes",
+            "terms"
+          ],
+          "examples": [
+            "examples/gmail-intake-package"
+          ],
+          "limits": "No IMAP or SFTP. Connection credentials and mailbox authorization are set on the tenant after activation, never in the configuration."
+        },
+        {
+          "id": "document-processing",
+          "title": "Further processing for a known document type",
+          "outcome": "Once a document's type is known, run the steps that type needs: data extraction, financial rows, entity extraction, a secondary workflow.",
+          "concepts": [
+            "processingProfiles",
+            "documentTypes",
+            "documentFeatures",
+            "bpmnDefinitions"
+          ],
+          "actions": [
+            "platform.document.extractData",
+            "platform.document.extractFinancialRows",
+            "platform.file.resolveSecondaryWorkflow",
+            "platform.file.updateMetadata"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "organize",
+      "title": "Organize and find documents",
+      "features": [
+        {
+          "id": "document-types",
+          "title": "Document types with their metadata",
+          "outcome": "Business documents (an invoice, a contract, a letter) with named, typed fields people fill in or AI extracts, filed under the tenant's own classification.",
+          "concepts": [
+            "documentTypes",
+            "terms",
+            "lists",
+            "taxonomy",
+            "documentFeatures"
+          ],
+          "pages": [
+            "getting-started.md"
+          ]
+        },
+        {
+          "id": "dossiers",
+          "title": "Dossiers",
+          "outcome": "Collections of documents with a business identity, such as a client file or a property file, that people browse and agents fill.",
+          "concepts": [
+            "dossierTypes",
+            "documentTypes",
+            "documentSeeds"
+          ],
+          "tools": [
+            "dossiers.create",
+            "dossiers.create_with_files",
+            "dossiers.files.add"
+          ]
+        },
+        {
+          "id": "saved-views",
+          "title": "Saved views",
+          "outcome": "Saved queries over documents, dossiers, cases, tasks, processes or entities, with their filters, columns and grouping, placed in the menus of a space, including dates relative to today (older than three days, due in the next 90 days).",
+          "concepts": [
+            "views",
+            "spaces",
+            "terms"
+          ],
+          "tools": [
+            "views.create"
+          ],
+          "examples": [
+            "examples/dashboard-package"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "title": "Business data",
+      "features": [
+        {
+          "id": "business-records",
+          "title": "Business records and their relationships",
+          "outcome": "Structured records (suppliers, people, properties, products) with revisions, connected by typed relationships, optionally extracted from documents and reviewed.",
+          "concepts": [
+            "entityTypes",
+            "relationshipTypes",
+            "entitySeeds"
+          ],
+          "actions": [
+            "platform.entity-graph.extract",
+            "platform.entity-graph.review"
+          ],
+          "tools": [
+            "entities.facts.extract"
+          ]
+        },
+        {
+          "id": "reference-data",
+          "title": "Reference data to choose from and look up",
+          "outcome": "Catalogs of records that forms offer for selection and agents search, and lists of labeled values for fields and forms.",
+          "concepts": [
+            "catalogs",
+            "entityTypes",
+            "lists"
+          ],
+          "actions": [
+            "platform.catalog.createRecord",
+            "platform.case.resolveCatalogContext"
+          ],
+          "tools": [
+            "catalog.records.search",
+            "catalog.records.search_batch",
+            "catalog.records.read"
+          ],
+          "pages": [
+            "how-to/business-capabilities.md"
+          ],
+          "limits": "Catalog search matches exact values only (no date ranges), and catalog members are not in ENTITY views."
+        },
+        {
+          "id": "datasets",
+          "title": "Reporting over large tabular data",
+          "outcome": "Typed tables (for example the facts and dimensions exported from another system) loaded by file, by scheduled feed or by an agent, and queried with SQL for dashboards and apps.",
+          "concepts": [
+            "datasets",
+            "integrations",
+            "schedules",
+            "secrets",
+            "apps"
+          ],
+          "actions": [
+            "platform.dataset.runFeed"
+          ],
+          "tools": [
+            "datasets.query",
+            "datasets.search",
+            "datasets.tables.list",
+            "datasets.tables.describe",
+            "datasets.imports.begin"
+          ],
+          "examples": [
+            "examples/dashboard-package"
+          ],
+          "limits": "The mozaik CLI imports files and runs queries: mozaik dataset import, mozaik dataset sql. A dataset grant with the import action lets a team load files without being administrator. Feeds pull from a database or an HTTP API; there is no file-drop or object-storage feed."
+        },
+        {
+          "id": "key-value-state",
+          "title": "Small shared state",
+          "outcome": "Controlled stores for small auxiliary values that processes and apps read and update, with expiry and optimistic updates.",
+          "concepts": [
+            "keyValueStores"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "title": "Cases, tasks and processes",
+      "features": [
+        {
+          "id": "cases",
+          "title": "Case management",
+          "outcome": "Long-lived business matters with their dossier, inputs, participants, tasks, milestones and service levels, started by people, agents or processes.",
+          "concepts": [
+            "caseTypes",
+            "taskDefinitions",
+            "forms",
+            "dossierTypes",
+            "businessRoles"
+          ],
+          "actions": [
+            "platform.case.start",
+            "platform.case.startForEach",
+            "platform.case.updateData"
+          ],
+          "tools": [
+            "cases.start",
+            "cases.workflow.read",
+            "cases.workflow.execute"
+          ],
+          "limits": "Case dates can be computed from entered dates (a reminder 30 days before an expiry) with date bindings. The admin tools cannot cancel a case."
+        },
+        {
+          "id": "processes",
+          "title": "Durable processes with people and services",
+          "outcome": "BPMN processes that assign tasks to people, call platform actions and external services, wait for events and recover from failures.",
+          "concepts": [
+            "bpmnDefinitions",
+            "taskDefinitions",
+            "forms",
+            "decisions"
+          ],
+          "actions": [
+            "platform.task.create",
+            "platform.task.assign",
+            "platform.task.complete",
+            "platform.workflow.startProcess",
+            "workflow.message.correlate"
+          ],
+          "examples": [
+            "examples/review-package"
+          ],
+          "limits": "Timers are literal ISO values; a deadline computed from an entered date belongs to a case. No loops over a list (multi-instance); a schedule can start one case per matching record instead."
+        },
+        {
+          "id": "approvals-and-questions",
+          "title": "Approvals and questions to people",
+          "outcome": "A process or an agent asks a person structured questions or for an approval, waits for the answer and continues with it.",
+          "concepts": [
+            "taskDefinitions",
+            "bpmnDefinitions",
+            "agentGraphs",
+            "forms"
+          ],
+          "actions": [
+            "platform.questions.ask"
+          ],
+          "tools": [
+            "tasks.questions.create",
+            "tasks.human_input.request"
+          ],
+          "examples": [
+            "examples/human-questions.bpmn"
+          ],
+          "pages": [
+            "how-to/approvals.md",
+            "how-to/human-questions.md"
+          ],
+          "limits": "An agent's review never counts as a person's approval."
+        },
+        {
+          "id": "forms",
+          "title": "Structured input forms",
+          "outcome": "Reusable forms for starting work and completing tasks, validated against their schema, with fields bound to catalogs and lists.",
+          "concepts": [
+            "forms",
+            "taskDefinitions",
+            "services",
+            "catalogs",
+            "lists"
+          ],
+          "pages": [
+            "how-to/business-capabilities.md"
+          ]
+        },
+        {
+          "id": "business-rules",
+          "title": "Business rules as decision tables",
+          "outcome": "Thresholds, routing and eligibility kept in versioned DMN decision tables that processes and intake evaluate.",
+          "concepts": [
+            "decisions",
+            "bpmnDefinitions",
+            "intakeProfiles"
+          ],
+          "actions": [
+            "platform.decision.evaluate"
+          ]
+        },
+        {
+          "id": "schedules-and-deadlines",
+          "title": "Recurring work and deadlines",
+          "outcome": "Work that runs on a timetable (daily, cron or interval), including one case per matching record and a digest of open work to a team, task deadlines counted in working time, and service-level checks over open cases.",
+          "concepts": [
+            "schedules",
+            "businessCalendars",
+            "taskDefinitions",
+            "caseTypes"
+          ],
+          "actions": [
+            "platform.case.checkServiceLevels"
+          ],
+          "examples": [
+            "examples/scheduled-maintenance-package"
+          ],
+          "limits": "Business calendars apply to task deadlines only; case service levels count elapsed time."
+        },
+        {
+          "id": "start-work",
+          "title": "Services people can start",
+          "outcome": "A catalogue of outcomes people start from their workspace (prepare a letter, submit a request), each starting a case or a process with its form.",
+          "concepts": [
+            "services",
+            "spaces",
+            "forms",
+            "caseTypes",
+            "bpmnDefinitions"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "documents-out",
+      "title": "Documents out",
+      "features": [
+        {
+          "id": "document-generation",
+          "title": "Draft, review and render documents",
+          "outcome": "Letters, offers and reports drafted from structured data (by people or agents), reviewed field by field, and rendered to PDF from a template.",
+          "concepts": [
+            "documentGenerations",
+            "documentTemplates",
+            "documentSeeds",
+            "agentGraphs",
+            "forms"
+          ],
+          "actions": [
+            "platform.documentGeneration.prepare",
+            "platform.documentGeneration.review",
+            "platform.documentGeneration.render",
+            "platform.documentGeneration.createForCase"
+          ],
+          "limits": "A rendered PDF is not a business approval; approval stays a separate human step."
+        },
+        {
+          "id": "templated-documents",
+          "title": "Documents filled from metadata",
+          "outcome": "A reusable layout bound to a data schema, producing a document from metadata without an interactive drafting journey.",
+          "concepts": [
+            "documentTemplates",
+            "documentSeeds"
+          ]
+        },
+        {
+          "id": "postal-delivery",
+          "title": "Send letters by post",
+          "outcome": "Approved letters delivered through a supported postal and digital delivery service.",
+          "concepts": [
+            "epost",
+            "secrets",
+            "documentGenerations"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "title": "AI and knowledge",
+      "features": [
+        {
+          "id": "agents",
+          "title": "AI assistants with tools and knowledge",
+          "outcome": "Focused AI roles that read documents and records, search knowledge, and act through the tools they are granted, in a chat, on a task or inside a process.",
+          "concepts": [
+            "agents",
+            "aiConfig",
+            "secrets",
+            "knowledgeBases",
+            "toolPolicy",
+            "skills"
+          ],
+          "actions": [
+            "platform.agent.run",
+            "platform.agent.runForTask"
+          ],
+          "tools": [
+            "documents.read",
+            "documents.search",
+            "knowledge.context.retrieve",
+            "catalog.records.search"
+          ],
+          "pages": [
+            "how-to/agent-prompts.md"
+          ],
+          "limits": "Every model call uses the tenant's own provider key."
+        },
+        {
+          "id": "agent-graphs",
+          "title": "Specialist agents working together",
+          "outcome": "Several agents and tools connected with typed intermediate results: research in parallel, specialist review, joins, and questions to a person.",
+          "concepts": [
+            "agentGraphs",
+            "agents"
+          ],
+          "actions": [
+            "platform.agent.runGraph"
+          ],
+          "examples": [
+            "examples/structured-drafting-package"
+          ]
+        },
+        {
+          "id": "knowledge",
+          "title": "Answers grounded in your documents",
+          "outcome": "Retrieval scopes over chosen document types and classifications, so agents and chatbots answer from the tenant's documents.",
+          "concepts": [
+            "knowledgeBases",
+            "agents",
+            "documentTypes",
+            "taxonomy"
+          ],
+          "actions": [
+            "platform.rag.indexFile",
+            "platform.rag.retrieve"
+          ],
+          "tools": [
+            "knowledge.context.retrieve",
+            "knowledge.search.hybrid",
+            "knowledge.retrieval.explain"
+          ]
+        },
+        {
+          "id": "chatbots",
+          "title": "Question-answering chatbots",
+          "outcome": "A named chat experience with its own instructions that answers from selected documents, files or direct sources.",
+          "concepts": [
+            "chatbots",
+            "knowledgeBases"
+          ],
+          "actions": [
+            "platform.chatbot.ask",
+            "platform.chatbot.retrieve"
+          ]
+        },
+        {
+          "id": "shared-skills",
+          "title": "Reusable procedures for agents",
+          "outcome": "Portable procedures following the Agent Skills standard that several agents load when a task needs them.",
+          "concepts": [
+            "skills",
+            "agents"
+          ],
+          "tools": [
+            "skills.load",
+            "skills.resources.read"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "workspaces",
+      "title": "Workspaces and reporting",
+      "features": [
+        {
+          "id": "spaces",
+          "title": "Workspaces per business area",
+          "outcome": "A coherent area for the documents, cases, tasks, agents, views and services of one business area, with its own navigation.",
+          "concepts": [
+            "spaces",
+            "views",
+            "services",
+            "dashboards"
+          ]
+        },
+        {
+          "id": "dashboards",
+          "title": "Operational dashboards",
+          "outcome": "Numbers, trends, breakdowns and record lists computed over saved views or over a dataset's named queries, in a space.",
+          "concepts": [
+            "dashboards",
+            "views",
+            "spaces"
+          ],
+          "examples": [
+            "examples/dashboard-package"
+          ],
+          "limits": "Metrics over views count records (no sum or average of a field; use a dataset query for amounts). WINDOW metrics look back from now; a forward-looking count is a CURRENT metric over a view with a relative date range."
+        },
+        {
+          "id": "apps",
+          "title": "Custom web apps",
+          "outcome": "Small web pages shipped in the configuration and opened in the workspace, for visualizations the dashboards do not draw; a Claude artifact can become one.",
+          "concepts": [
+            "apps",
+            "datasets",
+            "keyValueStores"
+          ],
+          "pages": [
+            "how-to/converting-artifacts.md"
+          ],
+          "examples": [
+            "examples/dashboard-package"
+          ],
+          "limits": "Apps run sandboxed: no network calls, inline scripts or local storage; data comes through the Mozaik app SDK."
+        },
+        {
+          "id": "translations",
+          "title": "Multilingual labels",
+          "outcome": "Locale-specific text for the labels and messages the configuration defines.",
+          "concepts": [
+            "translations"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "connect",
+      "title": "Integrations and notifications",
+      "features": [
+        {
+          "id": "external-apis",
+          "title": "Call and receive external APIs",
+          "outcome": "Outbound calls to external systems from processes, and inbound APIs that external systems call, with declared schemas and connections.",
+          "concepts": [
+            "integrations",
+            "secrets",
+            "bpmnDefinitions"
+          ],
+          "actions": [
+            "platform.integration.outbound"
+          ],
+          "limits": "Outbound calls use GET, POST, PUT, PATCH or DELETE with a JSON body; a whole placeholder keeps its JSON type; a call that fails for good sends the binding's failure message, or none without one (add a timer). Calls are bounded by the connection's timeoutMs and the API's maxBodyBytes."
+        },
+        {
+          "id": "external-tools",
+          "title": "Tools from external MCP servers",
+          "outcome": "Agents use the tools of an external MCP server, authenticated with a declared secret.",
+          "concepts": [
+            "integrations",
+            "agents",
+            "secrets"
+          ]
+        },
+        {
+          "id": "notifications",
+          "title": "Notifications",
+          "outcome": "In-app notifications to the people related to a task when it is created or assigned, to a person or a whole group from a process, and a scheduled digest of open work; e-mail through the tenant's own SMTP server and chat messages through an integration.",
+          "concepts": [
+            "notificationPolicy",
+            "taskDefinitions",
+            "schedules"
+          ],
+          "actions": [
+            "platform.notification.send",
+            "platform.notification.digest"
+          ],
+          "limits": "No SMS provider yet. A group notification reaches at most 200 active members."
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "title": "Organization and access",
+      "features": [
+        {
+          "id": "organization",
+          "title": "The organization the configuration expects",
+          "outcome": "Departments, teams, groups and people that tasks, queues and permissions refer to, created on the tenant with mozaik seed when they are missing.",
+          "concepts": [
+            "organizationSeeds",
+            "businessRoles"
+          ],
+          "limits": "Seeds only create what the tenant lacks and never grant administrator roles."
+        },
+        {
+          "id": "permissions",
+          "title": "Who may see and do what",
+          "outcome": "Access levels and policies for the configuration's resources, and which agent tools are available and which need approval.",
+          "concepts": [
+            "authorization",
+            "toolPolicy"
+          ],
+          "limits": "There is no grant for writing entities or catalog records; editors are tenant administrators."
+        },
+        {
+          "id": "credentials",
+          "title": "Credentials kept out of the configuration",
+          "outcome": "API keys and passwords declared by name in the configuration and set by an administrator on the tenant (mozaik secret set).",
+          "concepts": [
+            "secrets"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/corpus-combined-search.schema.json",
+  "title": "Explicit combined document search",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "text",
+    "limitPerSource"
+  ],
+  "properties": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "pattern": "\\S"
+    },
+    "privateDocuments": {
+      "type": "boolean",
+      "default": true
+    },
+    "corpora": {
+      "type": "array",
+      "maxItems": 5,
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/selection"
+      }
+    },
+    "mode": {
+      "enum": [
+        "SEARCH",
+        "RETRIEVE"
+      ],
+      "default": "SEARCH"
+    },
+    "limitPerSource": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 25
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "privateDocuments"
+        ],
+        "properties": {
+          "privateDocuments": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "corpora"
+        ],
+        "properties": {
+          "corpora": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "corpusId"
+      ],
+      "properties": {
+        "corpusId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "releaseId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        }
+      }
+    }
+  }
+}

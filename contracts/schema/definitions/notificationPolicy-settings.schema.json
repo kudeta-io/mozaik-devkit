@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "notificationPolicy settings",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "defaultTaskPolicy": {
+      "$ref": "#/$defs/taskNotificationPolicy"
+    },
+    "email": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Notification e-mail. It is sent only through the tenant's own SMTP server (smtp); there is no platform mail server. Without smtp every e-mail delivery is recorded SKIPPED.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Follow-up e-mail for an in-app notification still unread after the platform's delay (10 minutes by default). Does not affect an e-mail a process asks for with emailImmediately."
+        },
+        "linkBaseUrl": {
+          "type": "string",
+          "pattern": "^https://[^\\s/?#]+(/[^\\s?#]*)?$",
+          "maxLength": 512,
+          "description": "The tenant's own https workspace address, for example https://office.example.org, when it serves its workspace under an address of its own. An e-mail links the notification's route (and a digest its items) under it. Without it links use the platform's workspace address; with neither no link is added."
+        },
+        "smtp": {
+          "$ref": "#/$defs/smtpServer"
+        }
+      }
+    },
+    "sms": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "smtpServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "from"
+      ],
+      "description": "The tenant's SMTP server for notification e-mail. The password is a declared secret (passwordSecretRef) whose value is set on the tenant, never in the package.",
+      "properties": {
+        "host": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "default": 587
+        },
+        "security": {
+          "type": "string",
+          "enum": [
+            "STARTTLS",
+            "TLS",
+            "NONE"
+          ],
+          "default": "STARTTLS",
+          "description": "STARTTLS (required, not opportunistic; usually port 587) or TLS from the first byte (usually port 465). The server's certificate and name are always checked. NONE is for an unauthenticated relay inside the tenant's network only: it refuses a username."
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[^\\s@]+@[^\\s@]+$",
+          "maxLength": 254
+        },
+        "fromName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "replyTo": {
+          "type": "string",
+          "pattern": "^[^\\s@]+@[^\\s@]+$",
+          "maxLength": 254
+        },
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 254
+        },
+        "passwordSecretRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Key of a declared secret holding the SMTP password."
+        }
+      },
+      "dependentRequired": {
+        "username": [
+          "passwordSecretRef"
+        ],
+        "passwordSecretRef": [
+          "username"
+        ]
+      },
+      "if": {
+        "required": [
+          "security"
+        ],
+        "properties": {
+          "security": {
+            "const": "NONE"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "username"
+          ]
+        }
+      }
+    },
+    "chatPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "channel",
+        "profile",
+        "inbound",
+        "send"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "channel": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9.-]{0,63}$",
+          "description": "The channel an employee links a messaging address on; one address belongs to one user per channel."
+        },
+        "profile": {
+          "type": "string",
+          "enum": [
+            "whatsapp",
+            "sms"
+          ],
+          "description": "What the channel can show: whatsapp has reply buttons, lists, templates and a customer service window; sms is plain text."
+        },
+        "inbound": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+          "description": "The inbound API, with a TASK_REPLY trigger on this channel, that receives employees' replies."
+        },
+        "send": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+              "description": "Outbound API sending input.to and input.text."
+            },
+            "interactive": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+              "description": "Outbound API sending input.to and the provider message object input.interactive (buttons or a list)."
+            },
+            "template": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+              "description": "Outbound API sending input.to and the provider template object input.template, used outside the service window."
+            }
+          }
+        },
+        "template": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "language"
+          ],
+          "description": "The approved template announcing a waiting task: one body parameter, the task title, and one quick reply that brings the question.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]{1,512}$"
+            },
+            "language": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(_[A-Z]{2})?$"
+            }
+          }
+        },
+        "serviceWindowMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440,
+          "description": "How long after an employee's last message free-form messages may be sent; never longer than the provider allows."
+        }
+      }
+    },
+    "taskNotificationPolicy": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "events": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "created": {
+              "type": "boolean"
+            },
+            "assigned": {
+              "type": "boolean"
+            }
+          }
+        },
+        "recipients": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "assignee",
+              "assigned-user",
+              "claimant",
+              "claimed-by",
+              "reporter"
+            ]
+          }
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "urgent"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "required": []
+}

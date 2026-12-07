@@ -1,0 +1,17 @@
+{
+  "id": "check-service-levels",
+  "label": "Check case service levels",
+  "enabled": true,
+  "trigger": {
+    "type": "INTERVAL",
+    "duration": "PT5M"
+  },
+  "action": {
+    "actionKey": "platform.case.checkServiceLevels",
+    "input": {}
+  },
+  "policy": {
+    "misfireHandling": "SKIP",
+    "concurrency": "ALLOW_PARALLEL"
+  }
+}

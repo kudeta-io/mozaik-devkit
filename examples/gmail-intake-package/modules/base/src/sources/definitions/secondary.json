@@ -1,0 +1,31 @@
+{
+  "key": "email.secondary.attachments",
+  "connectionKey": "email.secondary",
+  "name": "Secondary attachments",
+  "autoSync": true,
+  "importDeletes": false,
+  "email": {
+    "labelIds": [
+      "INBOX"
+    ],
+    "initialImport": {
+      "mode": "FUTURE_ONLY"
+    },
+    "content": "ATTACHMENTS",
+    "pollIntervalSeconds": 60,
+    "metadataAssignments": [
+      {
+        "documentTypeKey": "correspondence",
+        "termKey": "intake_channel",
+        "mode": "FIXED",
+        "value": "secondary"
+      },
+      {
+        "documentTypeKey": "correspondence",
+        "termKey": "receiving_mailbox",
+        "mode": "FIXED",
+        "sourceAttribute": "MAILBOX_ADDRESS"
+      }
+    ]
+  }
+}

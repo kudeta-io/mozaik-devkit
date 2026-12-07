@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Authorization access levels",
+  "type": "object",
+  "required": [
+    "accessLevels"
+  ],
+  "properties": {
+    "accessLevels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "actions"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "read",
+                "list",
+                "search",
+                "create",
+                "write",
+                "update",
+                "delete",
+                "share",
+                "admin",
+                "execute",
+                "approve",
+                "configure",
+                "download",
+                "upload",
+                "import",
+                "rotate",
+                "pause",
+                "resume",
+                "refresh"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mozaik.kudeta.io/schema/modules/bpmn-definitions-v1.json",
+  "title": "Mozaik Tenant Package BPMN Definitions Module v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "definitions"
+  ],
+  "properties": {
+    "definitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "name",
+          "processKey",
+          "resource"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "name": {
+            "$ref": "#/$defs/label"
+          },
+          "processKey": {
+            "$ref": "#/$defs/key"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "resource": {
+            "$ref": "#/$defs/packagePath"
+          },
+          "deployment": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "engine": {
+                "type": "string",
+                "enum": [
+                  "flowable"
+                ]
+              }
+            }
+          },
+          "bindings": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "userTasks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "bpmnElementId",
+                    "taskDefinitionKey"
+                  ],
+                  "properties": {
+                    "bpmnElementId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "taskDefinitionKey": {
+                      "$ref": "#/$defs/key"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "inputFormRef": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "not": {
+              "required": [
+                "inputFormRef",
+                "inputSchema"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "packagePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?!.*\\.\\.)(?!.*\\\\).+$"
+    }
+  }
+}

@@ -1,0 +1,146 @@
+# Mozaik CLI
+
+`mozaik` creates configuration projects, checks packages and works with your tenant:
+signing in, validation, status, storing new versions and activating them. A release is a single
+executable for macOS, Linux or Windows that contains the devkit's skill, docs and examples and
+the contract schemas of the commit it was built from. It needs nothing else installed: no
+Python, Docker, Java, Node or cloud account.
+
+## Install
+
+Download the executable for your OS and CPU from the
+[releases](https://github.com/kudeta-io/mozaik-devkit/releases). Assets are named
+`mozaik-<version>-<darwin|linux|windows>-<arm64|amd64>` (`.exe` on Windows), with a
+`SHA256SUMS` file and one provenance file each. Check the download against `SHA256SUMS`
+(`shasum -a 256` on macOS, `sha256sum` on Linux, `Get-FileHash` in PowerShell):
+
+```sh
+chmod +x mozaik-0.3.0-darwin-arm64
+mkdir -p "$HOME/.local/bin"
+cp mozaik-0.3.0-darwin-arm64 "$HOME/.local/bin/mozaik"
+mozaik --version
+```
+
+On Windows, rename the file to `mozaik.exe` and put it in a folder on your `Path`.
+The binaries are statically linked and unsigned: macOS asks to confirm the first run
+(right-click, Open), and Windows SmartScreen may ask the same.
+
+## Create and check a configuration
+
+```sh
+mozaik init my-company --template minimal
+cd my-company
+mozaik validate
+```
+
+`init` creates a package, project settings, editor schemas and Make shortcuts, and
+refuses a non-empty directory. Commit these; never commit `.local/` or credentials.
+
+`mozaik validate` first checks locally: the package and module structure and every
+definition against the contract schemas. It also reads each app's bundle: a listed file that is
+missing, or an app without the Mozaik app SDK, is an error; code the app sandbox will not run as
+written (`style="…"` attributes, inline scripts, `localStorage`, `_blank` links, network calls) is
+a warning, because the tenant accepts it. With a tenant connected it then sends the
+package to the tenant, whose validation is authoritative: module composition, processes,
+cross-references and generated documents are checked only there. `--local` runs only the
+local check.
+
+## Tenant commands
+
+```sh
+mozaik tenant login --api-url https://api.example.com/api/v1   # then pick your tenant
+mozaik status          # ACTIVE, STORED or CHANGED, with files changed since active
+mozaik validate        # local check, then the tenant's validation
+mozaik push            # store the checkout as a new inactive version
+mozaik seed            # create the people and groups it seeds that the tenant lacks
+mozaik review          # what activating it would change, and whether anything blocks it
+mozaik activate        # activate it, after you type its version label to confirm
+mozaik dataset list    # each dataset table's rows and status
+mozaik dataset sql "SELECT client, sum(amount) FROM gold.revenue GROUP BY client LIMIT 20"
+mozaik dataset query gold revenue_by_month --param year=2026
+mozaik dataset import gold revenue revenue.csv   # asks before replacing the table
+mozaik secret list     # the declared secrets, and whether each has a value
+mozaik secret set bi.crm-password --from-file crm.pw   # or typed, hidden; never an argument
+mozaik secret unset bi.crm-password
+```
+
+`tenant login` signs you in through your browser, then lists the tenants your account
+belongs to. With one tenant it uses it; with several it asks which one, by number or key.
+`--tenant <key>` (or the tenant id) picks one directly, also without a terminal, and
+switches a project to another tenant. Signing in again keeps the project's tenant.
+
+You sign in in the browser with your own account; the commands act with your tenant role.
+The sign-in uses the public `mozaik-authoring` client on `http://127.0.0.1:39178/callback`;
+tokens are kept, refreshed, under `~/.config/mozaik/tenants` (`%AppData%\mozaik\tenants`
+on Windows; `MOZAIK_CONFIG_HOME` overrides both) readable only by you, never in the
+project. `push` adds a new version of the active configuration (or
+`--from <id>`) and never activates; identical content reports the version already stored.
+`seed` creates the units, people and relations a version's organization seeds name and
+the tenant lacks; it shows them and asks first (`--dry-run` only shows, `--yes` in scripts)
+and never changes or removes what the tenant has, which owns its organization. A seeded
+person whose email matches a member becomes that member; seeds never grant
+administrator roles. `review` and `activate` take a version id, or else act on the version holding this
+checkout's package. `activate` reviews again, asks you to confirm in the terminal
+(`--yes` in scripts), and runs the tenant's durable steps (release preparation, runtime
+preparation, publication) bound to the reviewed revision, package hash and active
+version: if any of them changed since the review, the tenant refuses. A step the tenant
+blocks is reported with its codes; after fixing the cause, or after an interruption, run
+`activate` again and it resumes where it stopped. Activating changes the live tenant, and
+activating the previous version again is not guaranteed to undo every effect.
+For a server with its own certificate authority set `MOZAIK_CA_FILE`.
+
+## Coding agents (Claude Code)
+
+```sh
+mozaik tenant login --api-url https://api.example.com/api/v1
+mozaik kit install
+claude
+```
+
+`kit install` writes the skills to `.claude/skills`, the reference kit to
+`.mozaik-authoring/<digest>` and a managed block to `CLAUDE.md`, preserving the rest of
+that file. Once the project has a tenant (from `tenant login`) it adds that tenant's authoring MCP server to
+`.mcp.json` without touching other servers; in Claude Code run `/mcp` and authenticate
+with your own account. No token is written to the project. A skill you edited is never
+overwritten; reconcile it first. Re-run after installing a newer CLI.
+
+## Multiple configurations
+
+```sh
+mozaik --config support init . --add --name my-company
+mozaik --config support validate
+```
+
+Each entry in `mozaik.json` selects its own package and optionally its tenant:
+
+```json
+{
+  "schemaVersion": 1,
+  "defaultConfiguration": "support",
+  "configurations": {
+    "support": {
+      "package": "configurations/support",
+      "tenant": { "apiUrl": "https://api.example.com/api/v1", "id": "<tenant-id>" }
+    }
+  }
+}
+```
+
+Hooks (`seed`, `test` and `run-script`) were removed in 0.3.0: a `hooks` entry in
+`mozaik.json` is ignored with a notice. Seed a tenant through the platform APIs.
+
+## Build a release
+
+From a devkit checkout with Go (`go.mod` pins the toolchain and every module):
+
+```sh
+go test ./...
+go run ./cli/release            # all six executables into .local/cli-dist
+go run ./cli/release --host     # only this machine's
+```
+
+One machine builds every OS and CPU, and builds are reproducible: the same commit gives
+the same bytes anywhere, so a release can be checked by rebuilding it. Releases use
+committed sources unless `--allow-dirty` is given. `go run ./cli/release --publish
+.local/cli-dist` verifies every executable against its provenance and `SHA256SUMS` and
+creates the `cli-v<version>` prerelease with `gh`; never replace an existing version's.

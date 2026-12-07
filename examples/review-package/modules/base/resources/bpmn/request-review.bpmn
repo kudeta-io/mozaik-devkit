@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://mozaik.kudeta.io/examples">
+  <process id="requestReview" name="Request review" isExecutable="true">
+    <startEvent id="start" />
+    <sequenceFlow id="toReview" sourceRef="start" targetRef="review" />
+    <userTask id="review" name="Review request" />
+    <sequenceFlow id="toEnd" sourceRef="review" targetRef="end" />
+    <endEvent id="end" />
+  </process>
+</definitions>

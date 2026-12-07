@@ -1,0 +1,13 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-module/v1",
+  "kind": "TenantConfigurationModule",
+  "metadata": {
+    "key": "review-base",
+    "name": "Base"
+  },
+  "definitions": {
+    "agents": "src/agents",
+    "taskDefinitions": "src/tasks",
+    "bpmnDefinitions": "src/processes"
+  }
+}

@@ -1,0 +1,64 @@
+:root {
+  --text: #1f2933;
+  --muted: #61707f;
+  --background: #ffffff;
+  --bar: #3b6fd8;
+  --error: #b42318;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --text: #e4e8ee;
+  --muted: #9aa6b4;
+  --background: #16191d;
+  --bar: #7ea6f2;
+  --error: #f08a80;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  padding: 16px 20px;
+  font: 14px/1.4 system-ui, sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.status {
+  color: var(--muted);
+}
+
+.status.error {
+  color: var(--error);
+}
+
+.chart svg {
+  width: 100%;
+  max-width: 900px;
+  height: auto;
+}
+
+.bar {
+  fill: var(--bar);
+}
+
+.value,
+.label {
+  fill: var(--muted);
+  font-size: 11px;
+  text-anchor: middle;
+}

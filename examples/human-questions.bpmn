@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:mozaik="https://mozaik.kudeta.io/bpmn" targetNamespace="https://mozaik.kudeta.io/examples">
+  <!-- Supply questionSet from a validated structured graph output and actorUserId from trusted workflow context. -->
+  <process id="human-questions-example" isExecutable="true">
+    <startEvent id="start"/>
+    <serviceTask id="ask" name="Ask for clarification">
+      <extensionElements><mozaik:action key="platform.questions.ask" completion="async">
+        <mozaik:input>{"title":"Confirm the delivery plan","questionSet":"${variables.questionSet}","assigneeUserId":"${variables.actorUserId}"}</mozaik:input>
+        <mozaik:result>{"answers":"${result.answers}","questionSetId":"${result.questionSetId}"}</mozaik:result>
+      </mozaik:action></extensionElements>
+    </serviceTask>
+    <endEvent id="complete"/>
+    <sequenceFlow id="begin" sourceRef="start" targetRef="ask"/>
+    <sequenceFlow id="answered" sourceRef="ask" targetRef="complete"/>
+  </process>
+</definitions>

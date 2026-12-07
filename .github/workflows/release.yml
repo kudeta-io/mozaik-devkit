@@ -1,0 +1,37 @@
+# Builds the mozaik CLI for every platform when a version is tagged, and attaches the
+# executables, SHA256SUMS and one provenance file each to the GitHub release of that tag.
+# The tag is set by the export that publishes this repository: one per devkit version.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # go.mod pins the toolchain; the builds are reproducible from the tagged commit.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: The tag names this version
+        run: test "v$(jq -r .version cli/cli_version.json)" = "$GITHUB_REF_NAME"
+      - name: Check
+        run: go test ./...
+      - name: Build
+        run: go run ./cli/release
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" .local/cli-dist/* \
+            --verify-tag \
+            --title "mozaik ${GITHUB_REF_NAME#v}" \
+            --notes "The mozaik CLI ${GITHUB_REF_NAME#v} for macOS, Linux and Windows (amd64 and arm64), built from this tag by .github/workflows/release.yml. Check a download against SHA256SUMS; each executable has a provenance file (.json) with its source revision, Go version and modules. Install: see [cli/README.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/cli/README.md)."

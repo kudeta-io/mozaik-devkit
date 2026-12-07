@@ -1,0 +1,85 @@
+---
+title: "AI configuration"
+description: "AI configuration supplies tenant-wide provider connections, model defaults, model routing, task policies and LangGraph settings."
+---
+
+**Concept key:** `aiConfig`. **Source:** a singleton file selected by `definitions.aiConfig`.
+
+AI configuration supplies tenant-wide provider connections, model defaults, model routing, task policies and LangGraph settings. Use it to keep operational AI choices (which provider, which model, which AI steps run and how cautiously) separate from the business purpose of individual agents.
+
+There is no platform AI key. Every model call runs on the tenant's own provider key: declare a secret in the package, reference it from `credentialRef`, and set its value on the tenant with `mozaik secret set <key>`. A tenant without a key has no AI: AI steps are skipped, and the default intake pipeline still splits, extracts text, activates and indexes documents for full-text search.
+
+This is a singleton JSON document, not a directory of agent definitions. The illustrative model ID below must be replaced by one available through the configured provider. Agents inherit `defaultAgentModel` unless they declare a deliberate `model` override.
+
+**Example file:** `src/ai-config.json`.
+
+**Example schema:** [ai-config.schema.json](../../contracts/schema/modules/ai-config.schema.json).
+
+```json
+{
+  "defaultAgentModel": "configured-model",
+  "providerConnections": {
+    "OPENAI": {
+      "providerType": "OPENAI",
+      "credentialRef": "office.ai-provider"
+    }
+  }
+}
+```
+
+## Fields
+
+- `providerConnections`: one connection per provider type (`OPENAI`, `AZURE_OPENAI`, `ANTHROPIC`, `VERTEX`, `BEDROCK`, `LOCAL`), each with `providerType`, an optional `endpoint` and a `credentialRef` naming a declared secret.
+- `defaultAgentModel`: the model agents use when they do not set `model`.
+- `modelRouting`: per platform AI task, the model and call limits: `primaryModel`, `fallbackModels`, `timeoutMs`, `maxTokens`, `temperature`. Omitted values keep the platform default.
+- `taskPolicies`: per platform AI task, whether it runs and how its results are applied: `enabled`, `humanReviewRequired`, `autoApplyConfidenceThreshold` (0 to 1), `piiAllowed`, and `required` (activation is blocked while the tenant cannot run the task; other tasks only warn and their pipeline steps are skipped).
+- `langGraph`: the agent-graph runtime switch. Omit it to keep the platform default (enabled).
+
+The keys of `modelRouting` and `taskPolicies` are the platform's AI task types: `UNDERSTAND_DOCUMENT`, `CLASSIFY`, `CLASSIFY_TAXONOMY`, `EXTRACT_METADATA`, `EXTRACT_ENTITY_CANDIDATES`, `EXTRACT_ENTITY_GRAPH`, `EXTRACT_TABLES`, `DRAFT_DOCUMENT`, `AGENT_PLAN`, `DOCUMENT_QA_PLAN` and `DOCUMENT_QA`. An unknown key is ignored, so check spelling. A task you list in `taskPolicies` replaces its defaults: state `enabled`, `humanReviewRequired` and `piiAllowed` explicitly, because an omitted boolean is read as `false`.
+
+**Example schema:** [ai-config.schema.json](../../contracts/schema/modules/ai-config.schema.json).
+
+```json
+{
+  "defaultAgentModel": "configured-model",
+  "providerConnections": {
+    "OPENAI": {
+      "providerType": "OPENAI",
+      "credentialRef": "office.ai-provider"
+    }
+  },
+  "modelRouting": {
+    "CLASSIFY": {
+      "primaryModel": "configured-small-model",
+      "fallbackModels": ["configured-model"],
+      "timeoutMs": 30000,
+      "temperature": 0
+    }
+  },
+  "taskPolicies": {
+    "EXTRACT_METADATA": {
+      "enabled": true,
+      "humanReviewRequired": true,
+      "autoApplyConfidenceThreshold": 0.85,
+      "piiAllowed": false,
+      "required": false
+    }
+  },
+  "langGraph": {
+    "enabled": true
+  }
+}
+```
+
+If you include `langGraph`, set `"enabled": true` explicitly: an object without it switches the graph runtime off for the tenant, and agent graphs then fail with `GRAPH_RUNTIME_REQUIRED`. Its endpoint is platform-managed; do not set it in a package.
+
+**Keep the boundary clear.** A standalone module cannot own tenant-wide `aiConfig`; the configuration does. Never put API keys in provider objects, assume a schema-valid model exists, or treat a configured provider as proof of connectivity and budget readiness. `mozaik validate` checks references; only a real run on the tenant shows that the key and model work.
+
+Full contract: [aiConfig schema](../../contracts/schema/modules/ai-config.schema.json).
+
+## Connects to
+
+- [Secrets](secrets.md) — `providerConnections.*.credentialRef` names a declared secret whose value is set with `mozaik secret set`.
+- [Agents](agents.md) — agents inherit `defaultAgentModel` unless they set `model`.
+- [Intake profiles](intake-profiles.md) — the Fast and Deep pipelines' AI steps follow `taskPolicies` and `modelRouting`; the default pipeline needs no AI.
+- [Agent graphs](agent-graphs.md) — graphs run only while `langGraph` is enabled.

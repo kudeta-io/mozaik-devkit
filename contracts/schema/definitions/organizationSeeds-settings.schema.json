@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "organizationSeeds settings",
+  "description": "Seed data for the tenant's organization: units, people and their relations. The package does not own them: applying the seeds creates what the tenant is missing through the organization API and changes nothing that exists. Activation never reads them; configuration refers to organization keys, which the tenant may also create itself.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  },
+  "required": []
+}

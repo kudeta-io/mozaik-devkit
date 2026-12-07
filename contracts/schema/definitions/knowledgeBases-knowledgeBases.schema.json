@@ -1,0 +1,289 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "name",
+    "source"
+  ],
+  "properties": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "maxLength": 128
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "TENANT_DOCUMENTS",
+            "VIEW",
+            "DOSSIER",
+            "CURRENT_CASE_DOSSIER",
+            "CURRENT_DOCUMENT",
+            "FILES",
+            "CATALOG",
+            "CORPUS"
+          ]
+        },
+        "viewKey": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "maxLength": 128
+        },
+        "viewId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "dossierKey": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "maxLength": 128
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "maxLength": 128
+        },
+        "dossierId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fileIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 10000,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "catalogKey": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "maxLength": 128
+        },
+        "entityTypeKeys": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "maxLength": 128
+          }
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "corpusKey": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "maxLength": 128
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "VIEW"
+              }
+            }
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "viewKey"
+                ]
+              },
+              {
+                "required": [
+                  "viewId"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "DOSSIER"
+              }
+            }
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "dossierKey",
+                  "namespace"
+                ]
+              },
+              {
+                "required": [
+                  "dossierId"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "FILES"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "fileIds"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "CATALOG"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "catalogKey"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "CORPUS"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "corpusKey"
+            ],
+            "properties": {
+              "viewKey": false,
+              "viewId": false,
+              "dossierKey": false,
+              "namespace": false,
+              "dossierId": false,
+              "fileIds": false,
+              "catalogKey": false,
+              "entityTypeKeys": false,
+              "attributes": false
+            }
+          }
+        }
+      ]
+    },
+    "documentTypeKeys": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9._-]*$",
+        "maxLength": 128
+      }
+    },
+    "classifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nodeKey"
+        ],
+        "properties": {
+          "nodeKey": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "maxLength": 128
+          },
+          "includeDescendants": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    },
+    "embeddingProfileKey": {
+      "type": "string",
+      "minLength": 1
+    },
+    "preparationProfileKey": {
+      "type": "string",
+      "minLength": 1
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "properties": {
+              "kind": {
+                "const": "CORPUS"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "documentTypeKeys": false,
+          "classifications": false,
+          "embeddingProfileKey": false,
+          "preparationProfileKey": false
+        }
+      },
+      "properties": {
+        "$order": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+        }
+      }
+    }
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {},
+  "title": "knowledgeBases definition"
+}

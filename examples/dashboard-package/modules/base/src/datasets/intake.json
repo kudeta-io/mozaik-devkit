@@ -1,0 +1,42 @@
+{
+  "key": "intake-data",
+  "name": "intake",
+  "tables": [
+    {
+      "name": "daily_documents",
+      "key": [
+        "received_on",
+        "channel"
+      ],
+      "columns": [
+        {
+          "name": "received_on",
+          "type": "DATE"
+        },
+        {
+          "name": "channel",
+          "type": "STRING",
+          "index": true
+        },
+        {
+          "name": "document_count",
+          "type": "INT"
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "name": "documents_by_month",
+      "sql": "SELECT to_char(d.received_on, 'YYYY-MM') AS month, SUM(d.document_count) AS documents FROM intake.daily_documents d WHERE date_part('year', d.received_on) = :year GROUP BY 1 ORDER BY 1",
+      "params": [
+        {
+          "name": "year",
+          "type": "INT",
+          "required": true
+        }
+      ],
+      "rowLimit": 12
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "key": "operations",
+  "label": "Team operations",
+  "spaceKeys": [
+    "operations"
+  ],
+  "widgets": [
+    {
+      "key": "created",
+      "label": "Tasks created",
+      "visualization": "NUMBER",
+      "metricKeys": [
+        "created-six-hours"
+      ]
+    },
+    {
+      "key": "flow",
+      "label": "Tasks created in the last six hours",
+      "visualization": "BAR",
+      "metricKeys": [
+        "created-six-hours"
+      ]
+    }
+  ]
+}
