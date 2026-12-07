@@ -171,6 +171,25 @@ func TestKitInstallWritesClaudeCodeSkillsAndTheMCPServer(t *testing.T) {
 	}
 }
 
+func TestKitInstallNamesATenantByItsKey(t *testing.T) {
+	a, _, _, _ := harness(t)
+	project := filepath.Join(t.TempDir(), "example")
+	a.run([]string{"init", project})
+	in(t, project)
+	if err := a.run([]string{"kit", "install", "--api-url", "https://api.example.test/api/v1", "--tenant", "devkit-trial"}); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(".mcp.json")
+	if !bytes.Contains(data, []byte(`"X-Tenant-Id": "devkit-trial"`)) {
+		t.Fatal(string(data))
+	}
+	for _, bad := range []string{"-leading", "with space", "a/../b", "UPPER"} {
+		if err := a.run([]string{"kit", "install", "--api-url", "https://api.example.test/api/v1", "--tenant", bad}); err == nil {
+			t.Fatal(bad + " accepted")
+		}
+	}
+}
+
 func TestProjectPathsCannotEscape(t *testing.T) {
 	root := t.TempDir()
 	for _, p := range []string{"../outside", "/etc/passwd"} {

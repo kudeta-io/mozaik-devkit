@@ -292,6 +292,8 @@ var (
 	packageKey = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,127}$`)
 	notKeyChar = regexp.MustCompile(`[^a-z0-9._-]`)
 	uuidLike   = regexp.MustCompile(`^[0-9a-fA-F-]{36}$`)
+	// A tenant key as the platform allows it; the gateway maps it to the tenant id.
+	tenantKeyLike = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,127}$`)
 )
 
 func (a app) initCommand(args []string, config string) error {
@@ -819,14 +821,14 @@ func (a app) kitCommand(args []string, config string) error {
 	if len(args) == 0 || args[0] != "install" {
 		return usageError{"usage: mozaik kit install [--api-url URL --tenant ID]"}
 	}
-	fs := newFlags("kit install", "Usage: mozaik kit install [--api-url URL --tenant ID]\n\n"+
+	fs := newFlags("kit install", "Usage: mozaik kit install [--api-url URL --tenant KEY]\n\n"+
 		"Install this CLI's authoring skills under .claude/skills, its reference kit under\n"+
 		".mozaik-authoring and a managed block in CLAUDE.md. When the project has a tenant (from\n"+
 		"`mozaik tenant login`, or --api-url with --tenant), also add that tenant's admin authoring\n"+
 		"MCP server to .mcp.json; Claude Code then signs you in through /mcp. Re-run after\n"+
 		"installing a newer CLI.", a)
 	apiURL := fs.String("api-url", "", "Tenant API base, e.g. https://api.example.com/api/v1")
-	tenantID := fs.String("tenant", "", "Tenant id (UUID) the MCP server acts on; by default the project's tenant")
+	tenantID := fs.String("tenant", "", "Tenant key or id the MCP server acts on; by default the project's tenant")
 	clientID := fs.String("client-id", "mozaik-authoring", "OAuth client of the MCP server")
 	port := fs.Int("callback-port", 39177, "OAuth callback port of the MCP server")
 	// The Studio workspace installs the kit of its validator into a workspace folder.
@@ -871,8 +873,8 @@ func (a app) kitCommand(args []string, config string) error {
 		if *tenantID == "" {
 			return errors.New("which tenant? run `mozaik tenant login --api-url " + *apiURL + "` first, or pass --tenant <id>")
 		}
-		if !uuidLike.MatchString(*tenantID) {
-			return errors.New("--tenant must be the tenant id (UUID), or the key of the tenant `mozaik tenant login` chose")
+		if !uuidLike.MatchString(*tenantID) && !tenantKeyLike.MatchString(*tenantID) {
+			return errors.New("--tenant must be the tenant key (as in the tenant's address) or its id")
 		}
 		if !strings.HasPrefix(*apiURL, "https://") {
 			return errors.New("--api-url must use https")

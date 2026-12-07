@@ -39,10 +39,24 @@ Package files are edited locally. Validating on the server, storing a version an
 activating it go through your tenant, signed in as yourself; no tenant API key is
 involved.
 
-- With the Mozaik CLI: `mozaik tenant login`, then `mozaik validate` (a local check,
-  then the tenant's validation) and `mozaik push`. `mozaik kit install --api-url <tenant API> --tenant <tenant id>` also
-  adds the tenant's authoring MCP server to `.mcp.json`.
-- In Claude Code, the `mozaik` MCP server signs you in through `/mcp` the first time.
+The plugin above installs the skill and the documentation only. To let Claude act on
+your tenant (validate, store and activate packages), add the tenant's authoring MCP server
+in one of these ways:
+
+- In your tenant, open Administration: the **Connect Claude** panel shows the exact
+  command for your tenant. Copy it and run it in your project.
+- With the Mozaik CLI: `mozaik tenant login --api-url https://api.<your domain>/api/v1`
+  chooses the tenant after you sign in, then `mozaik kit install` adds its MCP server to
+  `.mcp.json`. `mozaik validate` (a local check, then the tenant's validation) and
+  `mozaik push` work from the same login.
+- By hand: name the tenant by its key, as in its address.
+
+  ```
+  claude mcp add-json mozaik '{"type":"http","url":"https://api.<your domain>/api/v1/admin/authoring/mcp","headers":{"X-Tenant-Id":"<tenant key>"},"oauth":{"clientId":"mozaik-authoring","callbackPort":39177}}'
+  ```
+
+Then open `/mcp` in Claude Code and sign in with your Mozaik account. Only tenant owners
+and administrators can connect.
 
 [docs/how-to/admin-cycle.md](docs/how-to/admin-cycle.md) describes the whole cycle, and
 [docs/how-to/authoring-environments.md](docs/how-to/authoring-environments.md) what each
