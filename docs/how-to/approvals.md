@@ -77,8 +77,9 @@ its graph. Do not route back to the initial drafting stage and overwrite manual 
 
 ## Explicit exceptions
 
-Omit `override` to prohibit exceptions. When configured, only its listed tenant
-roles may override these review prerequisites. The request must carry
+Omit `override` to prohibit exceptions. When configured, only members with a listed
+tenant role or a listed [business role](../concepts/business-roles.md) may override these
+review prerequisites. The request must carry
 `approvalOverride: {"reason": "..."}` with a meaningful 10–4000 character reason.
 The UI presents this as a separate exception action. The audit record includes the
 actor, exact document revision, evaluated requirements and exception reason.

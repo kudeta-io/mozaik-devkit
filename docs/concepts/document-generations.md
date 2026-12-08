@@ -94,6 +94,7 @@ Full contract: [documentGenerations schema](../../contracts/schema/modules/docum
 - `calculation.outputs`: values derived from the draft, read-only in review.
 - `rendering`: the Typst rendering (see [Rendering with Typst](#rendering-with-typst)).
 - `workspace`: review actions (`approveRevision`, `completeReview`), findings, questions, the review viewer and visual-review regions.
+- `reviewerRoles`, `workspace.actions[].roles` and `approvalRequirements.override.roles`: who may review, take an action or override its review prerequisites. Each lists membership roles and [business role](business-roles.md) keys; a member qualifies with either.
 - `editorGraphKey`, `feedbackGraphKey`, `feedbackSchema`: optional graphs for editing assistance and feedback.
 - `workspace.proposals`: agent proposals for draft items, optionally selecting records of a [catalog](catalogs.md) through `catalogKey`.
 - `references`: supporting documents selected by `documentTypeKey` and `taxonomyKey`.

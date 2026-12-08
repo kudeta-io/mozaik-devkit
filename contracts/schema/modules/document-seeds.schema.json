@@ -183,13 +183,23 @@
                 "type": "array",
                 "minItems": 1,
                 "items": {
-                  "enum": [
-                    "OWNER",
-                    "TENANT_ADMIN",
-                    "ORG_MANAGER",
-                    "USER",
-                    "MEMBER",
-                    "VIEWER"
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "OWNER",
+                        "TENANT_ADMIN",
+                        "ORG_MANAGER",
+                        "USER",
+                        "MEMBER",
+                        "VIEWER"
+                      ]
+                    },
+                    {
+                      "description": "A business role key the package declares, such as office.reviewer.",
+                      "type": "string",
+                      "pattern": "^[^.\\s]+\\.\\S+$",
+                      "maxLength": 128
+                    }
                   ]
                 }
               }

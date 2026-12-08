@@ -40,7 +40,7 @@ Attributes define field meaning and type; display and identifier roles help the 
 - `displayAttributeKey`: the attribute shown as the record's name; defaults to the `PRIMARY_NAME` attribute.
 - `identityAttributes`: up to 8 `TEXT` or `IDENTIFIER` attributes forming an exact, case-sensitive composite identity; every component is then required.
 - `aliasesSupported`, `documentLinksSupported`: whether records of this type keep alternative names and links to documents.
-- `tableMapping`: turns rows of tables extracted from a document into records of this type: `tableRefs` (`#/tables/0`), `columns` (attribute to column index), `headerRows`, `constants`, `decimalSeparator`, and an optional `publication` with review and publisher roles for the extraction-review workspace.
+- `tableMapping`: turns rows of tables extracted from a document into records of this type: `tableRefs` (`#/tables/0`), `columns` (attribute to column index), `headerRows`, `constants`, `decimalSeparator`, and an optional `publication` with review and publisher roles for the extraction-review workspace. `reviewerRoles` and `publisherRoles` list membership roles and [business role](business-roles.md) keys; a member qualifies with either.
 - `status`: `ACTIVE` or `INACTIVE`.
 
 **Keep the boundary clear.** An entity type is a schema, not an entity record. A company mentioned in a PDF is not automatically an authoritative record or catalog member. Changing an identifier role changes how future mentions are matched, not existing links.
