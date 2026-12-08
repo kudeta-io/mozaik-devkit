@@ -47,6 +47,9 @@ The tools act with that user's tenant role, so their permissions apply unchanged
 `mozaik validate --local` checks structure and schemas against the schemas the kit carries
 (`contracts/`), and the files outside the modules the tenant would refuse. Without a tenant,
 references, composition, readiness, authorization and activation stay unverified: say so.
+Processes are among them: only the tenant checks a BPMN file against the supported subset and
+the BPMN 2.0 schema (`bpmn.unsupported`, `bpmn.schema.invalid`), so run `mozaik validate`
+after editing one.
 Never copy credentials into the configuration.
 
 ## The web Studio

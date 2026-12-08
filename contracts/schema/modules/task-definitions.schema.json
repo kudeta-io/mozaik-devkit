@@ -476,9 +476,10 @@
                 "enum": [
                   "CREATED",
                   "ASSIGNED",
-                  "CLAIMED"
+                  "CLAIMED",
+                  "STARTED"
                 ],
-                "description": "When the clock starts: at creation (default), at the first assignment, or at the first claim (a task assigned to one user or agent counts from that assignment). Until then the task has no deadline; reassigning or claiming again does not restart the clock."
+                "description": "When the clock starts: at creation (default), at the first assignment, at the first claim (a task assigned to one user or agent counts from that assignment), or when work first starts (the task's start action, status IN_PROGRESS). Until then the task has no deadline; reassigning, claiming or starting again does not restart the clock."
               },
               "businessCalendarKey": {
                 "$ref": "#/$defs/key"

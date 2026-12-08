@@ -1,8 +1,13 @@
 package check
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -160,4 +165,58 @@ func TestARoutingReviewTemplateNeedsRetryAndRejectAsTheTenantDoes(t *testing.T) 
 	expect(t, reported(t, dir),
 		"task-definitions/intake-review.json /completion/outcomes/1/variables/resolutionOutcome routing.review.outcome.unsupported",
 		"task-definitions/intake-review.json /completion/outcomes routing.review.outcomes.incomplete")
+}
+
+func TestSlaTemplatesAreCheckedAsTheTenantDoes(t *testing.T) {
+	dir, module := invoices(t)
+	edit(t, filepath.Join(module, "src/task-definitions/approve-invoice.json"), func(v map[string]any) {
+		v["sla"] = map[string]any{"durationMinutes": 60, "actions": []any{
+			map[string]any{"type": "CREATE_ESCALATION_TASK", "title": "Late: ${task.title}",
+				"assigneeType": "GROUP", "assigneeGroupKey": "ops"},
+			map[string]any{"type": "WORKFLOW_ACTION", "workflowActionKey": "platform.task.escalate",
+				"businessKey": "${variables.invoiceId}",
+				"input": map[string]any{"reason": "late ${task.title} (${ task.id })", "fixed": "sla",
+					"nested": map[string]any{"key": "${task.id}"}, "odd": "${task.title} ${task"}},
+		}}
+	})
+	var found []string
+	for _, f := range reported(t, dir) {
+		if strings.Contains(f, "sla.template") {
+			found = append(found, f)
+		}
+	}
+	want := []string{
+		"task-definitions/approve-invoice.json /sla/actions/0/title taskDefinitions.sla.template.unsupported",
+		"task-definitions/approve-invoice.json /sla/actions/1/businessKey taskDefinitions.sla.template.unknown",
+		"task-definitions/approve-invoice.json /sla/actions/1/input/nested/key taskDefinitions.sla.template.unsupported",
+		"task-definitions/approve-invoice.json /sla/actions/1/input/odd taskDefinitions.sla.template.unknown",
+	}
+	slices.Sort(found)
+	if !slices.Equal(found, want) {
+		t.Errorf("found\n%s\nwant\n%s", strings.Join(found, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// The tenant's list, read from its source when the monorepo is checked out (not in the mirror).
+func TestSlaTaskFieldsMatchTheTenant(t *testing.T) {
+	_, here, _, _ := runtime.Caller(0)
+	source := filepath.Join(filepath.Dir(here), "../../../../core/mozaik-modules/mozaik-tenant-package/src/main/java/ch/zebra/mozaik2/tenantpackage/validation/TaskSlaTemplateValidation.java")
+	data, err := os.ReadFile(source)
+	if errors.Is(err, fs.ErrNotExist) {
+		t.Skip("tenant source not checked out")
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	block := regexp.MustCompile(`(?s)TASK_FIELDS\s*=\s*Set\.of\((.*?)\);`).FindSubmatch(data)
+	if block == nil {
+		t.Fatal("TASK_FIELDS not found in " + source)
+	}
+	var fields []string
+	for _, m := range regexp.MustCompile(`"([^"]+)"`).FindAllSubmatch(block[1], -1) {
+		fields = append(fields, string(m[1]))
+	}
+	slices.Sort(fields)
+	if !slices.Equal(fields, slaTaskFields) {
+		t.Errorf("slaTaskFields %v, tenant %v", slaTaskFields, fields)
+	}
 }

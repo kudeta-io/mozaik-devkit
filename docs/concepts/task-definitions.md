@@ -88,9 +88,10 @@ production assignment policy.
 A task definition's `sla` gives each task created from it a deadline. It applies
 only when `durationMinutes` is set. `baseEvent` says when the clock starts: `CREATED`
 (default) at creation, `ASSIGNED` at the first assignment, `CLAIMED` at the first claim of
-a group or queue task (a task assigned to one user or agent counts from that assignment).
-Until then the task has no deadline; a later reassignment, unclaim or claim does not
-restart the clock. There is no `STARTED`. `businessCalendarKey` counts business minutes of a
+a group or queue task (a task assigned to one user or agent counts from that assignment),
+`STARTED` when work first starts (the task's start action, status `IN_PROGRESS`).
+Until then the task has no deadline; a later reassignment, unclaim, claim or start does
+not restart the clock. `businessCalendarKey` counts business minutes of a
 [business calendar](business-calendars.md) in `timezone` (default UTC). The task gets
 `dueAt`, `warningAt` (`dueAt` minus `warningBeforeMinutes`) and `escalationAt` (`dueAt`
 plus `escalationAfterMinutes`). A task read through the API or `get_task_context` shows

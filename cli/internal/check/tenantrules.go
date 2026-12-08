@@ -2,12 +2,16 @@ package check
 
 import (
 	"fmt"
+	"regexp"
+	"slices"
+	"sort"
 	"strings"
 )
 
 // Structural rules of the tenant's package validation that the definition schemas do not express,
 // mirrored with the tenant's codes (as Keyword) so `mozaik validate --local` refuses what the tenant
-// refuses. The BPMN subset is not mirrored: it needs the tenant's process policy.
+// refuses. The BPMN subset (bpmn.unsupported, bpmn.schema.invalid) is not mirrored: it needs the
+// tenant's process policy, its condition grammar and Flowable's BPMN 2.0 schema validation.
 
 // tenantRules checks one definition as the tenant does, and collects what the package-wide
 // rules (checkTenantRules) need.
@@ -25,6 +29,9 @@ func (r *run) tenantRules(key, collection, file string, value any) {
 		if _, ok := v["workflowBindings"]; ok {
 			// TaskWorkflowBindingsValidation: stored and never read.
 			r.add(file, "/workflowBindings", "taskDefinitions.workflowBindings.unsupported", fmt.Sprintf("task definition %v has workflowBindings, which nothing reads. Bind a BPMN user task on its BPMN definition (bindings.userTasks) instead", v["key"]))
+		}
+		if sla, ok := v["sla"].(map[string]any); ok {
+			r.slaTemplates(file, sla)
 		}
 		outcomes, _ := member(v, "completion", "outcomes").([]any)
 		for j, item := range outcomes {
@@ -84,6 +91,85 @@ func (r *run) tenantRules(key, collection, file string, value any) {
 			}
 		}
 	}
+}
+
+// slaTaskFields are the ${task.<field>} names an SLA workflow action renders, as
+// TaskSlaTemplateValidation.TASK_FIELDS (TestSlaTaskFieldsMatchTheTenant keeps them in sync).
+var slaTaskFields = []string{"businessKey", "id", "objectId", "objectType", "slaStatus", "taskDefinitionKey",
+	"taskKey", "title", "workflowProcessInstanceId", "workflowProcessKey", "workflowTaskId", "workflowTaskKey"}
+
+// slaPlaceholder is TaskSlaTemplateValidation.PLACEHOLDER; the class is Java's \s.
+var slaPlaceholder = regexp.MustCompile(`\$\{[ \t\n\x0B\f\r]*task\.([A-Za-z]+)[ \t\n\x0B\f\r]*}`)
+
+// slaTemplates mirrors TaskSlaTemplateValidation: in a task SLA, only a workflow action's
+// processKey, bpmnElementId, workflowTaskKey, businessKey, idempotencyKey and top-level input
+// strings are templates, and they render only ${task.<field>} of slaTaskFields.
+func (r *run) slaTemplates(file string, sla map[string]any) {
+	templates := map[string]bool{}
+	actions, _ := sla["actions"].([]any)
+	for i, item := range actions {
+		action, _ := item.(map[string]any)
+		switch strings.ToUpper(javaText(action["type"])) {
+		case "WORKFLOW_ACTION", "WORKFLOW_ESCALATION", "EMIT_WORKFLOW_ESCALATION":
+		default:
+			continue
+		}
+		for _, field := range []string{"processKey", "bpmnElementId", "workflowTaskKey", "businessKey", "idempotencyKey"} {
+			templates[fmt.Sprintf("/actions/%d/%s", i, field)] = true
+		}
+		input, _ := action["input"].(map[string]any)
+		for key := range input {
+			templates[fmt.Sprintf("/actions/%d/input/%s", i, key)] = true
+		}
+	}
+	r.slaVisit(file, sla, "", templates)
+}
+
+func (r *run) slaVisit(file string, node any, pointer string, templates map[string]bool) {
+	switch v := node.(type) {
+	case map[string]any:
+		keys := make([]string, 0, len(v))
+		for key := range v {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		for _, key := range keys {
+			r.slaVisit(file, v[key], pointer+"/"+key, templates)
+		}
+	case []any:
+		for i, item := range v {
+			r.slaVisit(file, item, fmt.Sprintf("%s/%d", pointer, i), templates)
+		}
+	case string:
+		if !strings.Contains(v, "${") {
+			return
+		}
+		field := "sla" + strings.ReplaceAll(pointer, "/", ".")
+		if !templates[pointer] {
+			r.add(file, "/sla"+pointer, "taskDefinitions.sla.template.unsupported", field+
+				" has ${...}, which is not a template here and would be used literally. Only a workflow action's"+
+				" processKey, bpmnElementId, businessKey, idempotencyKey and input values render ${task.<field>}.")
+			return
+		}
+		known := true
+		for _, match := range slaPlaceholder.FindAllStringSubmatch(v, -1) {
+			known = known && slices.Contains(slaTaskFields, match[1])
+		}
+		if !known || strings.Contains(slaPlaceholder.ReplaceAllString(v, ""), "${") {
+			r.add(file, "/sla"+pointer, "taskDefinitions.sla.template.unknown", field+
+				" uses a placeholder that is not rendered. Only ${task.<field>} renders, with <field> one of "+
+				strings.Join(slaTaskFields, ", ")+".")
+		}
+	}
+}
+
+// javaText is Jackson's asText(""): a scalar's text, "" for a missing value, object or array.
+func javaText(value any) string {
+	switch value.(type) {
+	case nil, map[string]any, []any:
+		return ""
+	}
+	return fmt.Sprint(value)
 }
 
 type definitionRef struct {

@@ -217,6 +217,7 @@ Every process must stay inside a fixed subset and match the BPMN 2.0 schema (eve
 `id` unique in the file, even across sub-processes; `targetNamespace` on `<definitions>`).
 `mozaik validate` runs the same checks as activation and reports anything else on the process
 file before you push: `bpmn.unsupported` (`Unsupported BPMN: <reason>`) or `bpmn.schema.invalid`.
+`mozaik validate --local` does not run these checks; only the tenant does.
 Stay inside it:
 
 - **Elements.** Start, end, intermediate catch and boundary events (message, timer,
