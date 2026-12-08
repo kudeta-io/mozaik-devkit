@@ -20,6 +20,18 @@
       "type": "array",
       "minItems": 1,
       "items": {"$ref": "#/$defs/relativePath"}
+    },
+    "tasks": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Tenant-wide task authorization.",
+      "properties": {
+        "operatorOverride": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether tenant operators (OWNER, TENANT_ADMIN, ORG_MANAGER) may act on a task that is not theirs: complete, start, update, delegate, cancel or release it, claim a group or queue task they are not in, take over another member's claim, and assign such a task to themselves. Audited as an override; four-eyes, approval and requester exclusion still apply. With false an operator acts on a task only as its assignee, claimant or group or queue member, like anyone else, and may still reassign it to someone else. Applies to case tasks too."
+        }
+      }
     }
   },
   "$defs": {

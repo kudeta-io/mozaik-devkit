@@ -122,7 +122,11 @@ tells whether the checkout is already active or stored.
    to retry. Do not create a second case to recover an uncertain first response.
    Follow it with `await_case`: call it once for the current state and fingerprint,
    then with `since` to wait (at most 45 s per call) until a task opens or changes,
-   the status changes or the case is finished. Do not write polling loops.
+   the status or `executionState` changes or the case is finished. Reason `FAILED`
+   means the engine refused a command (for example the start): `executionError` gives
+   its reason, and the case does not move on until you fix the package and retry.
+   `executionState: PENDING` only means the engine has not answered yet. Do not write
+   polling loops.
 7. `export_diagnostics` takes `kind` (`case`, `task`, `generation`, `graphRun`), a UUID
    `id` and optionally `includeContent: true`. Use the case ID for correlated evidence
    across the workflow. The result is Markdown. Save it outside the package; never

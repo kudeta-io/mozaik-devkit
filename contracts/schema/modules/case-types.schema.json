@@ -163,9 +163,11 @@
                   "type": "string"
                 },
                 "kind": {
+                  "description": "DECISION records an outcome and maps its variables; PREPARATION edits the case input (the fields its form declares); PLAIN changes no case data and keeps its submitted values on the task record only (no outcomes, bindings or variables; its form may be empty). Without a kind, a task with outcomes is a DECISION, otherwise a PREPARATION.",
                   "enum": [
                     "PREPARATION",
-                    "DECISION"
+                    "DECISION",
+                    "PLAIN"
                   ]
                 },
                 "inputRequirement": {
@@ -225,6 +227,10 @@
                         "type": "boolean"
                       },
                       "requireSourceCoverage": {
+                        "type": "boolean"
+                      },
+                      "requiresComment": {
+                        "description": "The outcome is refused without a non-blank top-level comment field in the submitted input.",
                         "type": "boolean"
                       },
                       "approvalRequirements": {

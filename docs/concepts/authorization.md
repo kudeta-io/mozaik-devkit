@@ -29,6 +29,29 @@ The singleton (for example `src/authorization/index.json`, selected with `"autho
 }
 ```
 
+### Task operator override
+
+`tasks.operatorOverride` (default `true`) decides whether tenant operators (`OWNER`,
+`TENANT_ADMIN`, `ORG_MANAGER`) may act on a task that is not theirs, generic or case: complete
+it, claim a group or queue task they are not in, or assign it to themselves. Each such action is
+audited as an override and never bypasses approval, requester exclusion or four-eyes. Set it to
+`false` when only a task's own people may decide it: operators then act like any member and may
+still reassign the task to someone else (see [Task definitions](task-definitions.md)). The index
+still needs its policy files; one with `"grants": []` is enough.
+
+```json
+{
+  "apiVersion": "mozaik.kudeta.io/authorization/v1",
+  "kind": "AuthorizationModule",
+  "policyFiles": [
+    "policies/office-access.json"
+  ],
+  "tasks": {
+    "operatorOverride": false
+  }
+}
+```
+
 ## Policy files
 
 A policy file holds `grants`. Each grant has an `effect` (`ALLOW` or `DENY`), one or more `subjects`, one or more `resources`, and either explicit `actions` or an `accessLevel`. An optional `id` names the grant and an optional `condition` restricts it.

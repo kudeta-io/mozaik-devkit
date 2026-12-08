@@ -167,7 +167,9 @@ The task completes with `approveOutcome` only once `required` different people h
 chosen it (default 1). Any other outcome, such as a rejection, completes the task at
 once. Each person decides once: repeating the same decision is ignored, changing it is
 rejected (`TASK_APPROVAL_ALREADY_DECIDED`). With `excludes: ["requester"]`, the person
-who started the case or process cannot decide (`TASK_APPROVAL_REQUESTER_EXCLUDED`).
+who started the case or process cannot decide at all, with any outcome, a rejection
+included (`TASK_APPROVAL_REQUESTER_EXCLUDED`); "completes at once" applies to the other
+deciders.
 The platform records that person when the case or process starts; form input cannot
 change it.
 
@@ -183,6 +185,25 @@ as `${actorUserId}` is the requester.
 
 Four-eyes is `"required": 1, "excludes": ["requester"]`. The older `fourEyes` field
 remains for tasks completed through the generic task service only; prefer `approval`.
+Its `disallowSameUserAs` variables are read when the task is completed, not when it was
+created. A value an asynchronous step sets after the earlier task completes is only
+checked once that step has run, so set it as early as the process allows.
+
+Tenant owners and administrators may complete a task assigned to someone else; each
+such completion is audited as an override (`TASK_ADMIN_OVERRIDE`,
+`CASE_TASK_ADMIN_OVERRIDE`). It never bypasses approval, requester exclusion or
+four-eyes: those rules apply to the administrator as to anyone.
+
+A tenant that wants separation of duties without that exception turns it off in its
+[authorization](authorization.md#task-operator-override) index with
+`"tasks": {"operatorOverride": false}`. Tenant operators (owners, tenant administrators and
+organization managers) then complete, start, update, delegate, release or cancel a task,
+generic or case, only when it is theirs (assigned to them, claimed by them, or offered to a group or
+queue they belong to), and claim only group or queue tasks they belong to, never over another
+member's claim. Anyone else's task is refused as for any member (`TASK_ACTION_ASSIGNEE_REQUIRED`,
+`TASK_ACCESS_DENIED`, or a 403 on a case task). They still see every task, reopen tasks and
+reassign one to someone else, but not to themselves, a group or queue they are in, or nobody.
+The default is on.
 
 Not yet supported: approvers from different groups ("one from compliance and one from
 operations"), a count that depends on case data, and showing the approvals so far in
@@ -266,6 +287,11 @@ requirements, variable/date bindings and optional case presentation overrides.
 Outcome labels and schemas belong in the task definition; an unknown outcome
 binding is rejected. Inline `schema` and direct `formRef` remain supported for
 existing packages, but cannot be combined with `taskDefinitionRef`.
+
+A case task takes its decision inside the submitted input: `{"input": {"outcome":
+"reject", "comment": "Missing invoice"}}`. A top-level `outcome` or `comment` is
+refused for case tasks. An outcome's `requiresComment` therefore needs a top-level
+`comment` field in the task's form; validation rejects one without it.
 
 Resolution copies the shared definition and form into the case's immutable
 configuration. Task records refer to that definition and retain its snapshot;
