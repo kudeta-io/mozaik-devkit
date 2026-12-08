@@ -89,7 +89,7 @@ Full contract: [documentGenerations schema](../../contracts/schema/modules/docum
 - `processKey`: the [BPMN](bpmn-definitions.md) process that prepares, reviews and renders the document.
 - `inputSchema`, `initialInput`: the request input and its defaults.
 - `draftSchema`: the structured business result that people review; the PDF is rendered from it.
-- `preparation.steps`: ordered [agent graphs](agent-graphs.md) (`graphKey`) whose results are written into the draft through `resultBindings`; `phase` is `initial` or `recheck`. Each graph needs at least one `AGENT` node, directly or in a subgraph: a graph without one cannot run, and validation refuses it.
+- `preparation.steps`: ordered [agent graphs](agent-graphs.md) (`graphKey`) whose results are written into the draft through `resultBindings`; `phase` is `initial` or `recheck`. Each graph needs at least one `AGENT` node, directly or in a subgraph: a graph without one cannot run, and validation refuses it. The exception is an automatic generation (`workspace.actions: []`) created with `initialDraft`: it is rendered from that draft and never runs its preparation, so an agent-free graph there only warns (`generation.preparation.agentless`).
 - `template.blocks` and `reviewFields`: what the editor shows and which draft paths people may edit.
 - `calculation.outputs`: values derived from the draft, read-only in review.
 - `rendering`: the Typst rendering (see [Rendering with Typst](#rendering-with-typst)).
@@ -113,7 +113,7 @@ a blocking process task runs a BPMN that creates the generation and drives its s
 
 | Action | Input | Result | Notes |
 | --- | --- | --- | --- |
-| `platform.documentGeneration.createForCase` | `caseId`, `generationKey`, `actorUserId` (all required); `input` (checked against the definition's `inputSchema`), `sourceFileIds` (at most 30) | `generationId` | Creates the generation only; it does **not** start `processKey`. Pass the case starter in: `<flowable:in source="actorUserId" target="actorUserId"/>`. A case type's `generationInputBindings` overwrite fields of `input`. |
+| `platform.documentGeneration.createForCase` | `caseId`, `generationKey`, `actorUserId` (all required); `input` (checked against the definition's `inputSchema`), `sourceFileIds` (at most 30), `initialDraft` (automatic generations only: saved as revision 1, so `prepare` is not needed and `render` takes `expectedRevision: 1`) | `generationId` | Creates the generation only; it does **not** start `processKey`. Pass the case starter in: `<flowable:in source="actorUserId" target="actorUserId"/>`. A case type's `generationInputBindings` overwrite fields of `input`. |
 | `platform.documentGeneration.prepare` | `generationId` | `generationId` | Runs the preparation graph. Without a tenant AI provider key it fails; it is not skipped. |
 | `platform.documentGeneration.review` | `generationId` | `generationId`, `revision`, `outcome`, the action's variables | Waits for the reviewer (a review task). Needs `completion="async"` **and** a message name on its result, see below. |
 | `platform.documentGeneration.render` | `generationId`, optional `expectedRevision` | `fileId` | Needs an approved revision. |
@@ -167,7 +167,8 @@ The waiting `review` action is refused at push without a message name
 The preparation graph receives the generation input under `input`, so its bindings read
 `/input/input/<field>`; next to it are `/input/sources`, `/input/phase` (`initial` or `recheck`),
 `/input/previousDraft` and, after review questions, `/input/answers`. A preparation graph needs
-an AGENT node (`GRAPH_AGENT_NODE_REQUIRED`, checked only when it runs), so a generation always
+an AGENT node (`GRAPH_AGENT_NODE_REQUIRED`; validation refuses one without it, except in an
+automatic generation filled by `initialDraft`, see Fields), so a generation that is prepared
 needs a working AI provider: there is no draft without one, and people cannot type the first
 draft themselves (without a preparation run the generation stays `QUEUED` with an empty draft
 and every workspace action is disabled). A letter where "AI may help" but must also work
