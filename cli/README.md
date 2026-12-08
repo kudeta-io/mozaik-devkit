@@ -103,6 +103,21 @@ belongs to. With one tenant it uses it; with several it asks which one, by numbe
 `--tenant <key>` (or the tenant id) picks one directly, also without a terminal, and
 switches a project to another tenant. Signing in again keeps the project's tenant.
 
+Automation, such as a deploy pipeline, signs in without a browser:
+
+```sh
+printf '%s\n' "$ADMIN_PASSWORD" | mozaik tenant login --api-url https://api.example.com/api/v1 \
+  --tenant <key> --username admin@example.com --password-stdin
+```
+
+The password is read from standard input, never from an argument, and goes only to the
+tenant's identity provider, through its public `mozaik-automation` client (the password
+grant; the platform chart's `keycloak.automationClient`, off by default and enabled per environment; `--client-id` names
+another). The sign-in is that user's, with the same tenant membership and role as in the
+browser, and is kept and refreshed the same way. Use a dedicated account that is a member of
+only the tenants it deploys, never a platform administrator. An account that needs an action
+in the browser first (a temporary password, a second factor) is refused.
+
 You sign in in the browser with your own account; the commands act with your tenant role.
 The sign-in uses the public `mozaik-authoring` client on `http://127.0.0.1:39178/callback`;
 tokens are kept, refreshed, under `~/.config/mozaik/tenants` (`%AppData%\mozaik\tenants`

@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/url"
 	"os"
 	"reflect"
@@ -111,7 +112,7 @@ func TestConnectionRequiresHTTPSAndATenantID(t *testing.T) {
 
 func TestTokensArePrivateAndRefreshedBeforeExpiry(t *testing.T) {
 	t.Setenv("MOZAIK_CONFIG_HOME", t.TempDir())
-	if err := save("https://api", "t", "https://idp/token", tokenResponse{AccessToken: "old", RefreshToken: "r", ExpiresIn: "0"}); err != nil {
+	if err := save("https://api", "t", "https://idp/token", ClientID, tokenResponse{AccessToken: "old", RefreshToken: "r", ExpiresIn: "0"}); err != nil {
 		t.Fatal(err)
 	}
 	p, _ := storePath("https://api", "t")
@@ -134,7 +135,7 @@ func TestTokensArePrivateAndRefreshedBeforeExpiry(t *testing.T) {
 		t.Fatal(got, err)
 	}
 	form, _ := url.ParseQuery(sent[0])
-	if form.Get("grant_type") != "refresh_token" || form.Get("refresh_token") != "r" {
+	if form.Get("grant_type") != "refresh_token" || form.Get("refresh_token") != "r" || form.Get("client_id") != ClientID {
 		t.Fatal(sent)
 	}
 	var s saved
@@ -147,6 +148,88 @@ func TestTokensArePrivateAndRefreshedBeforeExpiry(t *testing.T) {
 	sent = nil
 	if got, _ := accessToken("https://api", "t"); got != "new" || sent != nil {
 		t.Fatal(got, sent)
+	}
+}
+
+// identityProvider answers the sign-in metadata, the token endpoint and /me/tenants; token
+// answers the token endpoint and records each form sent to it.
+func identityProvider(t *testing.T, token func(form url.Values) response) {
+	previous := request
+	t.Cleanup(func() { request = previous })
+	request = func(method, target string, body []byte, headers map[string]string) (response, error) {
+		switch target {
+		case "https://api/admin/authoring/mcp/oauth-protected-resource":
+			return response{status: 200, body: []byte(`{"authorization_servers":["https://idp/realms/mozaik"]}`)}, nil
+		case "https://idp/realms/mozaik/.well-known/openid-configuration":
+			return response{status: 200, body: []byte(`{"authorization_endpoint":"https://idp/auth","token_endpoint":"https://idp/token"}`)}, nil
+		case "https://idp/token":
+			form, _ := url.ParseQuery(string(body))
+			return token(form), nil
+		case "https://api/me/tenants":
+			if headers["Authorization"] != "Bearer a1" {
+				return response{status: 401}, nil
+			}
+			return response{status: 200, body: []byte(`[{"tenantId":"` + strings.Repeat("a", 36) +
+				`","tenantKey":"showcase","membershipRole":"TENANT_ADMIN","tenantStatus":"ACTIVE"},` +
+				`{"tenantId":"` + strings.Repeat("b", 36) + `","tenantKey":"other","tenantStatus":"ACTIVE"}]`)}, nil
+		}
+		t.Fatalf("unexpected %s %s", method, target)
+		return response{}, nil
+	}
+}
+
+func TestAPasswordSignInNeedsNoBrowserAndRefreshesThroughItsOwnClient(t *testing.T) {
+	t.Setenv("MOZAIK_CONFIG_HOME", t.TempDir())
+	var forms []url.Values
+	identityProvider(t, func(form url.Values) response {
+		forms = append(forms, form)
+		return response{status: 200, body: []byte(`{"access_token":"a1","refresh_token":"r1","expires_in":0}`)}
+	})
+	var out bytes.Buffer
+	chosen, err := PasswordLogin("https://api", "showcase", "admin@example.com", "secret", "", &out)
+	if err != nil || chosen.ID != strings.Repeat("a", 36) || chosen.Role != "TENANT_ADMIN" {
+		t.Fatal(chosen, err)
+	}
+	if f := forms[0]; f.Get("grant_type") != "password" || f.Get("client_id") != AutomationClientID ||
+		f.Get("username") != "admin@example.com" || f.Get("password") != "secret" {
+		t.Fatal(f)
+	}
+	if strings.Contains(out.String(), "secret") {
+		t.Fatal(out.String())
+	}
+	// The saved sign-in refreshes through the client that issued it.
+	if _, err := accessToken("https://api", chosen.ID); err != nil {
+		t.Fatal(err)
+	}
+	if f := forms[1]; f.Get("grant_type") != "refresh_token" || f.Get("refresh_token") != "r1" ||
+		f.Get("client_id") != AutomationClientID {
+		t.Fatal(f)
+	}
+	// Several tenants and none named: there is nobody to ask.
+	if _, err := PasswordLogin("https://api", "", "admin@example.com", "secret", "", &out); err == nil ||
+		!strings.Contains(err.Error(), "pass --tenant") {
+		t.Fatal(err)
+	}
+}
+
+func TestARefusedPasswordSignInSaysWhy(t *testing.T) {
+	t.Setenv("MOZAIK_CONFIG_HOME", t.TempDir())
+	answer := `{"error":"invalid_grant","error_description":"Invalid user credentials"}`
+	identityProvider(t, func(url.Values) response { return response{status: 401, body: []byte(answer)} })
+	if _, err := PasswordLogin("https://api", "showcase", "admin@example.com", "wrong", "", io.Discard); err == nil ||
+		!strings.Contains(err.Error(), "wrong username or password") {
+		t.Fatal(err)
+	}
+	answer = `{"error":"unauthorized_client","error_description":"Client not allowed for direct access grants"}`
+	if _, err := PasswordLogin("https://api", "showcase", "admin@example.com", "secret", "mozaik-authoring", io.Discard); err == nil ||
+		!strings.Contains(err.Error(), "client mozaik-authoring") {
+		t.Fatal(err)
+	}
+	if _, err := PasswordLogin("https://api", "showcase", "admin@example.com", "", "", io.Discard); err == nil {
+		t.Fatal("an empty password was sent")
+	}
+	if entries, _ := os.ReadDir(os.Getenv("MOZAIK_CONFIG_HOME")); len(entries) != 0 {
+		t.Fatal("a refused sign-in saved something")
 	}
 }
 

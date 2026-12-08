@@ -553,3 +553,18 @@ func TestSeedPreviewsAndAsksBeforeCreating(t *testing.T) {
 		t.Fatal(out.String())
 	}
 }
+
+func TestAPasswordSignInReadsThePasswordOnlyFromStandardInput(t *testing.T) {
+	a, _, _, _ := harness(t)
+	project := filepath.Join(t.TempDir(), "example")
+	a.run([]string{"init", project})
+	in(t, project)
+	for _, args := range [][]string{
+		{"tenant", "login", "--api-url", "https://api.example.test/api/v1", "--username", "admin@example.com"},
+		{"tenant", "login", "--api-url", "https://api.example.test/api/v1", "--password-stdin"},
+	} {
+		if err := a.run(args); err == nil || !strings.Contains(err.Error(), "--password-stdin go together") {
+			t.Fatal(args, err)
+		}
+	}
+}

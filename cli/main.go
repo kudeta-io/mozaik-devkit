@@ -747,18 +747,29 @@ func (a app) tenantCommand(args []string, config string) error {
 	sub := args[0]
 	usage := "Usage: mozaik tenant " + sub + " [--api-url URL] [--tenant ID|KEY]"
 	if sub == "login" {
-		usage += "\n\nSign in through your browser, then act on one of your tenants: the only one, the one\n" +
-			"this project already uses, the one --tenant names (its key or id), or the one you pick."
+		usage = "Usage: mozaik tenant login [--api-url URL] [--tenant ID|KEY] [--no-browser]\n" +
+			"       mozaik tenant login --username EMAIL --password-stdin [--api-url URL] [--tenant ID|KEY]\n\n" +
+			"Sign in through your browser, then act on one of your tenants: the only one, the one\n" +
+			"this project already uses, the one --tenant names (its key or id), or the one you pick.\n" +
+			"For automation, --username with --password-stdin signs in without a browser: the password\n" +
+			"is read from standard input, through the identity provider's automation client."
 	}
 	fs := newFlags("tenant "+sub, usage, a)
 	apiURL := fs.String("api-url", "", "Tenant API base, e.g. https://api.example.com/api/v1")
 	tenantID := fs.String("tenant", "", "Tenant key or id; by default the project's tenant, or ask")
-	noBrowser := false
+	noBrowser, passwordStdin := false, false
+	username, clientID := "", ""
 	if sub == "login" {
 		fs.BoolVar(&noBrowser, "no-browser", false, "Print the sign-in URL only")
+		fs.StringVar(&username, "username", "", "Sign in as this user without a browser (with --password-stdin)")
+		fs.BoolVar(&passwordStdin, "password-stdin", false, "Read the password of --username from standard input")
+		fs.StringVar(&clientID, "client-id", tenant.AutomationClientID, "Identity provider client of a --username sign-in")
 	}
 	if _, err := flags(fs, args[1:]); err != nil {
 		return err
+	}
+	if (username != "") != passwordStdin {
+		return usageError{"--username and --password-stdin go together: the password is read from standard input, never from an argument"}
 	}
 	p, _, err := a.prepare(config)
 	if err != nil {
@@ -789,11 +800,20 @@ func (a app) tenantCommand(args []string, config string) error {
 	if !strings.HasPrefix(u, "https://") {
 		return errors.New("--api-url must use https")
 	}
-	var choose tenant.Chooser
-	if a.interactive {
-		choose = a.chooseTenant
+	var chosen tenant.Membership
+	if passwordStdin {
+		password, readErr := bufio.NewReader(a.in).ReadString('\n')
+		if readErr != nil && readErr != io.EOF {
+			return readErr
+		}
+		chosen, err = tenant.PasswordLogin(u, want, username, strings.TrimRight(password, "\r\n"), clientID, a.out)
+	} else {
+		var choose tenant.Chooser
+		if a.interactive {
+			choose = a.chooseTenant
+		}
+		chosen, err = tenant.Login(u, want, !noBrowser, tenant.CallbackPort, a.out, choose)
 	}
-	chosen, err := tenant.Login(u, want, !noBrowser, tenant.CallbackPort, a.out, choose)
 	if err != nil {
 		return err
 	}

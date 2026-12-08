@@ -45,6 +45,11 @@ package. `mozaik.sources.lock.json` pins each git source to a commit and content
 New: `mozaik sources assemble --out DIR` writes the package exactly as `validate` and `push`
 send it, module sources copied in, to a new or empty folder, so other validators can check it.
 
+New: `mozaik tenant login --username <email> --password-stdin` signs in without a browser, for
+automation such as a deploy pipeline: the password is read from standard input and sent only to
+the tenant's identity provider (its `mozaik-automation` client). The sign-in is the user's own,
+with their tenant role, and is refreshed like a browser sign-in.
+
 Download the executable for your OS and CPU, check it against SHA256SUMS, and place it
 on your PATH as `mozaik` (`mozaik.exe` on Windows). The executables are statically linked
 and unsigned. Each build is reproducible from its source revision.

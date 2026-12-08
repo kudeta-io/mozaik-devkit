@@ -2,8 +2,10 @@
 //
 // The user signs in in the browser through the public mozaik-authoring client
 // (authorization code with PKCE on a loopback callback), so the CLI never sees a password
-// and the tenant API applies that user's own role. Packages travel as bytes over the
-// existing administration API, not through a coding agent's context.
+// and the tenant API applies that user's own role. Automation (a deploy pipeline) signs a
+// user in without a browser through the dedicated mozaik-automation client (the password
+// grant): the same user, the same role and tenant membership checks. Packages travel as
+// bytes over the existing administration API, not through a coding agent's context.
 package tenant
 
 import (
@@ -37,6 +39,9 @@ import (
 const (
 	ClientID     = "mozaik-authoring"
 	CallbackPort = 39178
+	// AutomationClientID is the identity provider client that allows the password grant,
+	// for non-interactive sign-ins only.
+	AutomationClientID = "mozaik-automation"
 )
 
 // Error is a failure to show the user as is.
@@ -252,6 +257,60 @@ func Login(apiURL, want string, openBrowser bool, port int, out io.Writer, choos
 	if err != nil {
 		return Membership{}, err
 	}
+	return signedIn(apiURL, want, config.TokenEndpoint, ClientID, tokens, out, choose)
+}
+
+// PasswordLogin signs a user in without a browser, for automation: the password grant on
+// clientID (AutomationClientID unless an environment names another), whose refresh token
+// keeps the sign-in alive like a browser sign-in. want names the tenant, or "" for the
+// user's only one; there is nobody to ask.
+func PasswordLogin(apiURL, want, username, password, clientID string, out io.Writer) (Membership, error) {
+	if username == "" || password == "" {
+		return Membership{}, fail("A password sign-in needs a username and a password")
+	}
+	if clientID == "" {
+		clientID = AutomationClientID
+	}
+	config, err := discover(apiURL)
+	if err != nil {
+		return Membership{}, err
+	}
+	r, err := request("POST", config.TokenEndpoint, []byte(url.Values{
+		"grant_type": {"password"},
+		"client_id":  {clientID},
+		"username":   {username},
+		"password":   {password},
+		"scope":      {"openid"},
+	}.Encode()), map[string]string{"Content-Type": "application/x-www-form-urlencoded"})
+	if err != nil {
+		return Membership{}, err
+	}
+	if r.status >= 400 {
+		var refused struct {
+			Error string `json:"error"`
+		}
+		json.Unmarshal(r.body, &refused)
+		switch refused.Error {
+		case "invalid_grant":
+			return Membership{}, fail("Signing in as %s was refused: wrong username or password, or the account "+
+				"needs an action in the browser first (a temporary password, a second factor)", username)
+		case "unauthorized_client", "invalid_client":
+			return Membership{}, fail("The identity provider does not allow password sign-ins through client %s; "+
+				"its environment must enable the automation client (keycloak.automationClient)", clientID)
+		}
+	}
+	var tokens tokenResponse
+	if err := decoded(r, "Signing in", &tokens); err != nil {
+		return Membership{}, err
+	}
+	return signedIn(apiURL, want, config.TokenEndpoint, clientID, tokens, out, nil)
+}
+
+// signedIn picks the tenant to act on and keeps the sign-in for it.
+func signedIn(apiURL, want, endpoint, clientID string, tokens tokenResponse, out io.Writer, choose Chooser) (Membership, error) {
+	if tokens.AccessToken == "" {
+		return Membership{}, fail("Signing in returned no access token")
+	}
 	tenants, err := memberships(apiURL, tokens.AccessToken)
 	if err != nil {
 		return Membership{}, err
@@ -260,7 +319,7 @@ func Login(apiURL, want string, openBrowser bool, port int, out io.Writer, choos
 	if err != nil {
 		return Membership{}, err
 	}
-	if err := save(apiURL, chosen.ID, config.TokenEndpoint, tokens); err != nil {
+	if err := save(apiURL, chosen.ID, endpoint, clientID, tokens); err != nil {
 		return Membership{}, err
 	}
 	role := ""
@@ -409,15 +468,18 @@ type tokenResponse struct {
 }
 
 type saved struct {
-	TokenEndpoint string  `json:"tokenEndpoint"`
-	AccessToken   string  `json:"accessToken"`
-	RefreshToken  *string `json:"refreshToken"`
-	ExpiresAt     float64 `json:"expiresAt"`
+	TokenEndpoint string `json:"tokenEndpoint"`
+	// ClientID is the client the tokens were issued to, which alone may refresh them;
+	// sign-ins saved before it was recorded are mozaik-authoring's.
+	ClientID     string  `json:"clientId,omitempty"`
+	AccessToken  string  `json:"accessToken"`
+	RefreshToken *string `json:"refreshToken"`
+	ExpiresAt    float64 `json:"expiresAt"`
 }
 
 func now() float64 { return float64(time.Now().UnixNano()) / 1e9 }
 
-func save(apiURL, tenant, endpoint string, t tokenResponse) error {
+func save(apiURL, tenant, endpoint, clientID string, t tokenResponse) error {
 	if t.AccessToken == "" {
 		return fail("Signing in returned no access token")
 	}
@@ -431,7 +493,10 @@ func save(apiURL, tenant, endpoint string, t tokenResponse) error {
 	if t.RefreshToken != "" {
 		refresh = &t.RefreshToken
 	}
-	data, err := json.Marshal(saved{endpoint, t.AccessToken, refresh, now() + float64(expires)})
+	if clientID == ClientID {
+		clientID = ""
+	}
+	data, err := json.Marshal(saved{endpoint, clientID, t.AccessToken, refresh, now() + float64(expires)})
 	if err != nil {
 		return err
 	}
@@ -476,10 +541,13 @@ func accessToken(apiURL, tenant string) (string, error) {
 	if s.RefreshToken == nil || *s.RefreshToken == "" {
 		return "", fail("Sign-in expired; run `mozaik tenant login`")
 	}
+	if s.ClientID == "" {
+		s.ClientID = ClientID
+	}
 	r, err := request("POST", s.TokenEndpoint, []byte(url.Values{
 		"grant_type":    {"refresh_token"},
 		"refresh_token": {*s.RefreshToken},
-		"client_id":     {ClientID},
+		"client_id":     {s.ClientID},
 	}.Encode()), map[string]string{"Content-Type": "application/x-www-form-urlencoded"})
 	if err != nil {
 		return "", err
@@ -488,7 +556,7 @@ func accessToken(apiURL, tenant string) (string, error) {
 	if r.status >= 400 || json.Unmarshal(r.body, &tokens) != nil {
 		return "", fail("Sign-in expired; run `mozaik tenant login`")
 	}
-	if err := save(apiURL, tenant, s.TokenEndpoint, tokens); err != nil {
+	if err := save(apiURL, tenant, s.TokenEndpoint, s.ClientID, tokens); err != nil {
 		return "", err
 	}
 	return tokens.AccessToken, nil
