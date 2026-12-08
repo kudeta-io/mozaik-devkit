@@ -9,7 +9,7 @@
       "name": "mozaik",
       "source": "./",
       "description": "The skill, documentation and examples for authoring Mozaik tenant configuration packages.",
-      "version": "0.3.0"
+      "version": "0.3.1"
     }
   ]
 }

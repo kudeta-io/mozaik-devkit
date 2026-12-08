@@ -340,8 +340,13 @@ func (a app) datasetImport(args []string, config string) error {
 		}
 	}
 	if started.Status == "COMMITTED" {
-		fmt.Fprintf(a.out, "Already imported: this file was loaded into %s.%s before\n", dataset, table)
-		return a.printImport(started, *asJSON)
+		if *asJSON {
+			return a.printImport(started, true)
+		}
+		fmt.Fprintf(a.out, "Nothing imported: this file was already loaded into %s.%s with mode %s, so the table is unchanged.\n", dataset, table, *mode)
+		fmt.Fprintf(a.out, "That earlier import (%s): %d received, %d inserted, %d updated, %d unchanged, %d deleted, %d rejected\n",
+			started.ID, started.Received, started.Inserted, started.Updated, started.Unchanged, started.Deleted, started.Rejected)
+		return nil
 	}
 	contentType := "text/csv"
 	if isJSON {

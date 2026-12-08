@@ -1,0 +1,44 @@
+{
+  "key": "invoices.routing-result",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://mozaik.kudeta.io/schema/decisions/document-routing-result.json",
+    "title": "Document routing result",
+    "oneOf": [
+      {
+        "type": "object",
+        "maxProperties": 0
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "outcome",
+          "taskDefinitionKey"
+        ],
+        "properties": {
+          "outcome": {
+            "enum": [
+              "TASK",
+              "REVIEW"
+            ]
+          },
+          "taskDefinitionKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "assigneeQueueKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Optional queue override. Omit or use null to apply the selected task template assignment."
+          }
+        }
+      }
+    ]
+  }
+}

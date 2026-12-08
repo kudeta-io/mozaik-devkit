@@ -99,7 +99,8 @@ Gmail source definitions require `email`:
   `{"mode":"SINCE_DATE","receivedAfter":"2026-10-01T00:00:00Z"}`. Changing the initial-import
   policy does not replay mail that was already processed.
 - `intakeProfileKey`: a declared, active [intake profile](intake-profiles.md); omit it to use the
-  tenant default.
+  tenant default: the active profile with `isDefault`, otherwise the one keyed
+  `default-document-intake`, otherwise the first by key.
 - File-source fields (`rootPath`, `rootRemoteId`, `filter`) do not apply to an email definition.
 - Gmail imports go to the normal unplaced-file location. `destinationSpaceKey` and
   `destinationFolderKey` are refused for Gmail definitions at runtime

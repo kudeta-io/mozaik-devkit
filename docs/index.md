@@ -198,7 +198,7 @@ Review activation plans and seed changes before applying them. Preserve exact
 release identities, migration constraints, credentials and live tenant data.
 
 Every JSON example in this guide is checked against the schema it links, and every
-concept in `schema/definition-sources.json` has a page. The schemas remain the
+concept in [definition-sources.json](../contracts/schema/definition-sources.json) has a page. The schemas remain the
 field-level authority; that a field validates does not prove that your tenant's
 platform version implements it or that its provider is connected.
 

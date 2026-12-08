@@ -1,0 +1,33 @@
+{
+  "key": "purchases.approve-purchase",
+  "label": "Approve a purchase",
+  "type": "human",
+  "assignment": {
+    "candidateGroupKeys": [
+      "purchases.approvers"
+    ]
+  },
+  "completion": {
+    "outcomes": [
+      {
+        "key": "approved",
+        "label": "Approve",
+        "status": "DONE",
+        "tone": "success",
+        "variables": {
+          "decision": "approved"
+        }
+      },
+      {
+        "key": "rejected",
+        "label": "Reject",
+        "status": "DONE",
+        "tone": "danger",
+        "requiresComment": true,
+        "variables": {
+          "decision": "rejected"
+        }
+      }
+    ]
+  }
+}

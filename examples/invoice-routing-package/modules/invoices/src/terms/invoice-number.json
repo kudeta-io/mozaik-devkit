@@ -1,0 +1,7 @@
+{
+  "key": "invoices.invoice-number",
+  "label": "Invoice number",
+  "valueType": "TEXT",
+  "filterable": true,
+  "sortable": true
+}

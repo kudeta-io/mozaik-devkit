@@ -1,0 +1,33 @@
+{
+  "key": "invoices.approve-invoice",
+  "label": "Approve supplier invoice",
+  "type": "human",
+  "assignment": {
+    "assigneeQueueKey": "partner-approvals"
+  },
+  "subject": {
+    "objectType": "FILE",
+    "objectId": "${variables.fileId}",
+    "required": true
+  },
+  "presentation": {
+    "viewer": "document-task"
+  },
+  "completion": {
+    "outcomes": [
+      {
+        "key": "approve",
+        "label": "Approve",
+        "status": "DONE",
+        "tone": "success"
+      },
+      {
+        "key": "reject",
+        "label": "Reject",
+        "status": "DONE",
+        "tone": "danger",
+        "requiresComment": true
+      }
+    ]
+  }
+}

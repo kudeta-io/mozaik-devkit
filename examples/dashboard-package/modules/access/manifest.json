@@ -1,0 +1,11 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-module/v1",
+  "kind": "TenantConfigurationModule",
+  "metadata": {
+    "key": "access",
+    "name": "Access"
+  },
+  "definitions": {
+    "authorization": "src/authorization/index.json"
+  }
+}

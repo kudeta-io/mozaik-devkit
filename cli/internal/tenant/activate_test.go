@@ -195,3 +195,48 @@ func TestResolveFindsTheVersionHoldingThisCheckout(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// maintenanceFake refuses the review as the tenant does in maintenance.
+type maintenanceFake struct{ *tenantFake }
+
+func (m maintenanceFake) Review(string) (Review, error) {
+	return Review{}, decoded(response{status: 503, body: []byte("TENANT_MAINTENANCE")}, "Reviewing the activation", nil)
+}
+
+func TestAnActivationStoppedInMaintenanceIsResumedWithItsOwnProof(t *testing.T) {
+	f := newTenant("old")
+	old := "old"
+	f.history = []Operation{
+		{ID: "r1", Kind: "PREPARE_RELEASE", State: "SUCCEEDED", Revision: "4", PackageHash: "h", ExpectedActiveConfigurationID: &old},
+		{ID: "p1", Kind: "PREPARE_RUNTIME", State: "FAILED", ErrorCode: "ASSESSMENT_FAILED", Revision: "4", PackageHash: "h", ExpectedActiveConfigurationID: &old},
+	}
+	f.list = []Entry{{Configuration: Configuration{ID: "old"}, ActiveConfigurationID: "old"},
+		{Configuration: Configuration{ID: "new", Status: "VALIDATED"}, ActiveConfigurationID: "old"}}
+	m := maintenanceFake{f}
+	id, err := Stopped(m)
+	if err != nil || id != "new" {
+		t.Fatal(id, err)
+	}
+	var progress []string
+	r, err := Activate(m, id, func(Review) error { t.Fatal("nothing to review in maintenance"); return nil },
+		func(s string) { progress = append(progress, s) })
+	if err != nil || r.String("state") != "ACTIVATED" || f.active != "new" {
+		t.Fatal(r, err)
+	}
+	if strings.Join(f.starts, ",") != "PREPARE_RUNTIME 4 h old,PUBLISH 4 h old" {
+		t.Fatal(f.starts)
+	}
+	if !strings.Contains(progress[0], "resuming the stopped activation of 2.0.0 (ASSESSMENT_FAILED)") {
+		t.Fatal(progress)
+	}
+}
+
+func TestAMaintenanceRefusalSaysHowToResume(t *testing.T) {
+	err := decoded(response{status: 503, body: []byte("TENANT_MAINTENANCE")}, "Building the package", nil)
+	if !InMaintenance(err) || !strings.Contains(err.Error(), "configuration maintenance") || !strings.Contains(err.Error(), "mozaik activate --yes") {
+		t.Fatal(err)
+	}
+	if InMaintenance(decoded(response{status: 503, body: []byte("busy")}, "x", nil)) {
+		t.Fatal("only TENANT_MAINTENANCE")
+	}
+}

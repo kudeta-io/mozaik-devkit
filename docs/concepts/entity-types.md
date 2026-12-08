@@ -31,12 +31,12 @@ Attributes define field meaning and type; display and identifier roles help the 
 
 ## Fields
 
-- `attributes` (at least one): each has `key`, `label` and `valueType` (`TEXT`, `TEXTAREA`, `EMAIL`, `PHONE`, `IDENTIFIER`, `NUMBER`, `DECIMAL`, `DATE`, `BOOLEAN` or `SELECT`), and optionally:
+- `attributes` (at least one): each has `key` (lower case, digits, `.`, `_` and `-`: `end-date`, not `endDate`, unlike case data and form fields), `label` and `valueType` (`TEXT`, `TEXTAREA`, `EMAIL`, `PHONE`, `IDENTIFIER`, `NUMBER`, `DECIMAL`, `DATE`, `BOOLEAN` or `SELECT`), and optionally:
   - `displayRole`: `PRIMARY_NAME`, `SECONDARY_NAME`, `ALIAS_NAME` or `NONE`.
   - `identifierRole`: `STRONG` (such as a VAT number or IBAN: enough to match a record), `WEAK` (such as an email: supports a match) or `NONE`.
   - `normalizer`: how values are compared: `FREE_TEXT` (default), `PERSON_OR_ORG_NAME`, `EMAIL`, `PHONE`, `IBAN`, `VAT_NUMBER`, `REGISTRATION_NUMBER`, `POSTAL_ADDRESS` or `GENERIC_IDENTIFIER`.
   - `searchable`, `required`, `enumValues` (for `SELECT`).
-  - `decimalScale`, `minimum`, `exclusiveMinimum`: exact constraints, only for `DECIMAL`.
+  - `decimalScale`, `minimum`, `exclusiveMinimum`: exact constraints, only for `DECIMAL`. Like a `DECIMAL` value, `minimum` is a string (`"0"`).
 - `displayAttributeKey`: the attribute shown as the record's name; defaults to the `PRIMARY_NAME` attribute.
 - `identityAttributes`: up to 8 `TEXT` or `IDENTIFIER` attributes forming an exact, case-sensitive composite identity; every component is then required.
 - `aliasesSupported`, `documentLinksSupported`: whether records of this type keep alternative names and links to documents.

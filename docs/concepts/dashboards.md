@@ -67,7 +67,8 @@ apply, including status filters. For “tasks created” use an all-tasks view, 
 an open-tasks view that excludes completed records. The timestamp must be a DATETIME
 field of the view's scope, as listed in the tenant's view editor. Do not substitute an update
 time for a missing completion timestamp. Set the timestamp field with `timestampField`
-and the interval with `windowSeconds`.
+and the interval with `windowSeconds`, at most 30 days (2 592 000). For "the last 12 months"
+use a `CURRENT` metric over a view filtered on `created_at` `gte` `-P12M`, or a dataset query.
 
 `WINDOW` only looks back from now. For a forward-looking count ("certificates expiring in
 the next 90 days", "contracts ending within six months"), use a `CURRENT` metric over a view
@@ -95,7 +96,10 @@ bars, each opening its metric inspector. It cannot combine window metrics.
 shared record inspector; they start in the source view's own `sort` order. It uses the metric's query and requires source-view
 access; shared aggregate access alone never reveals the query or records.
 Chart series share their time mode and window. A dashboard has at most 24
-widgets and 32 distinct metrics. `spaceKeys`
+widgets and 32 distinct metrics. A metric counts one view, and `groupBy` groups only by a
+user-id field (below): a count per building or category needs one view and one metric per
+value, and a two-way table (building × category) does not fit. Load such data into a
+[dataset](datasets.md) and use a dataset metric with `labelColumn` instead. `spaceKeys`
 controls dashboard placement. It does not grant dashboard access.
 
 ### Shared results and dashboard ACLs
@@ -118,7 +122,7 @@ For example, add this grant to a policy file (with the actual tenant role):
 }
 ```
 
-The same policy model supports `user`, `team`, `department` and `role` subjects;
+The same policy model supports `group`, `team`, `department`, `role` and `tenantRole` subjects (there is no `user` subject: grant one person through a group of their own);
 principal subjects use their resolved principal IDs. `tenantRole` uses the tenant
 membership role. Explicit `DENY` overrides `ALLOW`. No matching grant means no
 access, including for administrators. Space access and active tenant membership
@@ -170,7 +174,10 @@ records of a view: revenue by month, hours per project, an average margin. Give 
 ```
 
 - `key` is the dataset's definition key and `query` the name of one of its
-  [named queries](datasets.md#named-queries); `params` sets its declared parameters.
+  [named queries](datasets.md#named-queries); `params` sets its declared parameters. A parameter
+  declared with `"required": false` (or with a `defaultValue`) may be left out: it gets its default,
+  or SQL `NULL`, so one query can serve an all-rows metric (`(CAST(:rep AS text) IS NULL OR sales_rep = :rep)`; the cast gives the database a type for a NULL)
+  and a per-rep metric. Validation checks only that the dataset and query exist.
   The aggregation (`SUM`, `AVG`, `COUNT`, `MIN`, `MAX`, grouping by month or by client)
   is written in the query's SQL.
 - `valueColumn` is the result column with the number. It may be a decimal; an empty
@@ -180,6 +187,10 @@ records of a view: revenue by month, hours per project, an average margin. Give 
   point: use it in a `LINE` or `BAR` chart (a `NUMBER` widget then shows the last point).
 - With `labelColumn` each row is one group: use it alone in a `BREAKDOWN` (the number
   is their total). A breakdown can also list several dataset metrics without one.
+  The total is always the **sum** of the rows, and a `presentation` threshold colours the total
+  too: a breakdown of averages or of per-group counts compared with a per-group limit ("more
+  than 15 open per team") shows a meaningless total in the alarm colour. Show such figures as
+  one `NUMBER` widget per group (one metric each, the group fixed by a parameter) instead.
 - A dataset metric cannot feed a `RECORDS` widget and has no records to open; reporting
   periods and the comparison with an earlier value do not apply to it (put the time
   range in the query, as a parameter if needed).
@@ -302,7 +313,7 @@ responsibility or accountability role.
 
 ### Icons, criticality and trend meaning
 
-A metric may declare `presentation` with a shared icon key, semantic `tone`
+A metric may declare `presentation` with a key from the [icon catalog](../../catalogs/icons.json), semantic `tone`
 (`NEUTRAL`, `INFO`, `SUCCESS`, `WARNING`, `DANGER`) and a short status `label`.
 Optional `thresholds` contain distinct nonnegative `minimum` counts, a tone,
 label, and optional replacement icon. The highest matching minimum wins.

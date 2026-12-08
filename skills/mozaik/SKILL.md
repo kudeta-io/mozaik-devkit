@@ -25,12 +25,13 @@ and the user's unsaved work.
   validate, then leave pushing and activation to the user's request.
 - Never invent fields, keys, action keys or tool names. The kit's `contracts/` holds the schemas,
   and `../../catalogs/` the platform's actions (`workflow-actions.json`), agent tools
-  (`agent-tools.json`) and ingestion pipelines (`ingestion-presets.json`). `mozaik validate`
+  (`agent-tools.json`), ingestion pipelines (`ingestion-presets.json`) and icon keys (`icons.json`). `mozaik validate`
   warns about an action key or tool rule they do not list. The tenant's MCP server
   (`list_workflow_actions`) says what its platform version actually offers; it wins when the two
   differ.
 - Report each [validation layer](../../docs/how-to/validation.md) separately. Missing tools,
-  credentials and providers are limitations, never passing checks.
+  credentials and providers are limitations, never passing checks. Without a tenant, say that
+  references between definitions, DMN rules and task queues are still unchecked.
 - [Example packages](../../examples/README.md) are complete, validated configurations; each
   concept page also shows a schema-checked example of its own file.
 

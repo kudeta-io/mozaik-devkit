@@ -24,8 +24,13 @@ Tenant owners and administrators only.
                                (hidden) in a terminal. Never on the command line.
   unset KEY                    Remove the value
 
+Each takes --version ID to act on a stored version that is not active yet: a version that adds
+a required secret cannot be activated until its value is set.
+
 Run mozaik secret <command> --help for a command's options.
 `
+
+const versionHelp = "Act on the secrets of this stored version (the configurationId push printed), before it is active"
 
 // maxSecretBytes bounds a value read from a file or standard input.
 const maxSecretBytes = 64 << 10
@@ -49,8 +54,9 @@ func (a app) secretCommand(args []string, config string) error {
 	return usageError{"unknown secret command " + args[0] + "\n\n" + secretUsage}
 }
 
-// secrets connects to the project's tenant.
-func (a app) secrets(config string) (tenant.Secrets, string, error) {
+// secrets connects to the project's tenant: to the active configuration's secrets, or with a
+// version id to those of that stored version.
+func (a app) secrets(config, version string) (tenant.Secrets, string, error) {
 	p, err := a.loadProject(config)
 	if err != nil {
 		return nil, "", err
@@ -59,7 +65,15 @@ func (a app) secrets(config string) (tenant.Secrets, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	client, ok := a.tenant(u, t).(tenant.Secrets)
+	c := a.tenant(u, t)
+	if version != "" {
+		scoped, ok := c.(interface{ ForConfiguration(string) tenant.Secrets })
+		if !ok {
+			return nil, "", errors.New("this tenant client cannot reach a stored version's secrets")
+		}
+		return scoped.ForConfiguration(version), t, nil
+	}
+	client, ok := c.(tenant.Secrets)
 	if !ok {
 		return nil, "", errors.New("this tenant client cannot reach secrets")
 	}
@@ -69,12 +83,13 @@ func (a app) secrets(config string) (tenant.Secrets, string, error) {
 func (a app) secretList(args []string, config string) error {
 	fs := newFlags("secret list", "Usage: mozaik secret list [--json]\n\nList the secrets the active configuration declares, and whether each has a value.", a)
 	asJSON := fs.Bool("json", false, "Print the result as JSON")
+	version := fs.String("version", "", versionHelp)
 	if positional, err := flags(fs, args); err != nil {
 		return err
 	} else if len(positional) > 0 {
 		return usageError{"secret list takes no arguments"}
 	}
-	client, _, err := a.secrets(config)
+	client, _, err := a.secrets(config, *version)
 	if err != nil {
 		return err
 	}
@@ -125,6 +140,7 @@ func (a app) secretSet(args []string, config string) error {
 	fs := newFlags("secret set", "Usage: mozaik secret set KEY [--from-file FILE] [--yes]\n\nSet the secret's value. It is read from FILE, else from standard input when it is not a\nterminal, else typed twice without being shown. One trailing line break is dropped.", a)
 	fromFile := fs.String("from-file", "", "Read the value from this file")
 	yes := fs.Bool("yes", false, "Replace a value that is already set without asking")
+	version := fs.String("version", "", versionHelp)
 	positional, err := flags(fs, args)
 	if err != nil {
 		return err
@@ -133,7 +149,7 @@ func (a app) secretSet(args []string, config string) error {
 		return usageError{"secret set needs KEY (the value is never an argument: use --from-file, standard input or the prompt)"}
 	}
 	key := positional[0]
-	client, tenantID, err := a.secrets(config)
+	client, tenantID, err := a.secrets(config, *version)
 	if err != nil {
 		return err
 	}
@@ -217,6 +233,7 @@ func (a app) secretValue(secret tenant.Secret, file string) (string, error) {
 func (a app) secretUnset(args []string, config string) error {
 	fs := newFlags("secret unset", "Usage: mozaik secret unset KEY [--yes]\n\nRemove the secret's value. What uses it fails until a value is set again.", a)
 	yes := fs.Bool("yes", false, "Remove without asking")
+	version := fs.String("version", "", versionHelp)
 	positional, err := flags(fs, args)
 	if err != nil {
 		return err
@@ -225,7 +242,7 @@ func (a app) secretUnset(args []string, config string) error {
 		return usageError{"secret unset needs KEY"}
 	}
 	key := positional[0]
-	client, tenantID, err := a.secrets(config)
+	client, tenantID, err := a.secrets(config, *version)
 	if err != nil {
 		return err
 	}

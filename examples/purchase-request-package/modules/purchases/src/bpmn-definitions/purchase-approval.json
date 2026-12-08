@@ -1,0 +1,23 @@
+{
+  "key": "purchases.purchase-approval",
+  "name": "Approve a purchase",
+  "processKey": "purchases.purchase-approval",
+  "version": "1.0.0",
+  "resource": "resources/bpmn/purchase-approval.bpmn20.xml",
+  "deployment": {
+    "enabled": true,
+    "engine": "flowable"
+  },
+  "bindings": {
+    "userTasks": [
+      {
+        "bpmnElementId": "approve",
+        "taskDefinitionKey": "purchases.approve-purchase"
+      },
+      {
+        "bpmnElementId": "placeOrder",
+        "taskDefinitionKey": "purchases.place-order"
+      }
+    ]
+  }
+}

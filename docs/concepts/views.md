@@ -54,9 +54,9 @@ Full contract: [views schema](../../contracts/schema/modules/views.schema.json).
 - `objectScopes`: the record scope; use one scope per operational view (FILE and DOSSIER may be combined).
 - `visibility`: `PRIVATE`, `SPACE` or `TENANT`. `spaceKeys` associates the view with configured spaces.
 - `text`: a free-text search; `filters` (`field`, `op`, `value`, and `valueTo` for ranges); `sort` (`field`, `dir`); `groupBy` (`field`, optional `bucket`); `facets`; `visibleColumns`.
-- `display.icon`: a lower-case icon key (for example `clipboard-check`, `file-warning`, `chart-column`) for the view's shortcut and catalog entry; omit it or use null for the record-type icon. Unknown keys fall back to that icon.
+- `display.icon`: a key from the [icon catalog](../../catalogs/icons.json) (for example `clipboard-check`, `file-warning`, `chart-column`) for the view's shortcut and catalog entry; omit it or use null for the record-type icon. Unknown keys fall back to that icon.
 - `display.iconColor`: a theme token: `primary`, `accent`, `info`, `success`, `warning` or `danger`; omit it for the inherited color. It does not express workflow status.
-- `display.explorer`: columns (labels, widths from 60 to 1200 pixels, alignment), facets, group labels and `filterMatch`.
+- `display.explorer`: columns (labels, widths from 60 to 1200 pixels, alignment), facets, group labels and `filterMatch`. `columns`, `facets` and `groups` are objects keyed by field ID, not arrays: `"columns": {"name": {"label": "Title", "width": 320}, "status": {"alignment": "center"}}`.
 - `launch`: settings of an interactive launch view, including its `inputs`.
 
 ## Filter operators
@@ -93,14 +93,25 @@ tenant's time zone (UTC when none is set). There are two forms:
 | Due this month | `{"field": "dueAt", "op": "eq", "value": {"kind": "relativeDate", "preset": "THIS_MONTH"}}` |
 
 `now+90d`, a bare `P90D` string and other object shapes are not relative dates. The same values work
-in Explorer queries (`explorer_query`). `mozaik validate` rejects another operator, a preset or
+in Explorer queries (`explorer_query`; the query's shape is in [the admin cycle](../how-to/admin-cycle.md#discover-records-before-requesting-identifiers)). `mozaik validate` rejects another operator, a preset or
 offset it does not know, an offset beyond 10 years, a reversed range of two offsets or a value of
 the wrong shape (`views.filter.invalid`); whether the value suits the field's type (a date field for
 a relative date, a date-time field for a duration) is checked when the view runs.
 
 ## Fields of a scope
 
-Field IDs differ by scope; the tenant's view editor lists the fields of each scope with their filter, grouping and sorting capabilities. Do not reuse document fields in a task, process or entity view. Entity fields include configured attributes as `attribute:<valueType>:<key>` (for example `attribute:NUMBER:capacity`), which keeps attributes with different types distinct. Entity views exclude catalog members, as does the Entities directory. CASE views expose indexed case data as `caseData:<case-type-key>:<TEXT|NUMBER|BOOLEAN>:<field-key>` (see [case types](case-types.md)).
+Field IDs differ by scope; the tenant's view editor and the MCP tool `explorer_fields` list the fields of each scope with their filter, grouping and sorting capabilities. Do not reuse document fields in a task, process or entity view.
+
+| Scope | Built-in field IDs |
+| --- | --- |
+| FILE, DOSSIER | `name` (the title; there is no `title` field), `doc_type`, `dossier_type`, `status`, `object_type`, `source_provider`, `document_features`, `taxonomy_node_ids`, `created_at`, `updated_at`; filter only: `entity_id`, `entity_label`, `owner`, `department`. Columns only: `calculated_name`, `processing`, `size_bytes`, `mime_type`, `current_version_no` (FILE); `reference`, `linked_cases` (DOSSIER) |
+| FILE metadata | the term key exactly as declared, namespace included (`invoices.total-amount`). A term is usable only where it allows it: set `filterable`, `sortable` or `groupable` to `true` on the [term](terms.md), all three default to `false` |
+| TASK | `name`, `status`, `created_at`, `updated_at`, `due_at`, `assignee_user_id`, `display_id`, `case_id`, `related_object_type`, `related_object_id`, `related_case_type`, `type`, `task_definition_key`, `category`, `severity`, `agent_status`, `assignee_type`, `effective_assignee_user_id`, `assignee_agent_key`, `assignee_group_key`, `assignee_queue_key`, `sla_status`, `warning_at`, `escalation_at` |
+| CASE | `name`, `status`, `created_at`, `updated_at`, `due_at`, `assignee_user_id`, `display_number`, `case_type`, `business_stage`, `business_stage_label`, `sent_at`, `response_due_at`, `follow_up_status`, `last_reminder_at`, `recipient`, `priority`, `owner_user_id`, `outcome`, `sla_status`, `sla_due_at`, `sla_warning_at`, `sla_label` |
+
+TASK `status` is one of `DRAFT`, `OPEN`, `CLAIMED`, `IN_PROGRESS`, `WAITING` (these four are open work), `COMPLETED`, `REJECTED`, `CANCELLED`, `EXPIRED`, `FAILED`. CASE `status` is one of `OPEN`, `IN_PROGRESS`, `WAITING`, `RESOLVED`, `CLOSED`, `CANCELLED`. List one case type with `{"field": "case_type", "op": "in", "value": ["office.letter-case"]}`.
+
+Validation checks only `attribute:` and `caseData:` IDs (below). Any other mistyped ID, including a term key, validates and gives an empty or failing view at run time, so copy IDs from this table or from `explorer_fields`. Entity fields include configured attributes as `attribute:<valueType>:<key>` (for example `attribute:NUMBER:capacity`), which keeps attributes with different types distinct. Entity views exclude catalog members, as does the Entities directory. CASE views expose indexed case data as `caseData:<case-type-key>:<TEXT|NUMBER|BOOLEAN>:<field-key>` (see [case types](case-types.md)).
 
 Filters, `sort`, `groupBy` and `facets` all take these IDs, for example devices by warranty end:
 

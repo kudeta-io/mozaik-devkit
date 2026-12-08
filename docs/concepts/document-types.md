@@ -77,7 +77,7 @@ An entity role and a field derived from it, as an example:
 
 ## Appearance
 
-A document type has its own visual identity, independent of taxonomy nodes and workflow status. Set the top-level `icon` to a supported Mozaik icon key and `display.iconColor` to a hexadecimal color (`#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`). Omit either for the application fallback; malformed colors are rejected. Do not put SVG or CSS in these fields. When editing appearance, keep the other `display` settings. Use a coherent palette across related types; color identifies the type and must not suggest approval, error or lifecycle state.
+A document type has its own visual identity, independent of taxonomy nodes and workflow status. Set the top-level `icon` to a key from the [icon catalog](../../catalogs/icons.json) and `display.iconColor` to a hexadecimal color (`#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`). Omit either for the application fallback; malformed colors are rejected. Do not put SVG or CSS in these fields. When editing appearance, keep the other `display` settings. Use a coherent palette across related types; color identifies the type and must not suggest approval, error or lifecycle state.
 
 **Keep the boundary clear.** A type is not an individual file or an approval. Reclassifying a file can change applicable processing and validation; existing executions may keep their pinned definitions. Extraction hints guide a model; they are not validation, and a routing rule match is not a business check.
 

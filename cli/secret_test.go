@@ -127,3 +127,27 @@ func TestSecretListAndUnset(t *testing.T) {
 		t.Fatal(err, out.String())
 	}
 }
+
+// versionedTenant records which stored version the secret commands addressed.
+type versionedTenant struct {
+	*secretTenant
+	version string
+}
+
+func (v *versionedTenant) ForConfiguration(id string) tenant.Secrets {
+	v.version = id
+	return v.secretTenant
+}
+
+func TestSecretCommandsCanActOnAStoredVersionBeforeItIsActive(t *testing.T) {
+	a, _, s := secretHarness(t)
+	v := &versionedTenant{secretTenant: s}
+	a.tenant = func(string, string) tenant.Activator { return v }
+	if err := a.run([]string{"secret", "set", "bi.crm-password", "--from-file", "pw.txt", "--version", "cfg-2"}); err == nil {
+		t.Fatal("a missing file was accepted")
+	}
+	os.WriteFile("pw.txt", []byte("v"), 0o600)
+	if err := a.run([]string{"secret", "set", "bi.crm-password", "--from-file", "pw.txt", "--version", "cfg-2"}); err != nil || v.version != "cfg-2" || s.values["bi.crm-password"] != "v" {
+		t.Fatal(err, v.version, s.values)
+	}
+}

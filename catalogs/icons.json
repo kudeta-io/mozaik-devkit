@@ -1,0 +1,357 @@
+{
+  "description": "Icon keys for spaces, navigation groups, views, taxonomy nodes, document types, dashboard metrics and apps. An unknown key shows a default icon. Services have their own closed list (see the services schema).",
+  "icons": [
+    {
+      "key": "folder-open",
+      "label": "Folder"
+    },
+    {
+      "key": "users",
+      "label": "People and teams"
+    },
+    {
+      "key": "user-round",
+      "label": "Person"
+    },
+    {
+      "key": "scale",
+      "label": "Legal and compliance"
+    },
+    {
+      "key": "landmark",
+      "label": "Banking and wealth"
+    },
+    {
+      "key": "building-2",
+      "label": "Buildings"
+    },
+    {
+      "key": "house",
+      "label": "Home and property"
+    },
+    {
+      "key": "network",
+      "label": "Structures and relationships"
+    },
+    {
+      "key": "shield-check",
+      "label": "Security and controls"
+    },
+    {
+      "key": "bot",
+      "label": "AI and automation"
+    },
+    {
+      "key": "calculator",
+      "label": "Accounting"
+    },
+    {
+      "key": "receipt",
+      "label": "Invoices and tax"
+    },
+    {
+      "key": "wallet",
+      "label": "Payroll and payments"
+    },
+    {
+      "key": "briefcase-business",
+      "label": "Business"
+    },
+    {
+      "key": "file-text",
+      "label": "Documents"
+    },
+    {
+      "key": "heart-pulse",
+      "label": "Health"
+    },
+    {
+      "key": "graduation-cap",
+      "label": "Education"
+    },
+    {
+      "key": "globe-2",
+      "label": "International"
+    },
+    {
+      "key": "layers",
+      "label": "Collections"
+    },
+    {
+      "key": "settings",
+      "label": "Administration"
+    },
+    {
+      "key": "chart-no-axes-combined",
+      "label": "Investments and analytics"
+    },
+    {
+      "key": "calendar-days",
+      "label": "Calendar"
+    },
+    {
+      "key": "clipboard-list",
+      "label": "Tasks"
+    },
+    {
+      "key": "archive",
+      "label": "Archive"
+    },
+    {
+      "key": "book-open",
+      "label": "Knowledge"
+    },
+    {
+      "key": "car",
+      "label": "Vehicles"
+    },
+    {
+      "key": "factory",
+      "label": "Industry"
+    },
+    {
+      "key": "handshake",
+      "label": "Clients and partners"
+    },
+    {
+      "key": "leaf",
+      "label": "Environment"
+    },
+    {
+      "key": "mail",
+      "label": "Correspondence"
+    },
+    {
+      "key": "package",
+      "label": "Products"
+    },
+    {
+      "key": "shopping-bag",
+      "label": "Retail"
+    },
+    {
+      "key": "truck",
+      "label": "Logistics"
+    },
+    {
+      "key": "wrench",
+      "label": "Services"
+    },
+    {
+      "key": "lightbulb",
+      "label": "Ideas"
+    },
+    {
+      "key": "lock-keyhole",
+      "label": "Confidential"
+    },
+    {
+      "key": "files",
+      "label": "Files"
+    },
+    {
+      "key": "folder-kanban",
+      "label": "Cases"
+    },
+    {
+      "key": "workflow",
+      "label": "Workflows"
+    },
+    {
+      "key": "grid-2x2",
+      "label": "Views"
+    },
+    {
+      "key": "search",
+      "label": "Search"
+    },
+    {
+      "key": "list-filter",
+      "label": "Filters"
+    },
+    {
+      "key": "star",
+      "label": "Favorites"
+    },
+    {
+      "key": "circle-check",
+      "label": "Completed"
+    },
+    {
+      "key": "circle-alert",
+      "label": "Attention"
+    },
+    {
+      "key": "clock",
+      "label": "Recent"
+    },
+    {
+      "key": "timer",
+      "label": "Deadlines"
+    },
+    {
+      "key": "calendar-check",
+      "label": "Appointments"
+    },
+    {
+      "key": "flag",
+      "label": "Priorities"
+    },
+    {
+      "key": "target",
+      "label": "Objectives"
+    },
+    {
+      "key": "chart-column",
+      "label": "Reports"
+    },
+    {
+      "key": "chart-pie",
+      "label": "Analysis"
+    },
+    {
+      "key": "coins",
+      "label": "Prices"
+    },
+    {
+      "key": "credit-card",
+      "label": "Payments"
+    },
+    {
+      "key": "banknote",
+      "label": "Finance"
+    },
+    {
+      "key": "file-check",
+      "label": "Approved documents"
+    },
+    {
+      "key": "file-search",
+      "label": "Document research"
+    },
+    {
+      "key": "file-warning",
+      "label": "Document exceptions"
+    },
+    {
+      "key": "file-pen-line",
+      "label": "Draft documents"
+    },
+    {
+      "key": "file-clock",
+      "label": "Pending documents"
+    },
+    {
+      "key": "clipboard-check",
+      "label": "Reviews"
+    },
+    {
+      "key": "list-todo",
+      "label": "To do"
+    },
+    {
+      "key": "message-square",
+      "label": "Conversations"
+    },
+    {
+      "key": "send",
+      "label": "Sent items"
+    },
+    {
+      "key": "phone",
+      "label": "Calls"
+    },
+    {
+      "key": "contact",
+      "label": "Contacts"
+    },
+    {
+      "key": "badge-check",
+      "label": "Verified"
+    },
+    {
+      "key": "key-round",
+      "label": "Access"
+    },
+    {
+      "key": "server",
+      "label": "Servers"
+    },
+    {
+      "key": "database",
+      "label": "Data"
+    },
+    {
+      "key": "app-window",
+      "label": "Apps"
+    },
+    {
+      "key": "hard-drive",
+      "label": "Storage"
+    },
+    {
+      "key": "monitor",
+      "label": "Screens"
+    },
+    {
+      "key": "cpu",
+      "label": "Hardware"
+    },
+    {
+      "key": "code",
+      "label": "Development"
+    },
+    {
+      "key": "git-branch",
+      "label": "Versions"
+    },
+    {
+      "key": "laptop",
+      "label": "Computers"
+    },
+    {
+      "key": "printer",
+      "label": "Printing"
+    },
+    {
+      "key": "headphones",
+      "label": "Support"
+    },
+    {
+      "key": "wifi",
+      "label": "Connectivity"
+    },
+    {
+      "key": "map-pin",
+      "label": "Locations"
+    },
+    {
+      "key": "plane",
+      "label": "Travel"
+    },
+    {
+      "key": "ship",
+      "label": "Shipping"
+    },
+    {
+      "key": "train-front",
+      "label": "Transport"
+    },
+    {
+      "key": "warehouse",
+      "label": "Inventory"
+    },
+    {
+      "key": "boxes",
+      "label": "Stock"
+    },
+    {
+      "key": "tags",
+      "label": "Labels"
+    },
+    {
+      "key": "circle-help",
+      "label": "Questions"
+    }
+  ]
+}

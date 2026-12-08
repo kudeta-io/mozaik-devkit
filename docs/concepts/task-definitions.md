@@ -50,7 +50,7 @@ Full contract: [taskDefinitions schema](../../contracts/schema/modules/task-defi
 - `type`: `human`, `agent` or `system`.
 - `assignment`: who receives the task: `assigneeUserId`, `assigneeGroupKey`, `assigneeQueueKey`, `assigneeAgentKey`, `assigneePrincipalKey`, or the candidates `candidateGroupKey` / `candidateGroupKeys` who may claim it. It is the fallback for process tasks: the process's own assignee wins (see [Assigning a user task from process data](bpmn-definitions.md#assigning-a-user-task-from-process-data)).
 - `subject`: what a process task is about, shown with the task: `objectType` (`FILE`, `CASE`, `DOSSIER`, ...), `objectId` and `objectLabel`. `objectId` and `objectLabel` accept `${variables.<name>}` and `${businessKey}`, so `"objectLabel": "Onboarding of ${variables.newHireName}"` names the person on every task of that definition. Without a subject, a task of a process started by a case belongs to that case. A case plan's human task always belongs to its case; its `objectLabel` is rendered from the variables the case started with (the case type's `variables`, the bound start-form values, `input`, `caseId`), and is the case title when the template has no value. Only `subject.objectId`, `subject.objectLabel` and `chat.message` are templates: validation refuses `${...}` in any other field (`label`, `category`, outcome labels, `notification` texts, ...), which would otherwise be shown literally on every task. The task's title, which digests and Explorer show, is always the definition's `label`.
-- `presentation`: `viewer` selects a registered task workspace (for example `generic-task`, `document-task`, `workflow-approval`); `layout` arranges a schema-backed form (see [Authored task layouts](#authored-task-layouts)).
+- `presentation`: `viewer` selects a registered task workspace (for example `generic-task`, `document-task`, `workflow-approval`); the document viewers (`document-task`, `document-metadata-review`) need `subject.objectId`, usually `${variables.fileId}` with `objectType` `FILE`; `layout` arranges a schema-backed form (see [Authored task layouts](#authored-task-layouts)).
 - `form` or `formRef`: the input collected on completion; use one, never both. `formRef` names a [form](forms.md).
 - `completion.outcomes`: the outcomes a person may choose, with optional `requiresComment`, `tone`, `variables` and an extra input `schema`. The outcome's `schema` is checked against the submitted form input together with the form schema (`OUTCOME_SCHEMA_INVALID` when it fails), so `{"required": ["payoutAmount"]}` on a payout outcome refuses a payout without an amount. The outcome's `variables` win over the form's `outputBindings`: a rejection with `"variables": {"payoutAmount": 0}` records 0 whatever was typed. The same holds for case tasks.
 - `notificationPolicyKey`: the [notification policy](notification-policy.md) that decides which task events (created, assigned) notify which recipients. An inline `notification` object on the task definition takes precedence over the referenced policy.
@@ -173,7 +173,9 @@ who started the case or process cannot decide at all, with any outcome, a reject
 included (`TASK_APPROVAL_REQUESTER_EXCLUDED`); "completes at once" applies to the other
 deciders.
 The platform records that person when the case or process starts; form input cannot
-change it.
+change it. A process started by a case's CMMN process task does not receive it on its own: map
+it in, `<flowable:in source="actorUserId" target="actorUserId"/>` on the `processTask`, or
+every decision on its tasks is refused with `TASK_APPROVAL_REQUESTER_UNKNOWN`.
 
 After an approval that is not yet enough, the task returns to its group unclaimed, so
 the next approver can claim it. The case or process sees a single completion with the
@@ -185,9 +187,29 @@ from the CMMN `humanTask` (`flowable:candidateGroups`), not from the task defini
 `assignment`; validation rejects an approval task without one, since an assignee such
 as `${actorUserId}` is the requester.
 
-Four-eyes is `"required": 1, "excludes": ["requester"]`. The older `fourEyes` field
-remains for tasks completed through the generic task service only; prefer `approval`.
-Its `disallowSameUserAs` variables are read when the task is completed, not when it was
+Four-eyes is `"required": 1, "excludes": ["requester"]`. `excludes` knows only the
+requester. To also exclude whoever did an earlier step (the handler who proposed the payout,
+not only who opened the case), add `"fourEyes": {"enabled": true, "disallowSameUserAs": ["proposerUserId"]}`,
+naming a process variable that holds that user's id; it is enforced on process tasks too
+(`TASK_FOUR_EYES_POLICY_VIOLATION`) and blocks **every** outcome for that person, a
+"send back" included. Capture the id when the step completes: `completedByUserId` is
+overwritten by every later task, so copy it at once into its own variable. A process has no
+assignment step, but an action's `<mozaik:result>` can read the action's own input, so pass the
+id through the next action and map it back:
+
+```xml
+<serviceTask id="recordInspection" name="Record the inspection">
+  <extensionElements>
+    <mozaik:action key="platform.case.updateData" completion="async">
+      <mozaik:input>{"caseId": "${variables.caseId}", "expectedRevision": "${variables.dataRevision}",
+        "values": {"inspectedBy": "${variables.completedByUserId}"}}</mozaik:input>
+      <mozaik:result>{"dataRevision": "${result.revision}", "caretakerUserId": "${input.values.inspectedBy}"}</mozaik:result>
+    </mozaik:action>
+  </extensionElements>
+</serviceTask>
+```
+
+The `disallowSameUserAs` variables are read when the task is completed, not when it was
 created. A value an asynchronous step sets after the earlier task completes is only
 checked once that step has run, so set it as early as the process allows.
 
@@ -297,6 +319,19 @@ refused for case tasks. An outcome's `requiresComment` therefore needs a top-lev
 decision task whose form is closed (`additionalProperties: false`) must declare the
 `outcome` field (or the field its `outcomePointer` names); validation rejects one
 that does not, since such a task could never be completed.
+A BPMN user task, by contrast, takes the outcome beside the input.
+
+```json
+"schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["outcome"],
+  "properties": {
+    "outcome": { "type": "string", "enum": ["confirmed", "not-relevant"] },
+    "note": { "type": "string" }
+  }
+}
+```
 
 Resolution copies the shared definition and form into the case's immutable
 configuration. Task records refer to that definition and retain its snapshot;

@@ -35,8 +35,8 @@ Services carry a title, description, steps, participants, space placement and an
 - `execution`: what a start creates. `CASE` with `caseTypeKey` starts a configured case type; `GENERAL_CASE` starts a general case; `PROCESS` with `definitionKey` (a BPMN definition's `processKey`) starts a process, optionally with `inputSchema`, `initialInput` and `inputBindings`.
 - `spaceKeys`: the spaces whose Start work catalog lists the service. Leave it out for a service everyone may start from anywhere. A service limited to spaces is only listed and started within one of them: through the MCP, `list_spaces` gives the space ids, `list_services` without a space names them in `spaceServices`, and `get_service` and `start_service` need that `spaceId`.
 - `allowedRoles`: tenant membership roles that may see and start it; omitted or empty means every member.
-- `category`, `icon`, `order`, `enabled`: catalog grouping, icon, position and availability.
-- `steps`, `participants`, `prerequisites`, `durationLabel`: descriptive text shown before starting.
+- `category`, `icon`, `order`, `enabled`: catalog grouping, icon, position and availability. `icon` is one of `file-pen`, `users`, `file-text`, `check-circle`, `folder`, `briefcase`, `house`, `shield-check`. This closed list is the services' own: spaces, views, document types and every other `icon` take a key from the [icon catalog](../../catalogs/icons.json) instead, where several of these names differ (`circle-check`, `folder-open`, `briefcase-business`; `file-pen`, `check-circle`, `folder` and `briefcase` are not there).
+- `steps`, `participants`, `prerequisites`, `durationLabel`: descriptive text shown before starting. Each step is an object, `{"title": "Compliance check", "description": "..."}` (`description` optional); `participants` and `prerequisites` are lists of strings.
 - `aiMode`, `aiDescription`: whether and how the service is AI-assisted, as shown to users.
 - `agentAssistance`: an `agentKey` and an `objective`; for a `CASE` service the person starting it can ask that agent to assist the new case with that objective.
 

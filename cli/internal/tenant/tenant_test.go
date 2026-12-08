@@ -181,6 +181,7 @@ func TestTheFirstPackageWithItsOwnKeyBecomesANewConfiguration(t *testing.T) {
 func TestLaterVersionsGoOntoTheConfigurationWithTheSameKey(t *testing.T) {
 	starter := keyedEntry("starter", "starter", "", "1", true)
 	demo := keyedEntry("demo-1", "demo", "older", "4", false)
+	demo.Configuration.VersionLabel = "0.9.0"
 	f := &fake{list: []Entry{starter, demo}, built: []byte("pkg")}
 	if r, _ := Status(f, demoSource); r.String("state") != "CHANGED" || f.downloads != 0 {
 		t.Fatal(r, f.downloads)
@@ -193,5 +194,13 @@ func TestLaterVersionsGoOntoTheConfigurationWithTheSameKey(t *testing.T) {
 func TestThePackageKeyIsReadFromTheManifest(t *testing.T) {
 	if PackageKey(demoSource) != "demo" || PackageKey([]byte("not a zip")) != "" {
 		t.Fatal(PackageKey(demoSource))
+	}
+}
+
+func TestPushOfChangedContentUnderTheStoredVersionAsksForANewVersion(t *testing.T) {
+	f := &fake{list: []Entry{entry("active", "other", "7")}, built: []byte("pkg")}
+	source := archive(map[string]string{"package-manifest.json": `{"metadata": {"version": "1.0.0"}}`})
+	if _, err := Push(f, source, ""); err == nil || !strings.Contains(err.Error(), "raise metadata.version") || len(f.pushed) != 0 {
+		t.Fatal(err, f.pushed)
 	}
 }

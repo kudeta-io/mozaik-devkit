@@ -1,0 +1,65 @@
+{
+  "key": "purchases.purchase-request",
+  "name": "Purchase request",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "item",
+      "supplier",
+      "amount"
+    ],
+    "properties": {
+      "item": {
+        "type": "string",
+        "title": "What to buy",
+        "maxLength": 200
+      },
+      "supplier": {
+        "type": "string",
+        "title": "Supplier",
+        "maxLength": 120
+      },
+      "amount": {
+        "type": "number",
+        "title": "Amount (CHF)",
+        "minimum": 0
+      }
+    }
+  },
+  "dossier": {
+    "create": true,
+    "titleSuffix": " - purchase"
+  },
+  "cmmn": {
+    "key": "purchases.purchase-request",
+    "resource": "resources/cmmn/purchase-request.cmmn"
+  },
+  "variables": {
+    "decision": ""
+  },
+  "businessData": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "type": "string",
+          "title": "Decision",
+          "enum": [
+            "approved",
+            "rejected"
+          ]
+        }
+      }
+    },
+    "indexedFields": [
+      "decision"
+    ]
+  },
+  "workspace": {
+    "mainView": {
+      "kind": "OVERVIEW"
+    }
+  }
+}

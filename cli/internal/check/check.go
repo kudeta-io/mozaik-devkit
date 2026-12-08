@@ -481,13 +481,23 @@ func (c *Contracts) Package(dir string) ([]Issue, error) {
 			continue
 		}
 		folders = append(folders, folder)
+		r.namespace, _ = module["namespace"].(string)
 		r.checkProcessActions(folder)
+		r.checkModels(folder)
 		moduleManifest, err := r.validate(filepath.Join(folder, "manifest.json"), "tenant-configuration-module.schema.json")
 		if err != nil {
 			return nil, err
 		}
 		mm, _ := moduleManifest.(map[string]any)
 		definitions, _ := mm["definitions"].(map[string]any)
+		r.checkPin(folder, module, mm)
+		if ns, ok := mm["definitionNamespace"].(string); ok && ns != "" {
+			r.namespace = ns
+		}
+		if _, namespaced := mm["definitionNamespace"].(string); namespaced && definitions["authorization"] != nil {
+			r.add(filepath.Join(folder, "manifest.json"), "/definitions/authorization", "namespace",
+				"authorization cannot be in a module with a definitionNamespace; the tenant refuses it (namespace.module.unsupported): put it in a module without one")
+		}
 		for _, key := range order(filepath.Join(folder, "manifest.json"), "definitions", definitions) {
 			relative, ok := definitions[key].(string)
 			if !ok {
@@ -500,11 +510,59 @@ func (c *Contracts) Package(dir string) ([]Issue, error) {
 	}
 	r.checkFeeds()
 	r.checkQueryCalls()
+	r.checkEntitySeeds()
 	settings, _ := m["tenantSettings"].(string)
 	if err := r.stray(folders, settings); err != nil {
 		return nil, err
 	}
 	return r.issues, nil
+}
+
+// checkPins counts a space navigation's personal-shortcuts nodes: the tenant needs exactly one,
+// and its error names neither the space nor its file.
+func (r *run) checkPins(file string, value any) {
+	space, _ := value.(map[string]any)
+	navigation, ok := space["navigation"].(map[string]any)
+	if !ok {
+		return
+	}
+	var count func(nodes []any) int
+	count = func(nodes []any) int {
+		n := 0
+		for _, item := range nodes {
+			node, _ := item.(map[string]any)
+			if node["kind"] == "pins" {
+				n++
+			}
+			children, _ := node["children"].([]any)
+			n += count(children)
+		}
+		return n
+	}
+	items, _ := navigation["items"].([]any)
+	if pins := count(items); pins != 1 {
+		r.add(file, "/navigation/items", "navigation", fmt.Sprintf("a space navigation needs exactly one {\"id\": \"pins\", \"kind\": \"pins\"} item (personal shortcuts), found %d; the tenant refuses it (Navigation requires exactly one personal-shortcuts area)", pins))
+	}
+}
+
+// checkPin compares a module with its selection in the package manifest, as the tenant's composer
+// does before anything else: a mismatch fails the whole package with one terse error.
+func (r *run) checkPin(folder string, selection, module map[string]any) {
+	file := filepath.Join(folder, "manifest.json")
+	meta, _ := module["metadata"].(map[string]any)
+	key, _ := selection["key"].(string)
+	if own, _ := meta["key"].(string); key != own {
+		r.add(file, "/metadata/key", "composition", fmt.Sprintf("the module key %q differs from its selection %q in package-manifest.json; the tenant refuses the package (Module key/version does not match its pin)", own, key))
+	}
+	if pin, pinned := selection["version"].(string); pinned {
+		if own, _ := meta["version"].(string); own != pin {
+			r.add(file, "/metadata/version", "composition", fmt.Sprintf("package-manifest.json pins %s at version %s but the module says %q: set metadata.version to %s, or drop the version from the selection; the tenant refuses the package (Module key/version does not match its pin)", key, pin, own, pin))
+		}
+	}
+	namespace, _ := selection["namespace"].(string)
+	if own, ok := module["definitionNamespace"].(string); ok && own != namespace {
+		r.add(file, "/definitionNamespace", "composition", fmt.Sprintf("definitionNamespace %q differs from the module's namespace %q in package-manifest.json; the tenant refuses the package", own, namespace))
+	}
 }
 
 // The files the tenant accepts outside the selected modules, as its composer does: package
@@ -572,6 +630,10 @@ type run struct {
 	queryCalls   []queryCall
 	// Schedules that run a dataset feed.
 	feedSchedules []feedSchedule
+	// The module being read, and the entity types and seeds checked against each other.
+	namespace   string
+	entityTypes map[string]map[string]entityAttribute
+	entitySeeds []seedRef
 }
 
 func (r *run) definition(folder, key, relative string) error {
@@ -581,8 +643,15 @@ func (r *run) definition(folder, key, relative string) error {
 	}
 	info, statErr := os.Stat(target)
 	spec, known := r.c.catalog[key]
+	if statErr == nil && info.IsDir() && !holdsFiles(target) {
+		r.add(target, "", "", "Definition source is an empty folder: "+key+"; the package carries files only, so the tenant finds no source (add a definition or remove the entry)")
+		return nil
+	}
 	switch {
 	case statErr == nil && info.IsDir() && known:
+		if key == "translations" {
+			r.checkTranslationKeys(target)
+		}
 		for _, name := range spec.order {
 			collection := spec.Collections[name]
 			for _, item := range jsonFiles(filepath.Join(target, filepath.FromSlash(collection.Directory))) {
@@ -592,6 +661,15 @@ func (r *run) definition(folder, key, relative string) error {
 				value, err := r.validate(item, collection.Schema)
 				if err != nil {
 					return err
+				}
+				if key == "secrets" && value != nil {
+					s, _ := value.(map[string]any)
+					for _, field := range []string{"name", "type"} {
+						if v, _ := s[field].(string); strings.TrimSpace(v) == "" {
+							r.add(item, "/"+field, "required", "a secret declaration needs "+field+
+								": the tenant drops a declaration without name and type, and activation then stops with SECRET_DEFINITION_NOT_IMPORTED")
+						}
+					}
 				}
 				if key == "apps" && name == "apps" && value != nil {
 					r.appBundle(folder, value)
@@ -609,6 +687,18 @@ func (r *run) definition(folder, key, relative string) error {
 					action, _ := s["action"].(map[string]any)
 					actionKey, _ := action["actionKey"].(string)
 					r.checkActionKey(item, "/action/actionKey", actionKey)
+				}
+				if key == "entityTypes" && value != nil {
+					r.collectEntityType(value)
+				}
+				if key == "spaces" && value != nil {
+					r.checkPins(item, value)
+				}
+				if key == "entitySeeds" && name == "entities" && value != nil {
+					r.collectEntitySeed(item, value)
+				}
+				if key != "services" && value != nil {
+					r.checkIcons(item, "", value)
 				}
 				if key == "agents" && name == "agents" && value != nil {
 					agent, _ := value.(map[string]any)
@@ -642,6 +732,72 @@ func (r *run) definition(folder, key, relative string) error {
 	// Other keys passed the module schema (legacy aliases among them); the tenant checks
 	// their content.
 	return nil
+}
+
+// checkTranslationKeys reports keys the tenant refuses: every key starts with catalog. or system.
+func (r *run) checkTranslationKeys(dir string) {
+	files, _ := filepath.Glob(filepath.Join(dir, "*.properties"))
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			continue
+		}
+		for _, key := range propertyKeys(string(data)) {
+			if !strings.HasPrefix(key, "catalog.") && !strings.HasPrefix(key, "system.") {
+				r.add(file, "/"+key, "translations", "Translation key must start with catalog. or system.: "+key)
+			}
+		}
+	}
+}
+
+// propertyKeys lists the keys of a Java properties file: comments and continuation lines skipped,
+// a key ends at the first unescaped '=', ':' or blank.
+func propertyKeys(text string) []string {
+	var keys []string
+	continued := false
+	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		trimmed := strings.TrimLeft(line, " \t\f")
+		comment := trimmed != "" && (trimmed[0] == '#' || trimmed[0] == '!')
+		wasContinued := continued
+		continued = !comment && strings.HasSuffix(trimmed, "\\") && (len(trimmed)-len(strings.TrimRight(trimmed, "\\")))%2 == 1
+		if wasContinued || trimmed == "" || comment {
+			continue
+		}
+		var key strings.Builder
+		for i := 0; i < len(trimmed); i++ {
+			c := trimmed[i]
+			if c == '\\' && i+1 < len(trimmed) {
+				i++
+				key.WriteByte(trimmed[i])
+				continue
+			}
+			if c == '=' || c == ':' || c == ' ' || c == '\t' || c == '\f' {
+				break
+			}
+			key.WriteByte(c)
+		}
+		keys = append(keys, key.String())
+	}
+	return keys
+}
+
+// holdsFiles reports whether a folder has a file the package sends (hidden ones are not sent).
+func holdsFiles(dir string) bool {
+	found := false
+	filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || found {
+			return filepath.SkipAll
+		}
+		if path != dir && pkg.Skipped(entry.Name()) {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		found = entry.Type().IsRegular()
+		return nil
+	})
+	return found
 }
 
 // order lists the keys of an object member of a JSON file in the file's order.

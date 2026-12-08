@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  An approver decides. Completing a task copies its outcome's variables (here decision) into the
+  process, together with taskOutcome (the outcome key), taskComment and completedByUserId, so the
+  gateway branches on them. An approved request becomes a task for the person who started the
+  case (requesterUserId, mapped in by the case plan). The decision is saved on the case with
+  platform.case.updateData: caseId is a process variable, and a case's data starts at revision 0.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn" xmlns:mozaik="https://mozaik.kudeta.io/bpmn"
+             targetNamespace="https://mozaik.kudeta.io/examples/purchase-request">
+  <process id="purchases.purchase-approval" name="Approve a purchase" isExecutable="true">
+    <startEvent id="start"/>
+    <userTask id="approve" name="Approve a purchase"/>
+    <serviceTask id="record" name="Record the decision on the case">
+      <extensionElements>
+        <mozaik:action key="platform.case.updateData" completion="async">
+          <mozaik:input>{"caseId": "${variables.caseId}", "expectedRevision": 0, "values": {"decision": "${variables.decision}"}}</mozaik:input>
+          <mozaik:result>{"caseDataRevision": "${result.revision}"}</mozaik:result>
+        </mozaik:action>
+      </extensionElements>
+    </serviceTask>
+    <exclusiveGateway id="decided" name="Approved?" default="notApproved"/>
+    <userTask id="placeOrder" name="Place the approved order" flowable:assignee="${requesterUserId}"/>
+    <endEvent id="end"/>
+    <sequenceFlow id="begin" sourceRef="start" targetRef="approve"/>
+    <sequenceFlow id="answered" sourceRef="approve" targetRef="record"/>
+    <sequenceFlow id="recorded" sourceRef="record" targetRef="decided"/>
+    <sequenceFlow id="approved" sourceRef="decided" targetRef="placeOrder">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${decision == 'approved'}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="notApproved" sourceRef="decided" targetRef="end"/>
+    <sequenceFlow id="ordered" sourceRef="placeOrder" targetRef="end"/>
+  </process>
+</definitions>

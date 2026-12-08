@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Chooses the business task for a supplier invoice once it is classified and its fields are saved.
+  Inputs are the routing facts: documentTypeKey, and metadata keyed by term key as declared
+  (with its namespace). A missing field is absent from metadata, so get() returns null; the
+  third input checks for it, because a missing total must not be read as 0 and booked.
+  No match (another document type) selects the intake profile's fallback review.
+-->
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="invoices-dispatch-definitions"
+             name="Supplier invoice dispatch" namespace="https://mozaik.kudeta.io/examples/invoice-routing">
+  <decision id="invoices.dispatch" name="Supplier invoice dispatch">
+    <decisionTable id="dispatch-table" hitPolicy="UNIQUE">
+      <input id="document-type" label="Document type">
+        <inputExpression id="document-type-expression" typeRef="string">
+          <text>documentTypeKey</text>
+        </inputExpression>
+      </input>
+      <input id="currency" label="Currency">
+        <inputExpression id="currency-expression" typeRef="string">
+          <text>metadata.get('invoices.currency')</text>
+        </inputExpression>
+      </input>
+      <input id="has-total" label="Has a total">
+        <inputExpression id="has-total-expression" typeRef="boolean">
+          <text>metadata.get('invoices.total-amount') != null</text>
+        </inputExpression>
+      </input>
+      <input id="total" label="Total amount">
+        <inputExpression id="total-expression" typeRef="number">
+          <text>metadata.get('invoices.total-amount')</text>
+        </inputExpression>
+      </input>
+      <output id="outcome" name="outcome" typeRef="string"/>
+      <output id="task" name="taskDefinitionKey" typeRef="string"/>
+      <output id="queue" name="assigneeQueueKey" typeRef="string"/>
+      <rule id="chf-above-threshold">
+        <description>CHF invoices above 5000 need a partner's approval</description>
+        <inputEntry id="r1-type"><text>"invoices.supplier-invoice"</text></inputEntry>
+        <inputEntry id="r1-currency"><text>"CHF"</text></inputEntry>
+        <inputEntry id="r1-has-total"><text>true</text></inputEntry>
+        <inputEntry id="r1-total"><text>&gt; 5000</text></inputEntry>
+        <outputEntry id="r1-outcome"><text>"TASK"</text></outputEntry>
+        <outputEntry id="r1-task"><text>"invoices.approve-invoice"</text></outputEntry>
+        <outputEntry id="r1-queue"><text>"partner-approvals"</text></outputEntry>
+      </rule>
+      <rule id="chf-up-to-threshold">
+        <description>CHF invoices up to 5000 go straight to booking</description>
+        <inputEntry id="r2-type"><text>"invoices.supplier-invoice"</text></inputEntry>
+        <inputEntry id="r2-currency"><text>"CHF"</text></inputEntry>
+        <inputEntry id="r2-has-total"><text>true</text></inputEntry>
+        <inputEntry id="r2-total"><text>&lt;= 5000</text></inputEntry>
+        <outputEntry id="r2-outcome"><text>"TASK"</text></outputEntry>
+        <outputEntry id="r2-task"><text>"invoices.book-invoice"</text></outputEntry>
+        <outputEntry id="r2-queue"><text>"invoice-booking"</text></outputEntry>
+      </rule>
+      <rule id="other-currency">
+        <description>Another or no currency cannot be compared with the CHF threshold: approval</description>
+        <inputEntry id="r3-type"><text>"invoices.supplier-invoice"</text></inputEntry>
+        <inputEntry id="r3-currency"><text>!= "CHF"</text></inputEntry>
+        <inputEntry id="r3-has-total"><text>-</text></inputEntry>
+        <inputEntry id="r3-total"><text>-</text></inputEntry>
+        <outputEntry id="r3-outcome"><text>"TASK"</text></outputEntry>
+        <outputEntry id="r3-task"><text>"invoices.approve-invoice"</text></outputEntry>
+        <outputEntry id="r3-queue"><text>"partner-approvals"</text></outputEntry>
+      </rule>
+      <rule id="chf-without-total">
+        <description>A CHF invoice without a total goes back to review</description>
+        <inputEntry id="r4-type"><text>"invoices.supplier-invoice"</text></inputEntry>
+        <inputEntry id="r4-currency"><text>"CHF"</text></inputEntry>
+        <inputEntry id="r4-has-total"><text>false</text></inputEntry>
+        <inputEntry id="r4-total"><text>-</text></inputEntry>
+        <outputEntry id="r4-outcome"><text>"REVIEW"</text></outputEntry>
+        <outputEntry id="r4-task"><text>"invoices.intake-review"</text></outputEntry>
+        <outputEntry id="r4-queue"><text>"intake-review"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

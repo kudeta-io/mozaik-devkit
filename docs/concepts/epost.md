@@ -7,7 +7,7 @@ description: "ePost configures connections for a supported postal/digital delive
 
 ePost configures connections for a supported postal/digital delivery service. Use it when approved correspondence must be exchanged through that connector rather than merely rendered as a PDF.
 
-Connections specify the environment (`MOCK`, `TEST` or `PRODUCTION`), authentication (`NONE`, `API_KEY` or `API_KEY_AND_BEARER`, with `apiKeySecretRef` and `bearerTokenSecretRef` naming declared [secrets](secrets.md)), the participant identity under `tenant`, and explicit `outbound` (delivery channels, PDF/A check, status polling) and `inbound` (polling of received letters) settings. Both directions are off unless enabled. The example uses MOCK and disables both directions, so it demonstrates configuration without implying real mail. Production participant IDs and credentials must come from the authorized service installation; set the secret values with `mozaik secret set`.
+Connections specify the environment (`MOCK`, `TEST` or `PRODUCTION`), authentication (`NONE`, `API_KEY` or `API_KEY_AND_BEARER`, with `apiKeySecretRef` and `bearerTokenSecretRef` naming declared [secrets](secrets.md)), the participant identity under `tenant`, and explicit `outbound` (delivery channels, PDF/A check, status polling) and `inbound` (polling of received letters) settings. Both directions are off unless enabled, and a connection needs at least one of them enabled, even while the connection itself is disabled (`epost.direction.missing`). The example enables outbound DIGITAL delivery on a disabled MOCK connection, so it demonstrates configuration without sending real mail. A MOCK connection needs a `baseUrl` (`epost.baseUrl.required`). Only the `DIGITAL` delivery channel is supported today: a `PHYSICAL` (printed and posted) channel is accepted with a warning but not delivered. No workflow action sends a letter (see `catalogs/workflow-actions.json`). Production participant IDs and credentials must come from the authorized service installation; set the secret values with `mozaik secret set`.
 
 **Example file:** `src/epost/settings.json`.
 
@@ -30,6 +30,7 @@ Connections specify the environment (`MOCK`, `TEST` or `PRODUCTION`), authentica
   "name": "Postal connector test",
   "enabled": false,
   "environment": "MOCK",
+  "baseUrl": "https://epost-mock.example.invalid",
   "auth": {
     "mode": "NONE"
   },
@@ -38,7 +39,10 @@ Connections specify the environment (`MOCK`, `TEST` or `PRODUCTION`), authentica
     "senderName": "Example Office"
   },
   "outbound": {
-    "enabled": false
+    "enabled": true,
+    "defaultChannelPreferences": [
+      "DIGITAL"
+    ]
   },
   "inbound": {
     "enabled": false

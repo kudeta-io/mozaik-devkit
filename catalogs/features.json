@@ -82,7 +82,10 @@
         "Which stages, roles and deadlines does it have?",
         "Which documents and data belong to it?"
       ],
-      "notes": "Use a case only when people manage the matter over time; a single approval is a process, not a case."
+      "notes": "Use a case only when people manage the matter over time; a single approval is a process, not a case.",
+      "examples": [
+        "examples/purchase-request-package"
+      ]
     },
     {
       "id": "request-approval",
@@ -103,6 +106,7 @@
         "What must happen after approval, and in which system?"
       ],
       "examples": [
+        "examples/purchase-request-package",
         "examples/review-package"
       ],
       "notes": "Approval chains and thresholds belong in decision tables so the business can change them."
@@ -281,7 +285,10 @@
             "platform.decision.evaluate",
             "platform.document.routeTask"
           ],
-          "limits": "Decision-based routing needs ingestion pipeline version 1.1.0, selected explicitly."
+          "limits": "Decision-based routing needs ingestion pipeline version 1.1.0, selected explicitly. It creates one task per document; a follow-up task after that task's outcome (approve, then book) needs a custom intake process. The queues the routing names are created by a tenant administrator, not by the package.",
+          "examples": [
+            "examples/invoice-routing-package"
+          ]
         },
         {
           "id": "external-sources",
@@ -475,7 +482,10 @@
             "cases.workflow.read",
             "cases.workflow.execute"
           ],
-          "limits": "Case dates can be computed from entered dates (a reminder 30 days before an expiry) with date bindings. The admin tools cannot cancel a case."
+          "limits": "Case dates can be computed from entered dates (a reminder 30 days before an expiry) with date bindings. The admin tools cannot cancel a case.",
+          "examples": [
+            "examples/purchase-request-package"
+          ]
         },
         {
           "id": "processes",
@@ -495,6 +505,7 @@
             "workflow.message.correlate"
           ],
           "examples": [
+            "examples/purchase-request-package",
             "examples/review-package"
           ],
           "limits": "Timers are literal ISO values; a deadline computed from an entered date belongs to a case. No loops over a list (multi-instance); a schedule can start one case per matching record instead."
@@ -523,7 +534,7 @@
             "how-to/approvals.md",
             "how-to/human-questions.md"
           ],
-          "limits": "An agent's review never counts as a person's approval."
+          "limits": "An agent's review never counts as a person's approval. Configurable action approvals guard document actions (approval, dispatch, client acceptance); an approval step in document routing is a task whose outcomes decide."
         },
         {
           "id": "forms",
@@ -569,7 +580,7 @@
           "examples": [
             "examples/scheduled-maintenance-package"
           ],
-          "limits": "Business calendars apply to task deadlines only; case service levels count elapsed time."
+          "limits": "Business calendars apply to task deadlines only; case service levels count elapsed time. Working time counts forward only (a task's sla from creation or assignment); a due date computed backwards from a date, or taken from a process variable, is not possible."
         },
         {
           "id": "start-work",
@@ -810,7 +821,7 @@
         {
           "id": "notifications",
           "title": "Notifications",
-          "outcome": "In-app notifications to the people related to a task when it is created or assigned, to a person or a whole group from a process, and a scheduled digest of open work; e-mail through the tenant's own SMTP server and chat messages through an integration.",
+          "outcome": "In-app notifications to the people related to a task when it is created or assigned, to a person or a whole group from a process, and a scheduled digest of open work; e-mail through the tenant's own SMTP server (configured in the notification policy's settings.json, email.smtp, with its password in a secret) and chat messages through an integration.",
           "concepts": [
             "notificationPolicy",
             "taskDefinitions",
@@ -820,7 +831,7 @@
             "platform.notification.send",
             "platform.notification.digest"
           ],
-          "limits": "No SMS provider yet. A group notification reaches at most 200 active members."
+          "limits": "No SMS provider yet. A group notification reaches at most 200 active members. A digest lists the items of a TASK, ENTITY or document view or search; CASE views and dataset rows cannot be digested yet."
         }
       ]
     },

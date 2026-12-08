@@ -41,11 +41,11 @@ Full contract: [caseTypes schema](../../contracts/schema/modules/case-types.sche
 ## Fields
 
 - `inputSchema` or `inputFormRef`: the case's start input; `inputFormRef` names a [form](forms.md). `initialInput` and `variables` supply defaults.
-- `dossier`: every case creates its own dossier (`create: true`).
+- `dossier`: every case creates its own dossier (`create: true`, optional `titleSuffix`). That dossier has no [dossier type](dossier-types.md): there is no field to give it one, so do not define a dossier type for case files.
 - `cmmn`: the CMMN plan (`key` and module-local `resource`) with stages, human tasks, milestones and process tasks. A plan item with a `repetitionRule` and no entry criterion repeats as soon as it completes, so a repeating stage without an entry criterion must hold something open: validation refuses an `autoComplete="true"` one whose items are only event listeners or items waiting on an entry criterion (mark the awaited item with a `requiredRule`, or give the stage an entry criterion). A plan that still never comes to rest fails its command with `CASE_PLAN_RUNAWAY` instead of hanging.
   A process task names its process by the `processKey` of a [BPMN definition](bpmn-definitions.md) in the package, as the text of a `processRefExpression` child, and must stay blocking (the default):
   `<processTask id="prepareContract" name="Prepare contract"><processRefExpression>office.prepare-contract</processRefExpression></processTask>`.
-  Any other form (a `processRef` attribute, a `${...}` expression, a key not declared in `bpmnDefinitions`) fails with `Unknown CMMN process reference`. The process runs under the case's business key, so its user tasks belong to the case. It receives `caseId` and `actorUserId` (the person who created the case), so its actions run as that person and its approval tasks know the requester. A `flowable:in` mapping of `actorUserId` replaces it, which also changes who counts as the requester: map it only when someone else should.
+  Any other form (a `processRef` attribute, a `${...}` expression, a key not declared in `bpmnDefinitions`) fails with `Unknown CMMN process reference`. See [Writing the CMMN plan](#writing-the-cmmn-plan) for the attributes every process task needs. The process runs under the case's business key, so its user tasks belong to the case. It receives `caseId` and `actorUserId` (the person who created the case), so its actions run as that person and its approval tasks know the requester. A `flowable:in` mapping of `actorUserId` replaces it, which also changes who counts as the requester: map it only when someone else should.
 - `taskForms`: per CMMN task, the form or reusable [task definition](task-definitions.md) (`taskDefinitionRef`), outcomes, source requirements and presentation.
   `kind` says what a completion does. A `DECISION` applies the chosen outcome's `variables` (which `ifPart` sentries read) and never changes the case's start input. A `PREPARATION` edits the start input: the fields its form declares replace theirs, every other start field is kept; it cannot declare outcomes. A `PLAIN` task (check a file, call the client, leave a note) changes no case data: completing it keeps the start input and sets no variables, its submitted values stay on the task record and in the case activity, and it cannot declare `outcomes`, `outputBindings`, `variables`, `dateBindings` or `inputRequirement`. Its form may be empty (`"schema": {"type": "object"}`), and it then completes with `{"input": {}}`. Without `kind`, a task with outcomes is a decision and one without is a preparation. An outcome with `requiresComment: true` refuses a blank comment (`COMMENT_REQUIRED`); the task's form then needs a top-level `comment` field. A decision reads its outcome from the submitted input (`outcomePointer`, default `/outcome`) after the form schema checked it, so a closed form (`additionalProperties: false`) must declare that field; validation rejects one that does not.
 - `actions` is not supported: validation rejects it, because case actions are never run. A step that starts a workflow is a CMMN process task (bound to a [BPMN definition](bpmn-definitions.md)); a step that must run when the case is created is a plan item without an entry criterion; a step a person triggers is a human task.
@@ -57,6 +57,131 @@ Full contract: [caseTypes schema](../../contracts/schema/modules/case-types.sche
 - `businessData`: public, revisioned summary fields that views can filter (see below).
 - `events`: named events the case can receive, each mapped to a CMMN `eventListener`, with an optional payload schema.
 - `conversation`: binds each case to one address on a messaging channel, read from its input; inbound messages from that address arrive as case events.
+
+## Writing the CMMN plan
+
+The plan is Flowable CMMN 1.1 XML
+(`xmlns="http://www.omg.org/spec/CMMN/20151109/MODEL"`, `xmlns:flowable="http://flowable.org/cmmn"`).
+The tenant's validation enforces these rules; the local check does not read the XML.
+
+- Exactly one `<case>`, whose `id` equals `cmmn.key`.
+- A `processTask` is blocking (no `isBlocking="false"`), has
+  `flowable:inheritBusinessKey="true"` and `flowable:sameDeployment="true"`, and names its
+  process in a `<processRefExpression>`. The first two attributes are each reported on their
+  own run (`CMMN process tasks must inherit the case business key ...`, then `... must pin
+  sameDeployment`), so set both from the start.
+- A `humanTask` has either `flowable:assignee` or `flowable:candidateGroups` (a declared group),
+  not both, and no `candidateUsers`; a `flowable:formKey` names an entry in `taskForms`.
+- A `decisionTask` is blocking, names an active package decision in `<decisionRefExpression>`,
+  and has no `flowable:*` attributes. The decision sees **only the inputs you map** and only
+  **mapped outputs** come back as case variables; without mappings it is evaluated with nothing
+  and its result is dropped (the tenant accepts that; `mozaik validate` warns). Map inputs from
+  case variables or fields of them, and outputs by the decision's output names:
+
+  ```xml
+  <decisionTask id="findManager" name="Find the responsible manager" isBlocking="true">
+    <extensionElements>
+      <flowable:in source="input.buildingCode" target="buildingCode"/>
+      <flowable:out source="managerUserId" target="managerUserId"/>
+    </extensionElements>
+    <decisionRefExpression>rentals.building-manager</decisionRefExpression>
+  </decisionTask>
+  ```
+
+  Declare an output a timer or task reads (`managerUserId`, a computed date) in `variables`
+  too, so its name is known before the decision has run.
+- A timer reads a declared date variable: `<timerExpression>${followUpDate}</timerExpression>`.
+  Event listeners are plain `eventListener` elements, one per `events` entry.
+- Not allowed: `task`, `caseTask`, `discretionaryItem`, `userEventListener`, and any extension
+  other than `flowable:in` and `flowable:out`.
+- Reserved, and refused as names in form `variables`, `outputBindings` and `dateBindings`:
+  `input`, `sourceFileIds`, `_submission`, `caseId`, `tenantId`, `actorUserId`, `ownerUserId`,
+  `dossierId`, `configurationId`, and any name starting with `_`.
+
+### Variables in the process
+
+When a case starts, the platform sets the case type's `variables`, the start form's bindings,
+`input` (the whole start input), `caseId`, `dossierId`, `actorUserId` (the person who started
+the case), `configurationId` and `sourceFileIds`. A process started by a process task receives
+only `caseId`, `configurationId` and the business key (`case:<caseId>`) by itself. Pass anything
+else in with `flowable:in`, and return values with `flowable:out`. Always pass `actorUserId` on
+under its own name: four-eyes approvals and `platform.documentGeneration.createForCase` need it.
+
+```xml
+<processTask id="approval" name="Approve the purchase" isBlocking="true"
+             flowable:sameDeployment="true" flowable:inheritBusinessKey="true">
+  <extensionElements>
+    <flowable:in sourceExpression="${input.amount}" target="amount"/>
+    <flowable:in source="actorUserId" target="requesterUserId"/>
+    <flowable:in source="actorUserId" target="actorUserId"/>
+    <flowable:out source="decision" target="decision"/>
+  </extensionElements>
+  <processRefExpression>purchases.purchase-approval</processRefExpression>
+</processTask>
+```
+
+In the process, `${variables.caseId}` is the case id that
+`platform.case.updateData` needs; a case's business data starts at revision `0`, and each
+update must pass the current revision. When the plan ends because its process ended, the case
+currently keeps the status `IN_PROGRESS` until something else happens to it (a task, a timer);
+do not rely on `RESOLVED` to list finished cases yet, record the outcome in `businessData` and
+filter on it. Likewise, do not make a later plan item wait for a process task to
+complete (a sentry `onPart` on its `complete` event): a process task whose process waits on a
+`completion="async"` action was seen to stay `active` after the process ended, so the waiting
+item never starts, without an error. Start later steps from a timer, from a human task's
+completion, or from the process itself (it can create the tasks), and keep the dependency there. A complete case is in
+[purchase-request-package](../../examples/purchase-request-package/).
+
+### Timers, stages and conditions in a plan
+
+A plan can do more than run one process task. The pattern below was tried on a tenant (an
+onboarding case): a stage per department; inside it, the department's task, a timer at a date
+computed by `inputDateBindings`, and a "late" task for HR that starts when the timer fires and
+ends by itself once the department's task completes. An `ifPart` sentry on a case variable picks
+one of several tasks (here by office); the stage completes with its task (`autoComplete`).
+
+```xml
+<stage id="itStage" name="IT" autoComplete="true">
+  <planItem id="pi_it_de" definitionRef="it_de"><entryCriterion id="ec_it_de" sentryRef="s_it_de"/></planItem>
+  <planItem id="pi_it_en" definitionRef="it_en"><entryCriterion id="ec_it_en" sentryRef="s_it_en"/></planItem>
+  <planItem id="pi_itDeadline" definitionRef="itDeadline"/>
+  <planItem id="pi_itLate" definitionRef="itLate">
+    <entryCriterion id="ec_itLate" sentryRef="s_itLate"/>
+    <exitCriterion id="xc_itLate_de" sentryRef="s_itDone_de"/>
+    <exitCriterion id="xc_itLate_en" sentryRef="s_itDone_en"/>
+  </planItem>
+  <sentry id="s_it_de"><ifPart id="if_it_de"><condition><![CDATA[${office == 'Zurich'}]]></condition></ifPart></sentry>
+  <sentry id="s_it_en"><ifPart id="if_it_en"><condition><![CDATA[${office != 'Zurich'}]]></condition></ifPart></sentry>
+  <sentry id="s_itLate"><planItemOnPart id="op_itLate" sourceRef="pi_itDeadline"><standardEvent>occur</standardEvent></planItemOnPart></sentry>
+  <sentry id="s_itDone_de"><planItemOnPart id="op_itDone_de" sourceRef="pi_it_de"><standardEvent>complete</standardEvent></planItemOnPart></sentry>
+  <sentry id="s_itDone_en"><planItemOnPart id="op_itDone_en" sourceRef="pi_it_en"><standardEvent>complete</standardEvent></planItemOnPart></sentry>
+  <humanTask id="it_de" name="IT: Laptop und Konten vorbereiten" flowable:candidateGroups="onboarding.it" flowable:formKey="it-de"/>
+  <humanTask id="it_en" name="IT: prepare laptop and accounts" flowable:candidateGroups="onboarding.it" flowable:formKey="it-en"/>
+  <timerEventListener id="itDeadline" name="Ready-by date"><timerExpression>${readyBy}</timerExpression></timerEventListener>
+  <humanTask id="itLate" name="Late: IT" flowable:candidateGroups="onboarding.hr" flowable:formKey="late-it"/>
+</stage>
+```
+
+- Every element id, sentry and criterion included, is unique in the whole file.
+- `office` is a start-form value bound with `outputBindings`; `readyBy` comes from
+  `inputDateBindings` (calendar offsets only). A timer whose date has passed fires at once.
+- Each `formKey` names a `taskForms` entry of the case type. A plan whose last step must still
+  happen after everything is done (a reminder on the start date) sets `autoComplete="false"` on
+  the `casePlanModel`.
+- Do not hang later items on a process task's `complete` (see above); start them from timers
+  and human tasks as here.
+- A stage with `autoComplete="true"` completes as soon as nothing in it is active: a timer
+  waiting to fire does not hold it open, and neither does a task still waiting for its entry
+  criterion. The example works because a task is active in it. A stage that holds only a timer
+  and the task the timer starts needs `autoComplete="false"` (and an exit criterion), or it ends
+  at once and terminates both, with no error.
+- A timer is scheduled when its stage becomes active, not when an entry criterion of a sibling
+  is met: a timer whose date comes from a later task (a review date set at approval) belongs in a
+  stage entered after that task. Its variable must exist when the stage starts, or the case
+  fails (`Unknown property`), which only `export_diagnostics` shows.
+- A repeating stage (`<itemControl><repetitionRule/></itemControl>`) needs an entry criterion.
+  Without one it restarts as soon as it completes, the case stops moving and nothing reports an
+  error.
 
 ## Case presentation and task workspaces
 
@@ -189,8 +314,11 @@ no document, multiple open tasks, read-only history and a user with restricted a
 
 Keep business progress in the case. `businessLifecycle` binds a `stageVariable`,
 `initialStage`, and `stages` (each with `key`, `label`, optional `tone`, `terminal`
-and `taskFormKeys`). An active configured task form selects its stage; otherwise
-the latest acknowledged stage variable applies. `engineStages` may map native
+and `taskFormKeys`). An active configured task form selects its stage (the first stage, in declared
+order, whose `taskFormKeys` holds an active task's form); otherwise the stage variable
+applies. The lifecycle reads only the case type's `variables` defaults and what completed
+**case tasks** wrote (their form `outputBindings`, `dateBindings` and outcome `variables`):
+a start form's `inputDateBindings` and a process task's `flowable:out` are not visible to it. `engineStages` may map native
 terminal states such as `TERMINATED` to an authored terminal business stage.
 Form `variables` and decision outcome `variables` set stages without parsing labels.
 Undeclared stage values or task forms fail package validation.
@@ -201,6 +329,13 @@ reads the case's current variables, whatever set them: initial `variables`, task
 completions, `inputDateBindings`, or a process or decision task's `flowable:out`
 (a process that returns a new stage moves the business stage). Only text, number,
 boolean and date values bind; structured values do not.
+Case business data has no date type, so `response_due_at` is the one date of your own a CASE
+view can filter with relative dates. That makes it the way to list cases by a business date
+("contracts ending in the next 6 months", "leases ending within 3 months"): take the date from the start form
+(`inputDateBindings`) or a first case task (`dateBindings`, offset `P0D`), name that variable as
+`responseDueAtVariable`, and filter the view on `response_due_at` with
+`{"kind": "relativeDate", "offset": "P0D"}` to `{"kind": "relativeDate", "offset": "P6M"}`. Label
+the column for the business ("Contract ends"); the field keeps its name.
 `followUpTaskFormKey` identifies the real workflow follow-up task; it does not
 create one. The header reads this projection. CASE views support `business_stage`,
 `business_stage_label`, `sent_at`, `recipient`, `response_due_at`, `last_reminder_at`
@@ -208,10 +343,13 @@ and `follow_up_status` (`NONE`, `WAITING`, `DUE`). Indexing is asynchronous.
 
 A form's `dateBindings` maps variable names to `{sourcePointer?, offset}`. The
 source is a date-time or a date (`2027-03-31`, the start of that day in the tenant's
-time zone) in the submitted input; missing/empty input uses the single server
-submission timestamp. `offset` is a signed ISO-8601 calendar period or duration,
+time zone) in the submitted input. **A missing or empty source uses the submission time
+instead**, so an optional date (a deadline only some letters have) still yields a date: "now
+minus 7 days" sorts first in a due-date view. Record whether the source was given (an indexed
+boolean) and filter on it. `offset` is a signed ISO-8601 calendar period or duration,
 at most 3660 days either way: `P7D`, `P1M` (a calendar month), `PT4H`, and `-P30D`
-for 30 days *before* the source. Example:
+for 30 days *before* the source. Offsets are calendar time: no business calendar applies, so
+"5 working days before" cannot be computed. Example:
 `"responseDue":{"sourcePointer":"/sentAt","offset":"P7D"}`.
 
 Dates can also be computed when the case starts: the type's `inputDateBindings`

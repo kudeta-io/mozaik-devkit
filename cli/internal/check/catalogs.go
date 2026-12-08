@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -16,6 +17,7 @@ import (
 type Catalogs struct {
 	actions map[string]bool
 	tools   []string
+	icons   map[string]bool
 }
 
 // LoadCatalogs reads catalogs/ from a kit's documentation. A kit without them yields nil, and the
@@ -43,6 +45,15 @@ func LoadCatalogs(docs fs.FS) (*Catalogs, error) {
 	for _, tool := range tools.Tools {
 		c.tools = append(c.tools, tool.Name, tool.LegacyName)
 	}
+	var icons struct {
+		Icons []struct{ Key string } `json:"icons"`
+	}
+	if data, err := fs.ReadFile(docs, "catalogs/icons.json"); err == nil && json.Unmarshal(data, &icons) == nil && len(icons.Icons) > 0 {
+		c.icons = map[string]bool{}
+		for _, icon := range icons.Icons {
+			c.icons[icon.Key] = true
+		}
+	}
 	return c, nil
 }
 
@@ -60,6 +71,60 @@ func (r *run) checkActionKey(file, at, key string) {
 	}
 	r.issues = append(r.issues, Issue{File: r.name(file), Path: at, Keyword: "catalog",
 		Message: "unknown platform action " + key + catalogHint, Severity: Warning})
+}
+
+// checkIcons warns about an icon key the kit's icon catalog does not list: the workspace then
+// shows a default icon without saying so. Services have a closed list their schema checks.
+func (r *run) checkIcons(file, at string, value any) {
+	if r.c.catalogs == nil || r.c.catalogs.icons == nil {
+		return
+	}
+	switch v := value.(type) {
+	case map[string]any:
+		for name, child := range v {
+			if icon, ok := child.(string); ok && name == "icon" && icon != "" && !r.c.catalogs.icons[icon] {
+				r.issues = append(r.issues, Issue{File: r.name(file), Path: at + "/icon", Keyword: "catalog",
+					Message: "unknown icon key " + icon + ": the workspace shows a default icon instead; catalogs/icons.json lists the keys" +
+						r.c.catalogs.nearIcons(icon), Severity: Warning})
+				continue
+			}
+			r.checkIcons(file, at+"/"+name, child)
+		}
+	case []any:
+		for i, child := range v {
+			r.checkIcons(file, at+"/"+strconv.Itoa(i), child)
+		}
+	}
+}
+
+// nearIcons suggests the catalog keys that share most words with an unknown one ("folder"
+// gives folder-open, "check-circle" gives circle-check), or nothing.
+func (c *Catalogs) nearIcons(unknown string) string {
+	words := map[string]bool{}
+	for _, w := range strings.Split(unknown, "-") {
+		words[w] = true
+	}
+	best, found := 0, []string{}
+	for key := range c.icons {
+		shared := 0
+		for _, w := range strings.Split(key, "-") {
+			if words[w] {
+				shared++
+			}
+		}
+		switch {
+		case shared == 0 || shared < best:
+		case shared > best:
+			best, found = shared, []string{key}
+		default:
+			found = append(found, key)
+		}
+	}
+	if len(found) == 0 || len(found) > 4 {
+		return ""
+	}
+	sort.Strings(found)
+	return " (did you mean " + strings.Join(found, " or ") + "?)"
 }
 
 // checkTools warns about an agent's enabledTools rule that matches no known tool. Rules are

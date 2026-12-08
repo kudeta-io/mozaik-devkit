@@ -1,0 +1,33 @@
+{
+  "key": "invoices.book-invoice",
+  "label": "Book supplier invoice",
+  "type": "human",
+  "assignment": {
+    "assigneeQueueKey": "invoice-booking"
+  },
+  "subject": {
+    "objectType": "FILE",
+    "objectId": "${variables.fileId}",
+    "required": true
+  },
+  "presentation": {
+    "viewer": "document-task"
+  },
+  "completion": {
+    "outcomes": [
+      {
+        "key": "booked",
+        "label": "Booked",
+        "status": "DONE",
+        "tone": "success"
+      },
+      {
+        "key": "cannot-book",
+        "label": "Cannot book",
+        "status": "DONE",
+        "tone": "danger",
+        "requiresComment": true
+      }
+    ]
+  }
+}

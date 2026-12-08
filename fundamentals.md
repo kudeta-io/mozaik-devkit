@@ -17,6 +17,8 @@ project holds that configuration as JSON files, not application code.
 - A **definition** is one JSON object in one file. The file name is only for people; the
   `key` (or the identity field the concept declares) is what counts. When the module declares a
   `definitionNamespace`, every key starts with it: `base.supplier-invoice` in namespace `base`.
+  A module without one keeps plain keys (as in the gmail-intake example); give new modules a
+  namespace, and put `authorization` in a module without one.
 - Definitions refer to each other by exact key: a document type lists the term keys of its
   fields, a task names its form, a schedule names an action. A key that does not resolve fails
   the tenant's validation.
@@ -24,7 +26,7 @@ project holds that configuration as JSON files, not application code.
   where it is present. AI configuration, authorization and translations are
   documents rather than collections; see their pages.
 
-`schema/definition-sources.json` in the reference kit lists every concept with its directory
+[definition-sources.json](contracts/schema/definition-sources.json) lists every concept with its directory
 layout, identity field and item schema. Each concept has a page in `docs/concepts/`.
 
 ## What the platform does without configuration
@@ -46,7 +48,9 @@ default pipeline still indexes documents for full-text search.
 2. **Validate:** `mozaik validate` checks structure and schemas locally, then has the tenant
    validate the configuration (references, composition, processes, generated documents). Only
    the tenant's verdict counts. Run it before and after every change.
-3. **Push:** `mozaik push` stores the project as a new, inactive version on the tenant.
+3. **Push:** `mozaik push` stores the project as a new, inactive version on the tenant. Raise
+   `metadata.version` in `package-manifest.json` before each push of changed content: a version
+   label holds one content.
 4. **Seed:** `mozaik seed` creates the people and groups the version's organization seeds name
    and the tenant lacks. It never changes what the tenant has.
 5. **Review:** `mozaik review` shows what activating the version would change and what blocks it.

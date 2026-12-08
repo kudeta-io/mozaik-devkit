@@ -40,11 +40,22 @@ const (
 )
 
 // Error is a failure to show the user as is.
-type Error struct{ Message string }
+type Error struct {
+	Message string
+	// Maintenance: the tenant refused because it is in configuration maintenance.
+	Maintenance bool
+}
+
+// InMaintenance tells whether err is the tenant's refusal while it is in configuration
+// maintenance (HTTP 503 TENANT_MAINTENANCE).
+func InMaintenance(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Maintenance
+}
 
 func (e *Error) Error() string { return e.Message }
 
-func fail(format string, args ...any) error { return &Error{fmt.Sprintf(format, args...)} }
+func fail(format string, args ...any) error { return &Error{Message: fmt.Sprintf(format, args...)} }
 
 // ConfigHome is where sign-ins are kept: MOZAIK_CONFIG_HOME, else ~/.config/mozaik on
 // macOS and Linux (XDG_CONFIG_HOME when set) and %AppData%\mozaik on Windows.
@@ -141,6 +152,11 @@ var request = func(method, target string, body []byte, headers map[string]string
 }
 
 func decoded(r response, what string, target any) error {
+	if r.status == 503 && strings.Contains(string(r.body), "TENANT_MAINTENANCE") {
+		return &Error{Message: what + " failed: the tenant is in configuration maintenance. An activation " +
+			"is running, or it stopped after it had changed the tenant; `mozaik activate --yes` resumes it " +
+			"(it finds the stopped version itself)", Maintenance: true}
+	}
 	if r.status >= 400 {
 		detail := ""
 		var parsed map[string]any
@@ -596,9 +612,15 @@ func (t HTTP) Create(pkg []byte) (Entry, error) {
 
 // PackageKey is the key a package declares in its manifest, or "" when it cannot be read.
 func PackageKey(source []byte) string {
+	key, _ := packageIdentity(source)
+	return key
+}
+
+// packageIdentity reads metadata.key and metadata.version from the package manifest.
+func packageIdentity(source []byte) (string, string) {
 	z, err := zip.NewReader(bytes.NewReader(source), int64(len(source)))
 	if err != nil {
-		return ""
+		return "", ""
 	}
 	for _, f := range z.File {
 		if f.Name != "package-manifest.json" {
@@ -606,20 +628,25 @@ func PackageKey(source []byte) string {
 		}
 		r, err := f.Open()
 		if err != nil {
-			return ""
+			return "", ""
 		}
 		defer r.Close()
 		var manifest struct {
 			Metadata struct {
-				Key string `json:"key"`
+				Key     string `json:"key"`
+				Version any    `json:"version"`
 			} `json:"metadata"`
 		}
 		if json.NewDecoder(io.LimitReader(r, 4<<20)).Decode(&manifest) != nil {
-			return ""
+			return "", ""
 		}
-		return manifest.Metadata.Key
+		version := ""
+		if manifest.Metadata.Version != nil {
+			version = fmt.Sprint(manifest.Metadata.Version)
+		}
+		return manifest.Metadata.Key, version
 	}
-	return ""
+	return "", ""
 }
 
 // sameKey lists the stored configurations of this package key, the active one first.
@@ -697,7 +724,8 @@ func Status(c Client, source []byte) (*ojson.Object, error) {
 	case key != "" && keyed(list) && len(sameKey(list, key)) == 0:
 		// Nothing of this package is on the tenant yet, e.g. a new tenant with its starter.
 		result.Set("state", "NEW").Set("note", "the tenant has no configuration with key "+key+
-			" yet; `mozaik push` stores it as a new configuration")
+			" yet; `mozaik push` stores it as a new configuration beside the active one, and activating it"+
+			" replaces the active configuration (nothing of the active one stays in effect)")
 	default:
 		result.Set("state", "CHANGED")
 	}
@@ -774,6 +802,9 @@ func Push(c Client, source []byte, sourceID string) (*ojson.Object, error) {
 		}
 	} else if chosen = active(list); chosen == nil {
 		return nil, fail("No source configuration; pass --from <configuration id>")
+	}
+	if _, version := packageIdentity(source); version != "" && version == fmt.Sprint(chosen.Configuration.VersionLabel) {
+		return nil, fail("Version %s of this package is already stored with other content; raise metadata.version in package-manifest.json (for example to the next patch version) and push again", version)
 	}
 	snapshot, err := c.Push(chosen.Configuration.ID, chosen.Revision, built)
 	if err != nil {
@@ -1040,6 +1071,11 @@ var (
 // change of a step's state.
 func Activate(c Activator, id string, confirm func(Review) error, progress func(string)) (*ojson.Object, error) {
 	review, err := c.Review(id)
+	if InMaintenance(err) {
+		// The tenant reviews nothing while in maintenance, but its operations stay reachable:
+		// resume the stopped activation with the proof it was started with.
+		return resume(c, id, progress, err)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -1090,6 +1126,68 @@ func Activate(c Activator, id string, confirm func(Review) error, progress func(
 		return nil, fail("The tenant finished publishing but reports %s as active; check `mozaik status`", after.ActiveConfigurationID)
 	}
 	return result.Set("state", "ACTIVATED").Set("previousActiveConfigurationId", nilIfEmpty(value(proof.ExpectedActive))), nil
+}
+
+// resume restarts the runtime preparation and publication of a version whose activation
+// stopped while the tenant was in maintenance, bound to the revision, package hash and active
+// configuration the stopped operation was started with.
+func resume(c Activator, id string, progress func(string), refused error) (*ojson.Object, error) {
+	history, err := c.Operations(id)
+	if err != nil {
+		return nil, err
+	}
+	stopped := latest(history, "PREPARE_RUNTIME", nil)
+	if stopped == nil || stopped.State == "SUCCEEDED" && latest(history, "PUBLISH", nil) != nil {
+		return nil, fail("%v; version %s has no stopped activation to resume, so another version holds the maintenance", refused, id)
+	}
+	s, err := c.Snapshot(id)
+	if err != nil {
+		return nil, err
+	}
+	proof := Proof{Revision: stopped.Revision, PackageHash: stopped.PackageHash, ExpectedActive: stopped.ExpectedActiveConfigurationID}
+	if progress != nil {
+		progress(fmt.Sprintf("The tenant is in maintenance: resuming the stopped activation of %s (%s)",
+			firstOf(fmt.Sprint(s.Configuration.VersionLabel), id), firstOf(stopped.ErrorCode, stopped.State)))
+	}
+	for _, kind := range Steps[1:] {
+		if _, err := step(c, id, kind, proof, history, progress); err != nil {
+			return nil, fail("%v\nThe tenant stays in maintenance. If it stops the same way again, only a platform "+
+				"administrator can release it: report the failure code and stop changing the configuration", err)
+		}
+	}
+	after, err := c.Snapshot(id)
+	if err != nil {
+		return nil, err
+	}
+	if after.ActiveConfigurationID != id {
+		return nil, fail("The tenant finished publishing but reports %s as active; check `mozaik status`", after.ActiveConfigurationID)
+	}
+	return ojson.O("configurationId", id, "versionLabel", s.Configuration.VersionLabel).Set("state", "ACTIVATED").
+		Set("previousActiveConfigurationId", nilIfEmpty(value(proof.ExpectedActive))), nil
+}
+
+// Stopped names the version whose activation holds the tenant in maintenance: the newest
+// version, not active, whose runtime preparation did not succeed. It reads only what the
+// tenant serves during maintenance.
+func Stopped(c Activator) (string, error) {
+	list, err := c.Configurations()
+	if err != nil {
+		return "", err
+	}
+	for i := len(list) - 1; i >= 0; i-- {
+		e := list[i]
+		if e.Configuration.ID == "" || e.Configuration.ID == e.ActiveConfigurationID || e.Configuration.Status == "ARCHIVED" {
+			continue
+		}
+		history, err := c.Operations(e.Configuration.ID)
+		if err != nil {
+			continue
+		}
+		if op := latest(history, "PREPARE_RUNTIME", nil); op != nil && op.State != "SUCCEEDED" {
+			return e.Configuration.ID, nil
+		}
+	}
+	return "", fail("The tenant is in configuration maintenance, but no stored version has a stopped activation; ask a platform administrator")
 }
 
 // latest is the newest operation of a kind (for a proof, unless nil) that is not stale.

@@ -1,0 +1,8 @@
+{
+  "key": "invoices.currency",
+  "label": "Currency",
+  "description": "ISO 4217 currency code of the invoice total, for example CHF or EUR",
+  "valueType": "TEXT",
+  "filterable": true,
+  "groupable": true
+}

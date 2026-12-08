@@ -1,0 +1,6 @@
+{
+  "key": "invoices.accounting",
+  "type": "GROUP",
+  "name": "Accounting",
+  "description": "Handles document intake problems and books invoices."
+}

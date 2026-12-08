@@ -1,0 +1,9 @@
+{
+  "key": "invoices.supplier",
+  "label": "Supplier",
+  "description": "Name of the company that issued the invoice",
+  "valueType": "TEXT",
+  "filterable": true,
+  "sortable": true,
+  "groupable": true
+}

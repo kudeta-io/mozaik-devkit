@@ -46,7 +46,7 @@ Full contract: [lists schema](../../contracts/schema/modules/lists.schema.json).
 
 ## Connects to
 
-- [Terms](terms.md) — `listId` takes a term's choices from the list.
+- [Terms](terms.md) — a term can name a list with `listId`; document metadata still takes its choices from the term's `enumValues`.
 - [Task definitions](task-definitions.md) — `form.fields[].listId` and `completion.outcomesListId` read choices from a list.
 - [Integrations](integrations.md) — `provider.connectionKey` names the connection of an `HTTP_QUERY` list.
 - [Catalogs](catalogs.md) — use a catalog instead when selections are business records.

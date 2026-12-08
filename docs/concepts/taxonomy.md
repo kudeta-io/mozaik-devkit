@@ -29,7 +29,7 @@ Nodes have stable keys and may reference a parent through `parentKey`, forming a
 - `parentKey`: the parent node's key; omit for a root. The parent must exist in the composed configuration.
 - `sortOrder`: position among siblings.
 - `status`: `ACTIVE` (default) or `INACTIVE`.
-- `icon`: a stable lower-case icon key from the shared Mozaik icon set; omit for the default taxonomy icon.
+- `icon`: a key from the [icon catalog](../../catalogs/icons.json); omit for the default taxonomy icon.
 - `iconColor`: a hexadecimal web color (`#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`); omit to inherit the theme color.
 
 ## Appearance

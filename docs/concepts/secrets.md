@@ -7,7 +7,7 @@ description: "The secrets concept declares the identities of confidential values
 
 The secrets concept declares the identities of confidential values required by an installation. Use it whenever a provider or connector needs a credential: the tenant's AI provider key, an integration's API key or database password, an ePost key. The package declares the key; the value never enters the package.
 
-The concept uses `settings.json` for its API version/kind and one keyed declaration per file. Other definitions refer to the secret's key. A tenant owner or administrator supplies the value on the tenant with `mozaik secret set <key>` (from a file, standard input, or typed without being shown; never on the command line). `mozaik secret list` shows which declared secrets have a value, and `mozaik secret unset <key>` removes one; values are never read back. A step that needs a missing value fails with the secret's key, so set values before activating or testing.
+The concept uses `settings.json` for its API version/kind and one keyed declaration per file. Other definitions refer to the secret's key. A tenant owner or administrator supplies the value on the tenant with `mozaik secret set <key>` (from a file, standard input, or typed without being shown; never on the command line). `mozaik secret list` shows which declared secrets have a value, and `mozaik secret unset <key>` removes one; values are never read back. A step that needs a missing value fails with the secret's key, so set values before activating or testing. `mozaik secret` acts on the active configuration. A version that adds a **required** secret cannot be activated until its value is set (`secret.missing`): push it, then `mozaik secret set <key> --version <configurationId>` with the id `push` printed, then activate.
 
 **Example file:** `src/secrets/settings.json`.
 
@@ -26,9 +26,23 @@ The concept uses `settings.json` for its API version/kind and one keyed declarat
 
 ```json
 {
-  "key": "office.erp-api-key"
+  "apiVersion": "mozaik.kudeta.io/secret-definition/v1",
+  "kind": "SecretDefinition",
+  "key": "office.erp-api-key",
+  "name": "ERP API key",
+  "description": "Key the ERP feed signs in with.",
+  "type": "API_KEY",
+  "required": true,
+  "scope": "TENANT",
+  "valueProvisioning": { "strategy": "PLACEHOLDER" }
 }
 ```
+
+`name` and `type` are required by the tenant even though the schema asks only for `key`: a
+declaration without them is dropped when the package is stored, and activation then stops with
+`SECRET_DEFINITION_NOT_IMPORTED` ("A required live resource could not be verified for reuse").
+`mozaik validate` reports a declaration that lacks them. Keep `valueProvisioning.strategy`
+`PLACEHOLDER`: any other strategy blocks activation.
 
 **Keep the boundary clear.** Never put real tokens, passwords or client secrets in examples, resources, source control or prompts. A keyed declaration is not an installed value or a connectivity test. Mailbox OAuth for [sources](sources.md) is authorized on the tenant and is not a declared secret.
 

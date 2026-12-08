@@ -1,0 +1,11 @@
+{
+  "key": "invoices.intervention",
+  "label": "Intake intervention",
+  "type": "DMN",
+  "resource": "resources/intervention.dmn",
+  "decisionKey": "invoices.intervention",
+  "version": "1",
+  "status": "ACTIVE",
+  "inputSchemaRef": "invoices.routing-facts",
+  "outputSchemaRef": "invoices.routing-result"
+}

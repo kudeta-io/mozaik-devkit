@@ -147,7 +147,7 @@ func TestDatasetImportRecognisesARerunAndReportsRejectedLines(t *testing.T) {
 	os.WriteFile("tasks.json", []byte(`[{"id":1},{"id":2,"due":"soon"}]`), 0o644)
 	d.status = "COMMITTED"
 	if err := a.run([]string{"dataset", "import", "pilotage", "tasks", "tasks.json", "--yes"}); err != nil ||
-		!strings.Contains(out.String(), "Already imported") || len(d.batches) != 0 {
+		!strings.Contains(out.String(), "Nothing imported") || strings.Contains(out.String(), "committed") || len(d.batches) != 0 {
 		t.Fatal(err, out.String())
 	}
 	d.status, d.begun = "", nil

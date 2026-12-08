@@ -40,6 +40,23 @@ Each entity references an [entity type](entity-types.md) and supplies a display 
 
 **Keep the boundary clear.** Do not confuse seed IDs with live record IDs, or assume a seeded record is enrolled in a catalog: catalog membership is a separate operation. Attribute keys and value types must match the entity type.
 
+**Write each value as its type expects.** Seeds are created during activation, after the tenant
+is paused; a value the type refuses stops the activation halfway and leaves the tenant in
+maintenance, and the tenant's validation does not compare seed values with their type.
+`mozaik validate` does (locally), so run it before every push. The formats:
+
+| `valueType` | Seed value |
+|---|---|
+| `DECIMAL` | a **string** of digits with an optional point, at most `decimalScale` decimals: `"82.5"`, never the JSON number `82.5` |
+| `NUMBER` | a number (`3`) or a numeric string |
+| `DATE` | `"YYYY-MM-DD"` |
+| `BOOLEAN` | `true` or `false` |
+| `EMAIL` | an e-mail address |
+| `SELECT` | one of the attribute's `enumValues`, exactly |
+| `TEXT`, `TEXTAREA`, `PHONE`, `IDENTIFIER` | a string |
+
+Every `required` attribute needs a value, and an attribute the type does not declare is refused.
+
 Full contract: [entitySeeds schema](../../contracts/schema/modules/entity-seeds.schema.json).
 
 ## Connects to

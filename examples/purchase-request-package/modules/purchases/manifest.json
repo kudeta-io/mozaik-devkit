@@ -1,0 +1,17 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-module/v1",
+  "kind": "TenantConfigurationModule",
+  "metadata": {
+    "key": "purchase-requests",
+    "name": "Purchase requests"
+  },
+  "definitionNamespace": "purchases",
+  "definitions": {
+    "services": "src/services",
+    "caseTypes": "src/case-types",
+    "bpmnDefinitions": "src/bpmn-definitions",
+    "taskDefinitions": "src/task-definitions",
+    "organizationSeeds": "src/organization-seeds",
+    "views": "src/views"
+  }
+}

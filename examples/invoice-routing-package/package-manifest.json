@@ -1,0 +1,16 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-package/v2",
+  "kind": "TenantConfigurationPackage",
+  "metadata": {
+    "key": "invoice-routing-example",
+    "name": "Invoice routing example",
+    "version": "1.0.0"
+  },
+  "modules": [
+    {
+      "namespace": "invoices",
+      "key": "invoice-routing",
+      "path": "modules/invoices"
+    }
+  ]
+}

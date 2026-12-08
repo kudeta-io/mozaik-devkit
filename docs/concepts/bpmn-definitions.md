@@ -72,13 +72,56 @@ generation's `processKey`; its preparation, review and rendering steps are descr
 customer acceptance are distinct steps. Do not replace one with another.
 
 A service task calls a platform action through a `<mozaik:action key="...">` extension
-with an `<mozaik:input>` JSON binding. A `<mozaik:result>` (or `<mozaik:failure>`) binding
-copies the action's output into process variables when the action's message arrives, so it
-needs a message name: `successMessage` (or `failureMessage`) on the action,
-`messageName` on the binding, or `completion="async"` for the platform's own completion
-message. Without one, `mozaik validate` reports
-`bpmn.workflowAction.result.successMessage.missing`; the runtime would refuse the
-deployment at activation.
+with an `<mozaik:input>` JSON binding. Every action is queued, even one the catalog marks
+`SYNC`: the service task only sends the request. Set `completion="async"` on the action so the
+process waits at the task until the action has finished, then continues:
+
+```xml
+<serviceTask id="decide" name="Is a partner needed?">
+  <extensionElements>
+    <mozaik:action key="platform.decision.evaluate" completion="async">
+      <mozaik:input>{"decisionKey": "onboarding.partner-approval", "variables": {"country": "${variables.country}"}}</mozaik:input>
+      <mozaik:result>{"partnerRequired": "${result.partnerRequired}"}</mozaik:result>
+    </mozaik:action>
+  </extensionElements>
+</serviceTask>
+```
+
+Each key of the `<mozaik:result>` binding becomes a process variable; without a binding the
+process gets `result`, `actionKey` and `workflowActionRequestId`.
+
+**Template expressions.** The two bindings see different things:
+
+| Binding | Can read |
+| --- | --- |
+| `<mozaik:input>` | `variables` (the process variables), `businessKey`, `bpmnElementId`, `actionKey` |
+| `<mozaik:result>`, `<mozaik:failure>` | `result` (the action's output), `input` (what was sent), `error`, `actionRequest` |
+
+So `${variables.x}` inside `<mozaik:result>` is always empty: use `${input.x}` for a value you
+sent. A path is dotted, and a number picks a list item: `${result.hits.0.id}`. There is no
+bracket syntax, so a map key that itself contains a dot, such as the namespaced term key
+`base.property-manager` under `metadata`, cannot be read. A missing path renders as an empty
+string, never an error. When the whole value is one `${...}`, it keeps its type (a number stays
+a number, a map stays a map); text with an expression inside becomes a string. A `<mozaik:failure>` binding does the same for `error`. The
+alternatives, `successMessage` (or `failureMessage`) on the action or `messageName` on the
+binding, only send a message to the process's business key: the process then needs its own
+message catch event to wait for it. A result binding without any of the three fails
+`mozaik validate` with `bpmn.workflowAction.result.successMessage.missing`.
+
+The keys inside `<mozaik:input>` (`decisionKey`, `agentKey`, `caseId`, ...) are not checked by
+validation: a mistyped key validates and fails only when the action runs. Copy them from the
+definitions they name.
+
+**Task outcomes in the process.** Completing a user task bound to a task definition copies the
+chosen outcome's `variables` into the process, together with `taskOutcome` (the outcome key),
+`taskComment` and `completedByUserId`. A gateway branches on them:
+`${decision == 'approved'}` or `${taskOutcome == 'approved'}`.
+
+**Assigning a user task to a person.** A task definition's `assignment` names groups, queues
+or a fixed user. To give a task to someone known only at run time, such as the person who
+started the case, set `flowable:assignee` on the BPMN user task to one plain variable that
+holds a user id or principal key: `<userTask id="placeOrder" flowable:assignee="${requesterUserId}"/>`
+(see [variables from a case](case-types.md#variables-in-the-process)).
 
 Some actions run only from a [schedule](schedules.md) and refuse any other caller:
 `platform.case.start`, `platform.case.startForEach`, `platform.case.checkServiceLevels`
@@ -92,7 +135,9 @@ actions authors use most: `platform.task.create`, `platform.notification.create`
 `platform.integration.outbound`, `platform.search.query`, `platform.decision.evaluate`,
 `platform.workflow.startProcess`, `platform.catalog.createRecord`, `platform.case.start`,
 `platform.case.updateData`, `platform.dataset.runFeed` and `platform.agent.run`. An action
-without them is not described yet: do not guess its fields. To call an external HTTP API, see
+without them is not described yet: do not guess its fields. `platform.agent.run` is currently
+refused when it runs from a process or a schedule (`ROUTED_WORKFLOW_CONVERSATION_UNQUALIFIED`):
+do not build on it until the tenant's `list_workflow_actions` and a test run show it works. To call an external HTTP API, see
 [Calling an external API from a process](integrations.md#calling-an-external-api-from-a-process).
 
 
@@ -118,8 +163,20 @@ service-level budgets and business workflow completion. Approval gates on busine
 actions are configured on the action, not modelled with loops in the process: see
 [Configurable action approvals](../how-to/approvals.md).
 
-Use the kit's `examples/review-package` for a minimal descriptor/XML/task relationship.
-It is a structural example, not a deployed service workflow. Validate the full package
+**A loop that passes a service task again needs its own scope.** Each action request is keyed by
+the process, the element, the action and the engine execution, and a sequence flow back to an
+earlier element keeps the same execution: the second pass is taken for a replay of the first, so
+the action does not run again and the process waits for good, without an incident. Put the
+repeated steps (for example "search for the report, ask for it, search again") in an embedded
+`subProcess` and loop around the sub-process, which gets a new execution on every pass. An action
+that must repeat in place takes `iterationVariable="<variable>"` on `mozaik:action`, naming a
+whole-number variable that changes on each pass. `mozaik validate` warns about a service task on a
+loop in its own scope.
+
+Use the kit's [purchase-request-package](../../examples/purchase-request-package/) for a
+complete case: a service, a case type with its start form, the CMMN plan, a BPMN process whose
+task outcome drives a gateway, a task for the requester and `platform.case.updateData`.
+`examples/review-package` shows the minimal descriptor, XML and task relationship. Validate the full package
 with `mozaik validate` and report any tenant readiness or external execution still
 untested.
 
@@ -204,12 +261,14 @@ A process user task's assignee is taken, in this order, from:
 3. the bound [task definition](task-definitions.md)'s `assignment`.
 
 So "the manager named in the request approves" is a start-form choice whose values are
-the managers' principal keys (an `enum`; forms have no free person picker), bound into a
-variable, and `flowable:assignee="${manager}"` on that task: one task definition, no
-gateway per manager. Adding a manager changes the choice list, not the process. An
-assignee the directory does not know falls back to the task's candidate group, then to the
-task definition's `assignment`, or leaves the task unassigned; the task's reason then names
-the unknown assignee, so test each choice. There is no fact "the requester is a member of group X" for a decision or a
+the managers' user ids (an `enum`; forms have no free person picker, so people see the ids;
+`mozaik members` prints them), bound into a variable, and `flowable:assignee="${manager}"`
+on that task: one task definition, no gateway per manager. Adding a manager changes the
+choice list, not the process. An assignee the directory does not know falls back to the
+task's candidate group, then to the task definition's `assignment`, or leaves the task
+unassigned; the task's reason then names the unknown assignee, so test each choice. Prefer
+user ids to seeded person keys: a seeded person resolves only once linked to a member who
+has signed in. There is no fact "the requester is a member of group X" for a decision or a
 condition: ask it in the form, and keep `approval.excludes: ["requester"]` on the task
 definition so a wrong answer cannot let people approve their own request.
 
@@ -225,8 +284,31 @@ of the JSON. An expression is a dotted path into `variables` (the process variab
 - Inside a longer string each expression is replaced by its text:
   `"Change for ${variables.clientName}"`.
 - A missing value becomes an empty string. There is no default syntax and no
-  arithmetic; compute such values in the process first.
+  arithmetic; compute such values in the process first. An empty string where an action
+  expects a number (a decision input typed `number`, an amount) fails the action with a bare
+  `HTTP 400`, retried until it opens an incident: make the field required on the form that
+  sets it.
 - Without an `<mozaik:input>` binding the action receives all process variables.
+
+**Reading one document's metadata.** There is no "read document" action, and `platform.search.query`
+cannot select a file by id. A process that knows a `fileId` reads its metadata through
+a `platform.file.updateMetadata` that records something the process needs anyway (for example
+a status field), whose result is the document's whole metadata: input
+`{"fileId": "${variables.fileId}", "actorUserId": "${variables.actorUserId}", "metadata": {"base.approval-status": "pending"}}`
+and `<mozaik:result>{"invoice": "${result.metadata}"}</mozaik:result>` (the catalog publishes no
+schema for it). Keys keep their namespace (`base.total-amount`), which
+templates cannot address because of the dot: pass the result to a [decision](decisions.md) that
+returns plain outputs.
+
+**In a process a case started, give actions that act as a person `completion="async"`.**
+Such a process has no starter of its own: an action that needs an actor (for example
+`platform.case.updateData`) runs as the case's creator only when it is declared
+`completion="async"`; without it the action fails with `WORKFLOW_ACTOR_REQUIRED` on every
+retry. For `platform.case.updateData`, passing `actorUserId` in the input does not help (the
+platform ignores it there). Other actions that act as a person, such as
+`platform.file.updateMetadata`, read it from their input and fail with "userId or actorUserId
+is required" without it: pass `"actorUserId": "${variables.actorUserId}"` (the case hands
+`actorUserId` to its process through `flowable:in`).
 
 The platform always adds `businessKey` (unless the binding sets it), `bpmnElementId`
 and `actionKey` to the input.
@@ -298,4 +380,4 @@ not migrated.
 - [Schedules](schedules.md) — `platform.workflow.startProcess` starts a process on a timer.
 - [Intake profiles](intake-profiles.md) — custom profiles name workflow processes by `workflowProcessKey`.
 - [Integrations](integrations.md) — integration workflow bindings reference a `processKey`.
-- [Document types](document-types.md) — `secondaryWorkflowProcessKey` starts a process for a document type.
+- [Document types](document-types.md) — `secondaryWorkflowProcessKey` names a process a custom intake process can look up and start for a document type; standard ingestion does not start it.

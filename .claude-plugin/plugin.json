@@ -1,6 +1,6 @@
 {
   "name": "mozaik",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The skill, documentation and examples for authoring Mozaik tenant configuration packages.",
   "author": {
     "name": "kudeta.io"

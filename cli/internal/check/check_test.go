@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
+	"sort"
 	"strings"
 	"testing"
 
@@ -204,6 +206,280 @@ func TestToolRulesMatchAsTheRuntimeDoes(t *testing.T) {
 	}
 }
 
+func TestAnEmptyDefinitionFolderIsReportedAsTheTenantDoes(t *testing.T) {
+	dir := example(t, "invoice-routing-package")
+	module := filepath.Join(dir, "modules/invoices")
+	edit(t, filepath.Join(module, "manifest.json"), func(v map[string]any) {
+		v["definitions"].(map[string]any)["views"] = "src/views"
+	})
+	// Only a hidden file: the package does not carry it, so the tenant sees no folder.
+	os.MkdirAll(filepath.Join(module, "src/views"), 0o755)
+	os.WriteFile(filepath.Join(module, "src/views/.keep"), nil, 0o644)
+	issues, err := contracts(t).Package(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) != 1 || issues[0].File != "modules/invoices/src/views" || !strings.Contains(issues[0].Message, "empty folder: views") {
+		t.Fatalf("%+v", issues)
+	}
+}
+
+func TestAuthorizationInANamespacedModuleIsRefusedAsTheTenantDoes(t *testing.T) {
+	dir := example(t, "invoice-routing-package")
+	module := filepath.Join(dir, "modules/invoices")
+	edit(t, filepath.Join(module, "manifest.json"), func(v map[string]any) {
+		v["definitions"].(map[string]any)["authorization"] = "src/authorization.json"
+	})
+	os.WriteFile(filepath.Join(module, "src/authorization.json"), []byte("{}"), 0o644)
+	issues, err := contracts(t).Package(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, i := range issues {
+		if i.File == "modules/invoices/manifest.json" && i.Path == "/definitions/authorization" && strings.Contains(i.Message, "definitionNamespace") {
+			return
+		}
+	}
+	t.Fatalf("%+v", issues)
+}
+
+func TestTranslationKeysOutsideCatalogAndSystemAreRefused(t *testing.T) {
+	keys := propertyKeys("# comment \\\n! other\ncatalog.a.label=A\nbase.nav.work = Work \\\n  continued=not a key\nsystem.x:Y\n\nesc\\=aped=1\n")
+	if want := []string{"catalog.a.label", "base.nav.work", "system.x", "esc=aped"}; !reflect.DeepEqual(keys, want) {
+		t.Fatal(keys)
+	}
+	dir := example(t, "invoice-routing-package")
+	module := filepath.Join(dir, "modules/invoices")
+	edit(t, filepath.Join(module, "manifest.json"), func(v map[string]any) {
+		v["definitions"].(map[string]any)["translations"] = "src/translations"
+	})
+	os.MkdirAll(filepath.Join(module, "src/translations"), 0o755)
+	os.WriteFile(filepath.Join(module, "src/translations/messages.properties"), []byte("catalog.ok=Ok\nbase.nav.work=Work\n"), 0o644)
+	issues, err := contracts(t).Package(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) != 1 || issues[0].Path != "/base.nav.work" || !strings.Contains(issues[0].Message, "must start with catalog.") {
+		t.Fatalf("%+v", issues)
+	}
+}
+
+func TestARepeatedModelIdIsReportedBeforeTheEngineRefusesIt(t *testing.T) {
+	problems := modelProblems([]byte(`<definitions><process id="p"><subProcess id="review">` +
+		`<sequenceFlow id="reviewed"/></subProcess><sequenceFlow id="reviewed"/></process></definitions>`))
+	if len(problems) != 1 || !strings.Contains(problems[0], "reviewed") {
+		t.Fatal(problems)
+	}
+	if problems := modelProblems([]byte(`<a id="x"><b id="y"/></a>`)); len(problems) != 0 {
+		t.Fatal(problems)
+	}
+	if problems := modelProblems([]byte(`<a id="x"><b></a>`)); len(problems) != 1 {
+		t.Fatal(problems)
+	}
+}
+
+func TestAnActionOnALoopInTheSameScopeIsReported(t *testing.T) {
+	model := func(iteration string) []byte {
+		return []byte(`<definitions xmlns:mozaik="urn:m"><process id="p">` +
+			`<serviceTask id="search"><extensionElements><mozaik:action key="platform.search"` + iteration + `/></extensionElements></serviceTask>` +
+			`<exclusiveGateway id="found"/><userTask id="obtain"/>` +
+			`<sequenceFlow id="a" sourceRef="search" targetRef="found"/>` +
+			`<sequenceFlow id="b" sourceRef="found" targetRef="obtain"/>` +
+			`<sequenceFlow id="c" sourceRef="obtain" targetRef="search"/>` +
+			`<subProcess id="round"><serviceTask id="inner"><extensionElements><mozaik:action key="x"/></extensionElements></serviceTask></subProcess>` +
+			`<sequenceFlow id="d" sourceRef="found" targetRef="round"/><sequenceFlow id="e" sourceRef="round" targetRef="found"/>` +
+			`</process></definitions>`)
+	}
+	if problems := loopedActions(model("")); len(problems) != 1 || !strings.Contains(problems[0], "search") {
+		t.Fatal("only the action looped in its own scope is reported", problems)
+	}
+	if problems := loopedActions(model(` iterationVariable="round"`)); len(problems) != 0 {
+		t.Fatal("a counted action is not", problems)
+	}
+}
+
+func TestASecretWithoutNameAndTypeIsReportedBeforeActivationDropsIt(t *testing.T) {
+	dir := example(t, "invoice-routing-package")
+	module := filepath.Join(dir, "modules/invoices")
+	edit(t, filepath.Join(module, "manifest.json"), func(v map[string]any) {
+		v["definitions"].(map[string]any)["secrets"] = "src/secrets"
+	})
+	os.MkdirAll(filepath.Join(module, "src/secrets"), 0o755)
+	os.WriteFile(filepath.Join(module, "src/secrets/settings.json"), []byte(`{"apiVersion":"mozaik.kudeta.io/secrets/v1","kind":"SecretsModule"}`), 0o644)
+	os.WriteFile(filepath.Join(module, "src/secrets/erp.json"), []byte(`{"key":"invoices.erp-key"}`), 0o644)
+	issues, err := contracts(t).Package(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]bool{}
+	for _, i := range issues {
+		if strings.HasSuffix(i.File, "src/secrets/erp.json") {
+			found[i.Path] = true
+		}
+	}
+	if !found["/name"] || !found["/type"] {
+		t.Fatalf("%+v", issues)
+	}
+}
+
+func TestAnUnknownIconKeyIsAWarning(t *testing.T) {
+	dir := example(t, "dashboard-package")
+	edit(t, filepath.Join(dir, "modules/base/src/spaces/operations.json"), func(v map[string]any) {
+		v["icon"] = "check-circle"
+	})
+	issues, err := withCatalogs(t).Package(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := 0
+	for _, i := range issues {
+		if strings.Contains(i.Message, "icon") {
+			found++
+			if i.Severity != Warning || !strings.Contains(i.Message, "check-circle") || !strings.Contains(i.Message, "did you mean circle-check") {
+				t.Fatal(i)
+			}
+		}
+	}
+	if found != 1 {
+		t.Fatal("one warning for the unknown icon", issues)
+	}
+}
+
+func TestEntitySeedValuesAreCheckedAgainstTheirType(t *testing.T) {
+	dir := example(t, "dashboard-package")
+	module := filepath.Join(dir, "modules/base")
+	edit(t, filepath.Join(module, "manifest.json"), func(v map[string]any) {
+		d := v["definitions"].(map[string]any)
+		d["entityTypes"] = "src/entity-types"
+		d["entitySeeds"] = "src/entity-seeds"
+	})
+	write := func(name, text string) {
+		path := filepath.Join(module, "src", name)
+		os.MkdirAll(filepath.Dir(path), 0o755)
+		os.WriteFile(path, []byte(text), 0o644)
+	}
+	write("entity-types/unit.json", `{"key": "base.unit", "label": "Unit", "identityAttributes": ["code"], "attributes": [
+		{"key": "code", "label": "Code", "valueType": "IDENTIFIER", "required": true, "identifierRole": "STRONG"},
+		{"key": "kind", "label": "Kind", "valueType": "SELECT", "enumValues": ["FLAT", "PARKING"]},
+		{"key": "area", "label": "Area", "valueType": "DECIMAL", "decimalScale": 1},
+		{"key": "since", "label": "Since", "valueType": "DATE"}]}`)
+	write("entity-seeds/entities/good.json", `{"seedId": "base.good", "entityTypeKey": "base.unit", "displayName": "Good",
+		"attributes": {"code": "U1", "kind": "FLAT", "area": "82.5", "since": "2026-01-31"}}`)
+	write("entity-seeds/entities/bad.json", `{"seedId": "base.bad", "entityTypeKey": "base.unit", "displayName": "Bad",
+		"attributes": {"kind": "HOUSE", "area": 82.0, "since": "31.01.2026", "rooms": "3"}}`)
+	issues, err := contracts(t).Package(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, i := range issues {
+		if i.Keyword == "entitySeed" {
+			if !strings.HasSuffix(i.File, "bad.json") || i.Severity == Warning {
+				t.Fatal(i)
+			}
+			got = append(got, i.Path)
+		}
+	}
+	sort.Strings(got)
+	want := []string{"/attributes", "/attributes/area", "/attributes/kind", "/attributes/rooms", "/attributes/since"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatal(got, issues)
+	}
+}
+
+func TestADecisionTaskWithoutMappingsIsAWarning(t *testing.T) {
+	plan := func(mappings string) []byte {
+		return []byte(`<definitions xmlns="http://www.omg.org/spec/CMMN/20151109/MODEL" xmlns:flowable="http://flowable.org/cmmn">
+  <case id="c"><casePlanModel id="p">
+    <decisionTask id="route" isBlocking="true">` + mappings + `<decisionRefExpression>x.route</decisionRefExpression></decisionTask>
+  </casePlanModel></case></definitions>`)
+	}
+	if problems := unmappedDecisions(plan("")); len(problems) != 1 || !strings.Contains(problems[0], "route has no flowable:in") || !strings.Contains(problems[0], "no flowable:out") {
+		t.Fatal(problems)
+	}
+	mapped := `<extensionElements><flowable:in source="input.code" target="code"/><flowable:out source="owner" target="owner"/></extensionElements>`
+	if problems := unmappedDecisions(plan(mapped)); len(problems) != 0 {
+		t.Fatal(problems)
+	}
+}
+
+func TestAModuleMustMatchItsPinInThePackageManifest(t *testing.T) {
+	dir := example(t, "dashboard-package")
+	if issues, err := contracts(t).Package(dir); err != nil || hasKeyword(issues, "composition") {
+		t.Fatal(err, issues)
+	}
+	edit(t, filepath.Join(dir, "package-manifest.json"), func(v map[string]any) {
+		v["modules"].([]any)[0].(map[string]any)["version"] = "9.9.9"
+	})
+	issues, err := contracts(t).Package(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, i := range issues {
+		if i.Keyword == "composition" && strings.Contains(i.Message, "at version 9.9.9") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal(issues)
+	}
+}
+
+func hasKeyword(issues []Issue, keyword string) bool {
+	for _, i := range issues {
+		if i.Keyword == keyword {
+			return true
+		}
+	}
+	return false
+}
+
+func TestASpaceNavigationNeedsExactlyOnePinsItem(t *testing.T) {
+	dir := example(t, "dashboard-package")
+	if issues, err := contracts(t).Package(dir); err != nil || hasKeyword(issues, "navigation") {
+		t.Fatal(err, issues)
+	}
+	spaces, _ := filepath.Glob(filepath.Join(dir, "modules/*/src/spaces/*.json"))
+	if len(spaces) == 0 {
+		t.Fatal("no space in the example")
+	}
+	edit(t, spaces[0], func(v map[string]any) {
+		nav := v["navigation"].(map[string]any)
+		var kept []any
+		for _, item := range nav["items"].([]any) {
+			if item.(map[string]any)["kind"] != "pins" {
+				kept = append(kept, item)
+			}
+		}
+		nav["items"] = kept
+	})
+	issues, err := contracts(t).Package(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasKeyword(issues, "navigation") {
+		t.Fatal(issues)
+	}
+}
+
+func TestACmmnHumanTaskNeedsOneAssigneeOrGroup(t *testing.T) {
+	plan := func(attrs string) []byte {
+		return []byte(`<definitions xmlns="http://www.omg.org/spec/CMMN/20151109/MODEL" xmlns:flowable="http://flowable.org/cmmn">
+  <case id="c"><casePlanModel id="p"><humanTask id="review" ` + attrs + ` flowable:formKey="review"/></casePlanModel></case></definitions>`)
+	}
+	for _, bad := range []string{``, `flowable:assignee="${actorUserId}" flowable:candidateGroups="x.reviewers"`, `flowable:candidateUsers="a" flowable:candidateGroups="x.reviewers"`} {
+		if problems := humanTaskAssignments(plan(bad)); len(problems) != 1 || !strings.Contains(problems[0], "review needs exactly one") {
+			t.Fatal(bad, problems)
+		}
+	}
+	for _, good := range []string{`flowable:assignee="${actorUserId}"`, `flowable:candidateGroups="x.reviewers"`} {
+		if problems := humanTaskAssignments(plan(good)); len(problems) != 0 {
+			t.Fatal(good, problems)
+		}
+	}
+}
+
 func TestAMissingSettingsDocumentIsCheckedAsTheTenantDoes(t *testing.T) {
 	// #230: the tenant reads a missing settings.json as {} and validates it, so a secrets folder
 	// without one is refused for its required apiVersion and kind.
@@ -213,7 +489,7 @@ func TestAMissingSettingsDocumentIsCheckedAsTheTenantDoes(t *testing.T) {
 	})
 	secrets := filepath.Join(dir, "modules/base/src/secrets")
 	os.MkdirAll(secrets, 0o755)
-	os.WriteFile(filepath.Join(secrets, "openai-api-key.json"), []byte(`{"key":"openai-api-key"}`), 0o644)
+	os.WriteFile(filepath.Join(secrets, "openai-api-key.json"), []byte(`{"key":"openai-api-key","name":"OpenAI key","type":"API_KEY"}`), 0o644)
 	issues, err := contracts(t).Package(dir)
 	if err != nil {
 		t.Fatal(err)

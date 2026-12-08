@@ -1,0 +1,6 @@
+{
+  "key": "purchases.approvers",
+  "type": "GROUP",
+  "name": "Purchase approvers",
+  "description": "Approve or reject purchase requests."
+}

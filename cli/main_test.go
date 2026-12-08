@@ -26,6 +26,9 @@ type recorder struct {
 func (r *recorder) Seed(_ string, dryRun bool) (tenant.SeedResult, error) {
 	r.seeded = append(r.seeded, dryRun)
 	created := []tenant.SeedEntry{{Kind: "unit", Key: "finance"}}
+	if dryRun {
+		created = append(created, tenant.SeedEntry{Kind: "relation", Key: "it MEMBER_OF network"})
+	}
 	raw, _ := json.Marshal(map[string]any{"dryRun": dryRun, "created": created})
 	return tenant.SeedResult{DryRun: dryRun, Created: created, Raw: raw}, nil
 }
@@ -296,7 +299,8 @@ func TestSeedPreviewsAndAsksBeforeCreating(t *testing.T) {
 	p, _ := a.loadProject("")
 	p.rememberTenant("https://api.example.test/api/v1", "349b6781-b78e-4a89-8dd3-8876a7b0ed24", "")
 	if err := a.run([]string{"seed", "v2", "--dry-run"}); err != nil || len(r.seeded) != 1 || !r.seeded[0] ||
-		!strings.Contains(out.String(), "would create 1 item(s)") {
+		!strings.Contains(out.String(), "would create 2 item(s)") ||
+		!strings.Contains(out.String(), "relation network MEMBER_OF it") {
 		t.Fatal("a dry run only previews", err, r.seeded, out.String())
 	}
 	if err := a.run([]string{"seed", "v2"}); err == nil || !strings.Contains(err.Error(), "--yes") || len(r.seeded) != 2 {

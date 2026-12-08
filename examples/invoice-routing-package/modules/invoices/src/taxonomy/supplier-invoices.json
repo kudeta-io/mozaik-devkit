@@ -1,0 +1,5 @@
+{
+  "key": "invoices.supplier-invoices",
+  "label": "Supplier invoices",
+  "description": "Invoices received from suppliers"
+}

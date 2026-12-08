@@ -62,6 +62,8 @@ mozaik dataset import gold revenue revenue.csv   # asks before replacing the tab
 mozaik secret list     # the declared secrets, and whether each has a value
 mozaik secret set bi.crm-password --from-file crm.pw   # or typed, hidden; never an argument
 mozaik secret unset bi.crm-password
+mozaik secret set bi.crm-password --version <id>   # a pushed version that adds the secret, before activating
+mozaik members anna   # members whose e-mail or name contains anna, with their user id
 ```
 
 `tenant login` signs you in through your browser, then lists the tenants your account
@@ -75,6 +77,8 @@ tokens are kept, refreshed, under `~/.config/mozaik/tenants` (`%AppData%\mozaik\
 on Windows; `MOZAIK_CONFIG_HOME` overrides both) readable only by you, never in the
 project. `push` adds a new version of the active configuration (or
 `--from <id>`) and never activates; identical content reports the version already stored.
+Each push of changed content needs a new `metadata.version` in `package-manifest.json`
+(1.0.0, then 1.0.1, ...): the tenant keeps one content per version label.
 `seed` creates the units, people and relations a version's organization seeds name and
 the tenant lacks; it shows them and asks first (`--dry-run` only shows, `--yes` in scripts)
 and never changes or removes what the tenant has, which owns its organization. A seeded

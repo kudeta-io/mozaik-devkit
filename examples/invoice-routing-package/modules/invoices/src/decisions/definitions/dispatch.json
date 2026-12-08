@@ -1,0 +1,11 @@
+{
+  "key": "invoices.dispatch",
+  "label": "Supplier invoice dispatch",
+  "type": "DMN",
+  "resource": "resources/dispatch.dmn",
+  "decisionKey": "invoices.dispatch",
+  "version": "1",
+  "status": "ACTIVE",
+  "inputSchemaRef": "invoices.routing-facts",
+  "outputSchemaRef": "invoices.routing-result"
+}

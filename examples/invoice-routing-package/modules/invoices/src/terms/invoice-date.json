@@ -1,0 +1,7 @@
+{
+  "key": "invoices.invoice-date",
+  "label": "Invoice date",
+  "valueType": "DATE",
+  "filterable": true,
+  "sortable": true
+}

@@ -128,11 +128,15 @@ last byte of the answer: 1000 to 90000, 30000 (30 seconds) without it.
 ```
 
 The external system sends a JSON `POST` to `<api-url>/i/<tenant key>/erp/invoices`, where
-`<api-url>` is the tenant API address. The public address requires `auth.mode: "API_KEY"`: a call
+`<api-url>` is the tenant API address including `/api/v1`, the address `mozaik tenant login`
+uses (for example `https://api.example.com/api/v1/i/acme/erp/invoices`). The public address requires `auth.mode: "API_KEY"`: a call
 without the matching header, or to an API declared with `NONE`, is refused. A call is then checked
 against the request schema, deduplicated by the idempotency value, and starts the process
 (`START_PROCESS`, the default) or correlates a BPMN message (`CORRELATE_MESSAGE`, with
-`messageName`). `${body.<field>}` reads the call's JSON body.
+`messageName`). `${body.<field>}` reads the call's JSON body. An inbound call cannot start a
+[case](case-types.md) (no workflow action starts a case from a process either; `platform.case.start`
+runs only from a schedule): a record another system pushes becomes a process, or a case that a
+schedule starts from it later.
 An inbound API with `trigger.type: "TASK_REPLY"` receives employees' chat replies for a
 [notification policy](notification-policy.md) chat channel.
 
@@ -142,7 +146,7 @@ An inbound API with `trigger.type: "TASK_REPLY"` receives employees' chat replie
 
 ```json
 {
-  "key": "book",
+  "key": "office.book",
   "name": "Submit invoice to ERP",
   "connectionKey": "office.erp",
   "request": {
@@ -171,7 +175,7 @@ answer is a success.
   "bindings": [
     {
       "bpmnElementId": "submitToErp",
-      "outboundApiKey": "book"
+      "outboundApiKey": "office.book"
     }
   ]
 }

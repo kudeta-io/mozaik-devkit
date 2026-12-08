@@ -7,7 +7,23 @@ description: "Authorization declares access-level vocabulary, subject aliases an
 
 Authorization declares access-level vocabulary, subject aliases and the policy files that grant or deny actions on resources. Use it to express who may read, administer or act on supported resource types, such as a dashboard only managers may open or a dataset a team may query, independently of menu placement.
 
-It is **tenant-wide**: it belongs to the configuration, and a standalone module cannot contain it. Existing runtime ownership, membership and identity checks remain in force alongside authored policy.
+It is **tenant-wide**: it belongs to the configuration, and a standalone module cannot contain it. The module that selects it must not declare a `definitionNamespace` (the tenant refuses it with `namespace.module.unsupported`): keep it in a module without one, such as an `access` module, and name other modules' namespaced keys (groups, dashboards, datasets) in full. Existing runtime ownership, membership and identity checks remain in force alongside authored policy.
+
+The package manifest still gives that module a `namespace` (every module entry needs one); only
+the module's own `manifest.json` leaves out `definitionNamespace`:
+
+```json
+{ "namespace": "access", "key": "access", "path": "modules/access" }
+```
+
+```json
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-module/v1",
+  "kind": "TenantConfigurationModule",
+  "metadata": { "key": "access", "name": "Access" },
+  "definitions": { "authorization": "src/authorization/index.json" }
+}
+```
 
 ## The index file
 
@@ -146,6 +162,15 @@ An access level names a reusable set of actions, so grants can say `"accessLevel
   ]
 }
 ```
+
+**A grant on `document` switches every document check to the policy.** Without any grant
+naming the `document` type, documents follow the platform's own ownership and sharing rules.
+As soon as one grant names it (any key or `"scope": "tenant"`), every document action
+(`read`, `search`, `upload`, `download`, ...) for every member, administrators included, needs a
+matching allow: a single "accounting reads invoices" grant takes upload away from everyone
+else (HTTP 403). Write the complete set (who uploads, who reads which documents) or leave
+documents out of the policy. An `app` is governed the same way per key: once a grant names
+an app, only its subjects may open it. Dashboards are always deny-by-default.
 
 **Keep the boundary clear.** A visible space, a menu entry, an agent assignment or a knowledge base does not grant access; only grants and the platform's own ownership rules do. Do not invent subject types, resource types or action names, and do not assume an administrator automatically receives a policy-protected dashboard grant: name the roles explicitly. Test a policy as a user who should and one who should not have access.
 

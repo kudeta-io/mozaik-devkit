@@ -3,10 +3,14 @@ package pkg
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 )
 
@@ -42,8 +46,20 @@ func TestSourceArchiveSendsTheSelectedModulesOnlyAndIsDeterministic(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"README.md", "modules/base/manifest.json", "package-manifest.json"}; !reflect.DeepEqual(names(t, a), want) {
+	if want := []string{"README.md", "checksums.sha256", "modules/base/manifest.json", "package-manifest.json"}; !reflect.DeepEqual(names(t, a), want) {
 		t.Fatal(names(t, a))
+	}
+	// The folder's own checksums.sha256 is replaced by one computed from the files sent.
+	z, _ := zip.NewReader(bytes.NewReader(a), int64(len(a)))
+	for _, f := range z.File {
+		if f.Name != "checksums.sha256" {
+			continue
+		}
+		r, _ := f.Open()
+		sums, _ := io.ReadAll(r)
+		if want := fmt.Sprintf("%x  README.md\n", sha256.Sum256([]byte("readme"))); !strings.Contains(string(sums), want) || strings.Contains(string(sums), "generated") {
+			t.Fatalf("checksums.sha256: %s", sums)
+		}
 	}
 	b, _ := SourceArchive(dir)
 	if !bytes.Equal(a, b) {

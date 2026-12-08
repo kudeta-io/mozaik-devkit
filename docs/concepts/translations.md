@@ -25,6 +25,8 @@ catalog.documentTypes.office.supplier-invoice.label=Facture fournisseur
 
 ## Rules
 
+- Messages are ICU MessageFormat (`{name}` placeholders). In French text the typographic
+  apostrophe `’` avoids any question about how a plain `'` next to a placeholder is read.
 - One dictionary per locale: `messages.properties` is the fallback, `messages_<locale>.properties`
   (or `messages.<locale>.properties`) holds one locale, for example `messages_fr.properties`.
 - A definition's label and description are translated under
@@ -33,9 +35,15 @@ catalog.documentTypes.office.supplier-invoice.label=Facture fournisseur
   (`catalog.taxonomy.<key>`), schedules and decisions of the configuration, as well as sources,
   integrations and business calendars.
 - For every locale in `localization.requiredLocales`, validation warns when the locale has no
-  dictionary or a dictionary lacks one of those catalog keys.
-- Other keys are used only by fields that explicitly support translation lookup, such as a space
-  navigation group's translation key. A literal label is never interpreted as a message key.
+  dictionary of its own (the fallback `messages.properties` does not count: with `en` required,
+  add `messages_en.properties`) or a dictionary lacks one of those catalog keys. It also asks for the review tasks a
+  standard ingestion pipeline generates (`catalog.taskDefinitions.system.ingestion.<hash>...`);
+  their hash changes with the profile and its settings, so do not copy those keys: leave these
+  warnings: those tasks fall back to their built-in labels.
+- Every key starts with `catalog.` or `system.`; the tenant refuses any other key
+  (`translations.key.prefix`). Other keys than the catalog ones are used only by fields that
+  explicitly support translation lookup, such as a space navigation group's `labelKey`
+  (for example `catalog.spaces.office.correspondence.navigation.work`). A literal label is never interpreted as a message key.
 
 **Keep the boundary clear.** Translations are text, not configuration: they cannot change which definitions exist, and a missing translation falls back to the authored label. Keep dictionaries in the correct locale files and retain the fallback file.
 

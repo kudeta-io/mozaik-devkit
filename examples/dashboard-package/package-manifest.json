@@ -11,6 +11,11 @@
       "namespace": "base",
       "key": "base",
       "path": "modules/base"
+    },
+    {
+      "namespace": "access",
+      "key": "access",
+      "path": "modules/access"
     }
   ]
 }

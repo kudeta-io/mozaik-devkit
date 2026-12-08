@@ -5,6 +5,7 @@ package pkg
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -91,6 +92,12 @@ func SourceArchive(dir string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The tenant checks each file against checksums.sha256 and warns when there is none.
+	var sums strings.Builder
+	for _, f := range files {
+		fmt.Fprintf(&sums, "%x  %s\n", sha256.Sum256(f.data), f.name)
+	}
+	files = append(files, file{"checksums.sha256", []byte(sums.String())})
 	var buf bytes.Buffer
 	w := zip.NewWriter(&buf)
 	stamp := time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)

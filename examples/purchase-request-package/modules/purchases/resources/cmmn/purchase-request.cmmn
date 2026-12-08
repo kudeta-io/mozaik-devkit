@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A purchase request: the plan runs the approval process once and completes with it.
+  A process task must be blocking, pin the same deployment and inherit the case's business key.
+  The process receives only caseId, configurationId and the business key on its own: every
+  start-form value it needs comes in through a flowable:in (input.<field>, or actorUserId for the
+  person who started the case). flowable:in and flowable:out are the only extensions allowed.
+-->
+<definitions xmlns="http://www.omg.org/spec/CMMN/20151109/MODEL" xmlns:flowable="http://flowable.org/cmmn"
+             targetNamespace="https://mozaik.kudeta.io/examples/purchase-request">
+  <case id="purchases.purchase-request" name="Purchase request">
+    <casePlanModel id="casePlan" name="Purchase request" autoComplete="true">
+      <planItem id="approvalItem" definitionRef="approval"/>
+      <processTask id="approval" name="Approve the purchase" isBlocking="true"
+                   flowable:sameDeployment="true" flowable:inheritBusinessKey="true">
+        <extensionElements>
+          <flowable:in sourceExpression="${input.item}" target="item"/>
+          <flowable:in sourceExpression="${input.supplier}" target="supplier"/>
+          <flowable:in sourceExpression="${input.amount}" target="amount"/>
+          <flowable:in source="actorUserId" target="requesterUserId"/>
+          <flowable:in source="actorUserId" target="actorUserId"/>
+          <flowable:out source="decision" target="decision"/>
+        </extensionElements>
+        <processRefExpression>purchases.purchase-approval</processRefExpression>
+      </processTask>
+    </casePlanModel>
+  </case>
+</definitions>

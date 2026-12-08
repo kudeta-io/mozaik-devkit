@@ -51,7 +51,7 @@ A seeded person whose email matches a tenant member becomes that member; anyone 
 
 - Units: `key`, `type` (`DEPARTMENT` and `TEAM` structure the organization; `GROUP` gathers people for access, assignment and routing), `name`, optional `description` and `externalRef` (an identifier in another system, such as an identity-provider group).
 - People: `key`, `name`, optional `email`, `kind` (`HUMAN` by default, or `SERVICE` for a service actor) and `role` (the tenant role of a new member, `USER` by default; administrator roles are refused).
-- Relations: `parentKey`, `childKey` and `type`: the child is a member of (`MEMBER_OF`), administers (`ADMIN_OF`) or assists (`ASSISTANT_OF`) the parent. Through the organization API, a tenant member who has no person of their own is listed with the key `user:<user id>`, which a relation's `childKey` accepts.
+- Relations: `parentKey`, `childKey` and `type`: the child is a member of (`MEMBER_OF`), administers (`ADMIN_OF`) or assists (`ASSISTANT_OF`) the parent. `parentKey` and `childKey` are plain keys (`^[a-z0-9][a-z0-9._-]*$`): a `user:<user id>` key is refused. To place an existing member in a group, seed a person with a plain `key` and the member's `email` and relate that key: `mozaik seed` links the person to the member.
 
 Full contract: [organization seeds schema](../../contracts/schema/modules/organization-seeds.schema.json).
 

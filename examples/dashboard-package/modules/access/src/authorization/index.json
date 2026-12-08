@@ -1,0 +1,7 @@
+{
+  "apiVersion": "mozaik.kudeta.io/authorization/v1",
+  "kind": "AuthorizationModule",
+  "policyFiles": [
+    "policies/dashboards.json"
+  ]
+}

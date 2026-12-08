@@ -86,13 +86,17 @@ business-calendar policy. Do not invent fields for these behaviors.
 | `platform.case.start` | Requires `policy.runAsUserId`; input includes `typeKey`, `title` and `input`. |
 | `platform.case.startForEach` | Requires `policy.runAsUserId`; starts one case per record a search returns. See [Starting one case per record](#starting-one-case-per-record). |
 | `platform.workflow.startProcess` | Requires `policy.runAsUserId`; input `processKey`, optional `businessKey` and `variables` (checked against the process's start form). |
-| `platform.agent.run` | Requires `policy.runAsUserId`; input `prompt` (required) and `agentKey` (see the action's `inputSchema` in `catalogs/workflow-actions.json`). |
+| `platform.agent.run` | Requires `policy.runAsUserId`; input `prompt` (required) and `agentKey` (see the action's `inputSchema` in `catalogs/workflow-actions.json`). Currently refused at run time (`ROUTED_WORKFLOW_CONVERSATION_UNQUALIFIED`): check with a test run before relying on it. |
 | `platform.case.checkServiceLevels` | System maintenance; omit `runAsUserId` and use empty input `{}`. |
 | `platform.dataset.runFeed` | Runs a dataset feed; omit `runAsUserId`; input is exactly `{"dataset", "feed"}`. See [Running a dataset feed](#running-a-dataset-feed). |
+| `platform.notification.send` | Sends one notification (`title`, `body`, optional `targetRoute`) to a person (`userId`) or a group (`recipientGroupKey`), by e-mail too with `emailImmediately`; omit `runAsUserId`. It cannot list items: for a list of open work use the digest, for dataset rows link to an app or dashboard. See the action's `inputSchema` in `catalogs/workflow-actions.json`. |
 | `platform.notification.digest` | Sends a digest of a view or query to a person or group; `runAsUserId` is not used (each recipient's list is read as that recipient). See [Sending a digest of open work](#sending-a-digest-of-open-work). |
 
 Launch identities must resolve to active members of the scheduled tenant. They
 are fixed by the schedule, not by the invoking administrator or an input field.
+`mozaik members TEXT` lists the members whose e-mail or name contains TEXT, with
+their user id. Validation checks only that `runAsUserId` is a UUID; a user who is not
+an active member makes the schedule fail at its first run, so never leave a placeholder.
 Schema acceptance alone does not prove that an action exists or its inputs are valid. Verify the
 deployed action contract and permissions before activation. A queued built-in
 launch whose pinned configuration is no longer active fails explicitly.
@@ -202,7 +206,7 @@ opens the tax-return case for every active client each January:
 | Input | Meaning |
 | --- | --- |
 | `typeKey` | A case type of the package. |
-| `title` | Case title; `${record.title}` (the record's title, else its id) and `${record.id}` are replaced per record, and the result is cut to 255 characters. |
+| `title` | Case title; `${record.title}` (the record's title, else its id) and `${record.id}` are replaced per record, and the result is cut to 255 characters. Only `title` is templated: `${record.…}` in `input` arrives as literal text. |
 | `query` | The search to run: `scope` names exactly one object type (`ENTITY`, `CASE`, `TASK`, `PROCESS`, `FILE`, `DOSSIER`, `FOLDER`, `LINK`), plus optional `text`, `filters` (`field`, `op`, `value`, `valueTo`) and `sort` (`field`, `dir`), as in `platform.search.query`. |
 | `recordField` | Top-level case input property that receives the record id. The case type's `inputSchema` must declare it. |
 | `input` | Fixed case input every started case shares. It must not set `recordField`. |
@@ -308,24 +312,33 @@ selection in a [view](views.md) (here a TASK view filtering `created_at` `before
   200) or `userId`, exactly one.
 - Selection: `viewKey`, a single-scope view, or `query` with `scope`, `text`, `filters` and
   `sort` as in a view; exactly one. A view lists in its own `sort` order; `sort` on the
-  input overrides it.
+  input overrides it. Not `CASE` or `PROCESS` scope (see below).
 - **Each recipient's list is read as that recipient**: the view's sharing and space access
   and the search permissions apply to them, not to a run-as user. A member who may not open
   the view gets nothing; if no recipient may, the action fails (an unknown view fails the
-  same way). Members may therefore receive different lists.
+  same way). Members may therefore receive different lists. A TASK view shows a member only
+  the tasks they may see (their own, their groups' and queues'), so a team digest of "overdue
+  reviews" does not report a colleague's late task: route the escalation to the team instead
+  (a task deadline's escalation task to the group) and digest that, or send the digest to a
+  tenant administrator. A run with `emptyCount` equal to `recipientCount` usually means this.
 - The platform formats the notification: `intro`, then one line per item (its title, cut
   to 120 characters, and a link: absolute in the platform's workspace, or under
   [`email.linkBaseUrl`](notification-policy.md#e-mail-settingsjson) when the tenant set it),
   then "… and N more" when the view holds more than `limit` items (default 10, at most 25).
-  Titles cannot add lines and there is no template; for a different layout use a process
-  and `platform.notification.send`.
+  Titles cannot add lines and there is no template; a task's line is its task definition's
+  `label`, so case data (the flat, the amount) never appears in it. For a different layout use
+  a process and `platform.notification.send`.
 - A recipient with nothing open gets no notification unless `sendWhenEmpty` is true.
 - `title` is required; `priority`, `type` (default `DIGEST`), `targetRoute` (for example the
   view's page) and `emailImmediately` (e-mail through the tenant's SMTP server) work as on
   [`platform.notification.send`](bpmn-definitions.md#notifications-from-a-process).
 - `dedupeKey` with `${schedule.runDate}` sends one digest per member per day, even when the
-  occurrence is retried; each member's key is `<dedupeKey>:<userId>`. Without it the
+  occurrence is retried, but it also swallows a second `run_schedule_now` the same day (a test
+  after a change returns the first notification). `${schedule.scheduledAt}` keys the
+  occurrence instead: retries still deduplicate, a manual run sends again; each member's key is `<dedupeKey>:<userId>`. Without it the
   action request is the key.
+- A recipient group without members gives `recipientCount: 0` and the run still SUCCEEDS:
+  a freshly seeded group is empty until people are added, so check `recipientCount`.
 - The run output has counts only: `recipientCount`, `notifiedCount`, `emptyCount`,
   `noAccessCount` and `notifications` (`userId`, `notificationId`, `itemCount`, `total` per
   notified member). The items stay in the recipients' notifications.
@@ -347,7 +360,9 @@ large group on a short interval is real load: keep digests daily or weekly.
 - For `platform.dataset.runFeed`, name a feed the package declares and keep at least
   5 minutes between firings.
 - For `platform.notification.digest`, name a single-scope view (or a query) the recipients
-  may open, a group of at most 200 active members, and a `dedupeKey` per occurrence.
+  may open, of scope `TASK`, `ENTITY`, `FILE`, `DOSSIER`, `FOLDER` or `LINK`: a `CASE` or
+  `PROCESS` view currently fails when the digest runs (`Record access unavailable for CASE`),
+  and validation does not catch it. For open cases, digest the open tasks of those cases, a group of at most 200 active members, and a `dedupeKey` per occurrence.
 - Distinguish dispatch success from target completion, and a manual run from an
   observed automatic firing. Account for queueing, the 100-case SLA batch and
   indexing before promising a monitoring deadline.

@@ -1,0 +1,23 @@
+{
+  "key": "purchases.open-requests",
+  "label": "Purchase requests",
+  "objectScopes": [
+    "CASE"
+  ],
+  "visibility": "TENANT",
+  "filters": [
+    {
+      "field": "case_type",
+      "op": "in",
+      "value": [
+        "purchases.purchase-request"
+      ]
+    }
+  ],
+  "sort": [
+    {
+      "field": "created_at",
+      "dir": "desc"
+    }
+  ]
+}

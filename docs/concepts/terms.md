@@ -30,7 +30,7 @@ Document-type `fields` reference term keys instead of redefining the field. This
 - `key`, `label`, `description`: identity and user-facing text.
 - `valueType`: `TEXT`, `TEXTAREA`, `NUMBER`, `DATE` (`YYYY-MM-DD`), `DATETIME` (ISO-8601), `BOOLEAN`, `ENUM` or `PRINCIPAL` (a reference to a tenant user or group). Values are checked against the type when they are saved. A `PRINCIPAL` value is the key or id of an active user, group, team or department in the tenant directory; any other value (a free-text name, a role, an inactive principal) is refused with `METADATA_PRINCIPAL_UNKNOWN`, and an extracted value that is not one is reported instead of applied. A value stored before this check stays until it is changed.
 - `enumValues`: the allowed values of an `ENUM` term; any other value is rejected.
-- `listId`: the `id` of a [list](lists.md) that supplies labeled choices; the list must exist in the configuration.
+- `listId`: the `id` of a [list](lists.md); the list must exist in the configuration. Today it does not supply the choices of document metadata (the document's field keeps `enumValues` only), so an `ENUM` term for documents needs its values in `enumValues`.
 - `filterable`, `sortable`, `groupable`: whether views and search may filter, sort or group by the term.
 - `referenceKind: "entity"` with `referenceEntityTypeKey`: the value refers to a record of that [entity type](entity-types.md); `defaultInputWidget` (`entity-picker` or `text`) chooses the editor.
 - `requiresRefinement`: an extracted value must be resolved to an entity record before it counts; it needs an entity reference. A document type's field can override it.

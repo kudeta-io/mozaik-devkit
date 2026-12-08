@@ -140,6 +140,9 @@ func (k *Kit) DocumentationFiles() (map[string][]byte, error) {
 			if err != nil {
 				return nil, err
 			}
+			if strings.HasSuffix(name, ".md") {
+				data = relinkContracts(name, data)
+			}
 			files["authoring/"+name] = data
 			continue
 		}

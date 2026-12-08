@@ -1,0 +1,16 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-package/v2",
+  "kind": "TenantConfigurationPackage",
+  "metadata": {
+    "key": "purchase-request-example",
+    "name": "Purchase request example",
+    "version": "1.0.0"
+  },
+  "modules": [
+    {
+      "namespace": "purchases",
+      "key": "purchase-requests",
+      "path": "modules/purchases"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Recognition problems (issueCode CLASSIFICATION_UNCERTAIN, METADATA_INVALID, ...) and exhausted
+  retries go to the accounting team's intake review. An intervention may only return REVIEW.
+-->
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="invoices-intervention-definitions"
+             name="Intake intervention" namespace="https://mozaik.kudeta.io/examples/invoice-routing">
+  <decision id="invoices.intervention" name="Intake intervention">
+    <decisionTable id="intervention-table" hitPolicy="UNIQUE">
+      <input id="issue" label="Issue">
+        <inputExpression id="issue-expression" typeRef="string">
+          <text>issueCode</text>
+        </inputExpression>
+      </input>
+      <output id="outcome" name="outcome" typeRef="string"/>
+      <output id="task" name="taskDefinitionKey" typeRef="string"/>
+      <output id="queue" name="assigneeQueueKey" typeRef="string"/>
+      <rule id="any-issue">
+        <inputEntry id="i1-issue"><text>-</text></inputEntry>
+        <outputEntry id="i1-outcome"><text>"REVIEW"</text></outputEntry>
+        <outputEntry id="i1-task"><text>"invoices.intake-review"</text></outputEntry>
+        <outputEntry id="i1-queue"><text>"intake-review"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

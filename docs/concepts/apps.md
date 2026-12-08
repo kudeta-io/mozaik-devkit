@@ -134,6 +134,10 @@ The SDK defines `window.mozaikConnect()`, which resolves to:
   to `{ runId, requestId }` once accepted; `services.run` then tells its `status`, and accepting a
   start does not mean the work is done. A start is made once per `requestId`: keep the one you
   got and pass it again to retry without starting twice.
+- An app cannot read cases: not their list, start input, business data or stage. A page that
+  must show case data (an onboarding overview with start dates) is a CASE [view](views.md) in a
+  space, or an app built from the tasks of those cases, each task carrying what it needs in its
+  title or form.
 - `tasks.list(definition, { view, limit })`, `tasks.get(taskId)` and
   `tasks.complete(taskId, outcome, { comment, input, formRevision })`. `view` is `mine` (assigned
   to or claimed by the viewer, the default), `available` (waiting in the viewer's groups and

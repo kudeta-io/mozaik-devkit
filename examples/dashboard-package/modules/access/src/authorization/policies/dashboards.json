@@ -1,0 +1,31 @@
+{
+  "grants": [
+    {
+      "id": "admins-read-dashboards",
+      "effect": "ALLOW",
+      "subjects": [
+        {
+          "type": "tenantRole",
+          "key": "TENANT_ADMIN"
+        }
+      ],
+      "resources": [
+        {
+          "type": "dashboard",
+          "key": "base.operations"
+        },
+        {
+          "type": "dashboard",
+          "key": "base.intake-trends"
+        },
+        {
+          "type": "dashboard",
+          "key": "base.weekly-operations"
+        }
+      ],
+      "actions": [
+        "read"
+      ]
+    }
+  ]
+}

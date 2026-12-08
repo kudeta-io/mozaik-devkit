@@ -53,6 +53,7 @@ user, then build its features one at a time (see
 
 - **Combines:** [Case management](#case-management), [Dossiers](#dossiers), [Structured input forms](#structured-input-forms), [Approvals and questions to people](#approvals-and-questions-to-people), [Recurring work and deadlines](#recurring-work-and-deadlines), [Notifications](#notifications), [The organization the configuration expects](#the-organization-the-configuration-expects)
 - **Decide first:** What starts a case and what closes it? Which stages, roles and deadlines does it have? Which documents and data belong to it?
+- **Start from:** [purchase-request-package](../examples/purchase-request-package/package-manifest.json)
 - **Watch out:** Use a case only when people manage the matter over time; a single approval is a process, not a case.
 
 ### Requests and approvals
@@ -61,7 +62,7 @@ user, then build its features one at a time (see
 
 - **Combines:** [Services people can start](#services-people-can-start), [Structured input forms](#structured-input-forms), [Durable processes with people and services](#durable-processes-with-people-and-services), [Business rules as decision tables](#business-rules-as-decision-tables), [Approvals and questions to people](#approvals-and-questions-to-people), [Notifications](#notifications), [Call and receive external APIs](#call-and-receive-external-apis)
 - **Decide first:** Who may request what, with which information? Who approves, under which thresholds, and in which order? What must happen after approval, and in which system?
-- **Start from:** [review-package](../examples/review-package/package-manifest.json)
+- **Start from:** [purchase-request-package](../examples/purchase-request-package/package-manifest.json), [review-package](../examples/review-package/package-manifest.json)
 - **Watch out:** Approval chains and thresholds belong in decision tables so the business can change them.
 
 ### Producing documents
@@ -151,7 +152,8 @@ After a document is understood, decision tables choose the follow-up task and qu
 - **Concepts:** [Intake profiles](concepts/intake-profiles.md), [Decisions](concepts/decisions.md), [Task definitions](concepts/task-definitions.md)
 - **Ingestion pipelines:** `fast`, `deep`
 - **Platform actions:** `platform.decision.evaluate`, `platform.document.routeTask`
-- **Limits:** Decision-based routing needs ingestion pipeline version 1.1.0, selected explicitly.
+- **Start from:** [invoice-routing-package](../examples/invoice-routing-package/package-manifest.json)
+- **Limits:** Decision-based routing needs ingestion pipeline version 1.1.0, selected explicitly. It creates one task per document; a follow-up task after that task's outcome (approve, then book) needs a custom intake process. The queues the routing names are created by a tenant administrator, not by the package.
 
 ### Import from mailboxes and cloud storage
 
@@ -237,6 +239,7 @@ Long-lived business matters with their dossier, inputs, participants, tasks, mil
 - **Concepts:** [Case types](concepts/case-types.md), [Task definitions](concepts/task-definitions.md), [Forms](concepts/forms.md), [Dossier types](concepts/dossier-types.md), [Business roles](concepts/business-roles.md)
 - **Platform actions:** `platform.case.start`, `platform.case.startForEach`, `platform.case.updateData`
 - **Agent tools:** `cases.start`, `cases.workflow.read`, `cases.workflow.execute`
+- **Start from:** [purchase-request-package](../examples/purchase-request-package/package-manifest.json)
 - **Limits:** Case dates can be computed from entered dates (a reminder 30 days before an expiry) with date bindings. The admin tools cannot cancel a case.
 
 ### Durable processes with people and services
@@ -245,7 +248,7 @@ BPMN processes that assign tasks to people, call platform actions and external s
 
 - **Concepts:** [BPMN definitions](concepts/bpmn-definitions.md), [Task definitions](concepts/task-definitions.md), [Forms](concepts/forms.md), [Decisions](concepts/decisions.md)
 - **Platform actions:** `platform.task.create`, `platform.task.assign`, `platform.task.complete`, `platform.workflow.startProcess`, `workflow.message.correlate`
-- **Start from:** [review-package](../examples/review-package/package-manifest.json)
+- **Start from:** [purchase-request-package](../examples/purchase-request-package/package-manifest.json), [review-package](../examples/review-package/package-manifest.json)
 - **Limits:** Timers are literal ISO values; a deadline computed from an entered date belongs to a case. No loops over a list (multi-instance); a schedule can start one case per matching record instead.
 
 ### Approvals and questions to people
@@ -256,7 +259,7 @@ A process or an agent asks a person structured questions or for an approval, wai
 - **Platform actions:** `platform.questions.ask`
 - **Agent tools:** `tasks.questions.create`, `tasks.human_input.request`
 - **Start from:** [human-questions.bpmn](../examples/human-questions.bpmn), [Configurable action approvals](how-to/approvals.md), [Authoring structured human questions](how-to/human-questions.md)
-- **Limits:** An agent's review never counts as a person's approval.
+- **Limits:** An agent's review never counts as a person's approval. Configurable action approvals guard document actions (approval, dispatch, client acceptance); an approval step in document routing is a task whose outcomes decide.
 
 ### Structured input forms
 
@@ -279,7 +282,7 @@ Work that runs on a timetable (daily, cron or interval), including one case per 
 - **Concepts:** [Schedules](concepts/schedules.md), [Business calendars](concepts/business-calendars.md), [Task definitions](concepts/task-definitions.md), [Case types](concepts/case-types.md)
 - **Platform actions:** `platform.case.checkServiceLevels`
 - **Start from:** [scheduled-maintenance-package](../examples/scheduled-maintenance-package/package-manifest.json)
-- **Limits:** Business calendars apply to task deadlines only; case service levels count elapsed time.
+- **Limits:** Business calendars apply to task deadlines only; case service levels count elapsed time. Working time counts forward only (a task's sla from creation or assignment); a due date computed backwards from a date, or taken from a process variable, is not possible.
 
 ### Services people can start
 
@@ -399,11 +402,11 @@ Agents use the tools of an external MCP server, authenticated with a declared se
 
 ### Notifications
 
-In-app notifications to the people related to a task when it is created or assigned, to a person or a whole group from a process, and a scheduled digest of open work; e-mail through the tenant's own SMTP server and chat messages through an integration.
+In-app notifications to the people related to a task when it is created or assigned, to a person or a whole group from a process, and a scheduled digest of open work; e-mail through the tenant's own SMTP server (configured in the notification policy's settings.json, email.smtp, with its password in a secret) and chat messages through an integration.
 
 - **Concepts:** [Notification policy](concepts/notification-policy.md), [Task definitions](concepts/task-definitions.md), [Schedules](concepts/schedules.md)
 - **Platform actions:** `platform.notification.send`, `platform.notification.digest`
-- **Limits:** No SMS provider yet. A group notification reaches at most 200 active members.
+- **Limits:** No SMS provider yet. A group notification reaches at most 200 active members. A digest lists the items of a TASK, ENTITY or document view or search; CASE views and dataset rows cannot be digested yet.
 
 ## Organization and access
 

@@ -1,0 +1,37 @@
+{
+  "key": "invoices.supplier-invoice",
+  "label": "Supplier invoice",
+  "description": "An invoice a supplier sends to the firm, usually as a PDF.",
+  "defaultTaxonomyNodeKeys": [
+    "invoices.supplier-invoices"
+  ],
+  "aiExtractionHints": [
+    "A supplier invoice is a bill addressed to the firm by a supplier, asking for payment of goods or services. Reminders, quotes, credit notes and receipts are not supplier invoices.",
+    "Supplier: the company that issued the invoice and asks to be paid, not the firm itself or its client.",
+    "Invoice date: the issue date of the invoice, not the due date or the delivery date, as YYYY-MM-DD.",
+    "Currency: the three-letter ISO 4217 code of the total (CHF, EUR, USD...). 'Fr.' and 'SFr.' mean CHF.",
+    "Total amount: the final amount payable including VAT, as a plain number without currency or thousands separators (1234.50)."
+  ],
+  "fields": [
+    {
+      "termKey": "invoices.supplier",
+      "required": true
+    },
+    {
+      "termKey": "invoices.invoice-number",
+      "required": true
+    },
+    {
+      "termKey": "invoices.invoice-date",
+      "required": true
+    },
+    {
+      "termKey": "invoices.currency",
+      "required": true
+    },
+    {
+      "termKey": "invoices.total-amount",
+      "required": true
+    }
+  ]
+}

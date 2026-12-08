@@ -1,0 +1,8 @@
+{
+  "key": "invoices.total-amount",
+  "label": "Total amount",
+  "description": "Total amount payable, including VAT, in the invoice currency",
+  "valueType": "NUMBER",
+  "filterable": true,
+  "sortable": true
+}

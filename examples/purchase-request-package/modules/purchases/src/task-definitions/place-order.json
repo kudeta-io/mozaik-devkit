@@ -1,0 +1,15 @@
+{
+  "key": "purchases.place-order",
+  "label": "Place the approved order",
+  "type": "human",
+  "completion": {
+    "outcomes": [
+      {
+        "key": "ordered",
+        "label": "Order placed",
+        "status": "DONE",
+        "tone": "success"
+      }
+    ]
+  }
+}

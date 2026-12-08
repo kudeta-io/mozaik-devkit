@@ -1,0 +1,24 @@
+{
+  "key": "purchases.request-purchase",
+  "title": "Request a purchase",
+  "description": "Ask for a purchase; an approver decides, then you place the order.",
+  "category": "Purchasing",
+  "icon": "briefcase",
+  "steps": [
+    {
+      "title": "Describe the purchase"
+    },
+    {
+      "title": "An approver decides",
+      "description": "Approve or reject, with a comment when rejected."
+    },
+    {
+      "title": "Place the order",
+      "description": "Only when approved."
+    }
+  ],
+  "execution": {
+    "kind": "CASE",
+    "caseTypeKey": "purchases.purchase-request"
+  }
+}

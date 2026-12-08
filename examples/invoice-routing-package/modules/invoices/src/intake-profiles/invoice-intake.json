@@ -1,0 +1,35 @@
+{
+  "key": "invoices.invoice-intake",
+  "label": "Supplier invoice intake",
+  "description": "Classifies incoming documents, extracts the invoice fields, then routes each invoice with the invoices.dispatch decision.",
+  "orchestrationMode": "BPMN",
+  "ingestionPipeline": {
+    "preset": "fast",
+    "version": "1.1.0",
+    "operatorGroupKeys": [
+      "invoices.accounting"
+    ],
+    "routing": {
+      "intervention": {
+        "key": "invoices.intervention",
+        "version": "1"
+      },
+      "dispatch": {
+        "key": "invoices.dispatch",
+        "version": "1"
+      },
+      "allowedTaskDefinitionKeys": [
+        "invoices.intake-review",
+        "invoices.approve-invoice",
+        "invoices.book-invoice"
+      ],
+      "allowedQueueKeys": [
+        "intake-review",
+        "partner-approvals",
+        "invoice-booking"
+      ],
+      "fallbackTaskDefinitionKey": "invoices.intake-review",
+      "fallbackQueueKey": "intake-review"
+    }
+  }
+}

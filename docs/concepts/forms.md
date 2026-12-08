@@ -47,6 +47,11 @@ The example collects a short summary and a supplier chosen from a catalog, and c
 
 - `schema`: the JSON Schema of the submitted object.
 - `x-mozaik-reference` (inside `schema`, on a `string` property): makes the field a record selector. `{"kind": "catalog-item", "catalogKey": ...}` selects an authorized record of a catalog; `{"kind": "entity", "entityTypeKeys": [...]}` selects an entity of the listed types. The older form-level `catalogFields` (`pointer` + `catalogKey`) is deprecated; do not use both for the same field.
+- There is no file-upload field: photos or attachments reach a case through its dossier after
+  the case starts, not through the start form.
+- Titles and descriptions in `schema` are shown as written: forms are not translated (see
+  [Translations](translations.md)). A form per language is the only way to show a form in
+  another language than the viewer's.
 - `outputBindings`: maps workflow variable names to JSON pointers into the submitted value. Reserved names such as `actorUserId`, `caseId` and `configurationId` are refused. A variable the chosen task outcome also sets takes the outcome's value.
 - `presentation.layout`: `task`, `focused-workbench`, `guided-preparation` or (for case task forms) `case-workspace`; `presentation.steps` groups fields for `guided-preparation` (see [Task definitions](task-definitions.md)).
 

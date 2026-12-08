@@ -99,6 +99,90 @@ Full contract: [documentGenerations schema](../../contracts/schema/modules/docum
 - `references`: supporting documents selected by `documentTypeKey` and `taxonomyKey`.
 - `findingsPolicy`, `blockingFindingsPath`: whether agent findings block approval.
 
+## Generating a document for a case
+
+`processKey` is the process a person's request runs (a generation created in the app). It is
+required even when only `createForCase` creates the generation, which never starts it: then name
+the process that drives the generation (the one that calls `createForCase`, `prepare`, `review`
+and `render`), and know that a person who creates such a generation by hand in the app starts that
+process too. For a
+case, model the generation in the case's own [CMMN plan](case-types.md#writing-the-cmmn-plan):
+a blocking process task runs a BPMN that creates the generation and drives its steps. Case-type
+`actions` are refused (`caseTypes.actions.unsupported`). The five actions:
+
+| Action | Input | Result | Notes |
+| --- | --- | --- | --- |
+| `platform.documentGeneration.createForCase` | `caseId`, `generationKey`, `actorUserId` (all required); `input` (checked against the definition's `inputSchema`), `sourceFileIds` (at most 30) | `generationId` | Creates the generation only; it does **not** start `processKey`. Pass the case starter in: `<flowable:in source="actorUserId" target="actorUserId"/>`. A case type's `generationInputBindings` overwrite fields of `input`. |
+| `platform.documentGeneration.prepare` | `generationId` | `generationId` | Runs the preparation graph. Without a tenant AI provider key it fails; it is not skipped. |
+| `platform.documentGeneration.review` | `generationId` | `generationId`, `revision`, `outcome`, the action's variables | Waits for the reviewer (a review task). Needs `completion="async"` **and** a message name on its result, see below. |
+| `platform.documentGeneration.render` | `generationId`, optional `expectedRevision` | `fileId` | Needs an approved revision. |
+| `platform.documentGeneration.inspect` | `generationId`, optional `reviewActionKey`, `citationPolicy` | `revision`, `draft`, `calculation`, `status`, `reviewsSatisfied`, `evidenceValid` | Reads the generation, for a gateway. |
+
+There is no approve action: the reviewer approves in the workspace (an `approveRevision`
+workspace action), which completes the waiting review step. The catalog has no input schemas
+for these actions yet; this table is the contract.
+
+```xml
+<serviceTask id="create" name="Create the letter">
+  <extensionElements>
+    <mozaik:action key="platform.documentGeneration.createForCase" completion="async">
+      <mozaik:input>{"caseId": "${variables.caseId}", "actorUserId": "${variables.actorUserId}",
+        "generationKey": "office.client-reply", "input": "${variables.input}"}</mozaik:input>
+      <mozaik:result>{"generationId": "${result.generationId}"}</mozaik:result>
+    </mozaik:action>
+  </extensionElements>
+</serviceTask>
+<serviceTask id="prepare" name="Prepare the draft">
+  <extensionElements>
+    <mozaik:action key="platform.documentGeneration.prepare" completion="async">
+      <mozaik:input>{"generationId": "${variables.generationId}"}</mozaik:input>
+    </mozaik:action>
+  </extensionElements>
+</serviceTask>
+<serviceTask id="review" name="Lawyer reviews the draft">
+  <extensionElements>
+    <mozaik:action key="platform.documentGeneration.review" completion="async">
+      <mozaik:input>{"generationId": "${variables.generationId}"}</mozaik:input>
+      <mozaik:result messageName="document.generation.review.completed">{"reviewOutcome": "${result.outcome}"}</mozaik:result>
+    </mozaik:action>
+  </extensionElements>
+</serviceTask>
+<serviceTask id="render" name="Render the PDF">
+  <extensionElements>
+    <mozaik:action key="platform.documentGeneration.render" completion="async">
+      <mozaik:input>{"generationId": "${variables.generationId}"}</mozaik:input>
+      <mozaik:result>{"letterFileId": "${result.fileId}"}</mozaik:result>
+    </mozaik:action>
+  </extensionElements>
+</serviceTask>
+```
+
+The waiting `review` action is refused at push without a message name
+(`WAIT_FOR_EVENT workflow action requires a success messageName`), even with
+`completion="async"`: give `messageName` on its `<mozaik:result>` (or `successMessage` on
+`<mozaik:action>`). `mozaik validate` does not catch this yet.
+
+The preparation graph receives the generation input under `input`, so its bindings read
+`/input/input/<field>`; next to it are `/input/sources`, `/input/phase` (`initial` or `recheck`),
+`/input/previousDraft` and, after review questions, `/input/answers`. A preparation graph needs
+an AGENT node (`GRAPH_AGENT_NODE_REQUIRED`, checked only when it runs), so a generation always
+needs a working AI provider: there is no draft without one, and people cannot type the first
+draft themselves (without a preparation run the generation stays `QUEUED` with an empty draft
+and every workspace action is disabled). A letter where "AI may help" but must also work
+without it is not a generation today: use a [document template](document-templates.md) filled
+from a form. The agent in a preparation graph must set `model` (or the node a
+`modelOverride`): `defaultAgentModel` does not apply to graph runs, and the run fails with
+`"model": "null"`. Without the provider key it fails with `GRAPH_EXECUTION_FAILED` and the
+provider's bare `Error code: 400`.
+
+**Who reviews.** Each `review` step creates one task, always assigned to the generation's owner
+(the person the generation was created for, `actorUserId` of `createForCase`). It cannot be
+offered to a group or routed per step. `reviewerRoles` and a workspace action's `roles` list
+**tenant membership roles** (`TENANT_ADMIN`, `USER`, ...) allowed to act, not business roles
+or groups: they disable actions for others, they do not route the task. For "HR drafts, an
+HR partner approves", end the generation after HR's review and put the partner's approval in
+an ordinary process user task with `approval` and `excludes: ["requester"]`.
+
 ## Data and presentation boundary
 
 Agents and workflows produce values validated against their declared schemas.

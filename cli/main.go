@@ -83,6 +83,7 @@ Commands:
   seed [VERSION]        Create the organization a version seeds where the tenant lacks it
   dataset <command>     List, query and import the tenant's datasets
   secret <command>      List the tenant's secrets and set or remove their values
+  members [TEXT]        List the tenant's members and their user ids
   review [VERSION]      Show what activating a stored version would do
   activate [VERSION]    Activate a reviewed version, after confirmation
   kit install           Install the authoring skills and instructions for Claude Code
@@ -133,6 +134,8 @@ func (a app) run(args []string) error {
 		return a.datasetCommand(rest, config)
 	case "secret", "secrets":
 		return a.secretCommand(rest, config)
+	case "members":
+		return a.membersCommand(rest, config)
 	case "test", "run-script":
 		return usageError{"`mozaik " + command + "` was removed in 0.3.0: project hooks no longer run"}
 	case "help":
@@ -202,7 +205,7 @@ func findProject() (string, error) {
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return "", errors.New("no mozaik.json found; run mozaik init first")
+			return "", errors.New("no mozaik.json in this folder or above: run the command inside the project folder, or mozaik init to create one")
 		}
 		dir = parent
 	}
@@ -539,7 +542,7 @@ func (a app) validate(p *project, k *kit.Kit, local, verbose bool) error {
 	if warnings := len(issues); warnings > 0 {
 		fmt.Fprintf(a.out, "Local check passed (structure and schemas) with %d warning(s): the tenant accepts these, but they will not work as written\n", warnings)
 	} else {
-		fmt.Fprintln(a.out, "Local check passed (structure and schemas)")
+		fmt.Fprintln(a.out, "Local check passed (structure and schemas; references between definitions are checked by the tenant)")
 	}
 	if local {
 		return nil
@@ -956,7 +959,13 @@ func (a app) reviewOrActivate(command string, args []string, config string) erro
 			return err
 		}
 		if id, err = tenant.Resolve(client, source, ""); err != nil {
-			return err
+			if command != "activate" || !tenant.InMaintenance(err) {
+				return err
+			}
+			// The tenant builds no package during maintenance: resume the stopped version.
+			if id, err = tenant.Stopped(client); err != nil {
+				return err
+			}
 		}
 	}
 	if command == "review" {
@@ -1095,16 +1104,26 @@ func (a app) printSeed(r tenant.SeedResult, asJSON bool) error {
 	} else {
 		fmt.Fprintf(a.out, "%s %d item(s), kept %d the tenant already has\n", verb, len(r.Created), len(r.Kept))
 		for _, e := range r.Created {
-			fmt.Fprintf(a.out, "  + %s %s\n", e.Kind, e.Key)
+			fmt.Fprintf(a.out, "  + %s %s\n", e.Kind, seedKey(e.Kind, e.Key))
 		}
 	}
 	for _, p := range r.Problems {
-		fmt.Fprintf(a.out, "  ! %s %s: %s (%s)\n", p.Kind, p.Key, p.Message, p.Code)
+		fmt.Fprintf(a.out, "  ! %s %s: %s (%s)\n", p.Kind, seedKey(p.Kind, p.Key), p.Message, p.Code)
 	}
 	if len(r.Problems) > 0 && !r.DryRun {
 		return fmt.Errorf("%d seed(s) were not applied", len(r.Problems))
 	}
 	return nil
+}
+
+// seedKey prints a relation the way it reads: the tenant names it "parent TYPE child", but
+// "team MEMBER_OF department" is what the seed means.
+func seedKey(kind, key string) string {
+	parts := strings.Fields(key)
+	if kind != "relation" || len(parts) != 3 {
+		return key
+	}
+	return parts[2] + " " + parts[1] + " " + parts[0]
 }
 
 // label is how a person names a version: its version label, else its id.

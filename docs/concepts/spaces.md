@@ -38,8 +38,8 @@ Omission inherits platform navigation. Activation does not overwrite users’
 personal layouts.
 
 Use `version: 1`, ordered `items`, and stable IDs. A `group` has a label, optional
-translation key (`labelKey`) and icon, and ordered `children`. A `destination` references a registered
-`destination` key. A `view` references a configured `viewKey`. Groups may contain groups, up to three group levels. IDs and destination/view targets
+translation key (`labelKey`, which like every translation key starts with `catalog.`, for example `catalog.spaces.office.correspondence.navigation.work`) and icon, and ordered `children`. A `destination` references a registered
+`destination` key (`{"id":"my-tasks","kind":"destination","destination":"tasks"}`). A `view` references a configured `viewKey` (`{"id":"open-leases","kind":"view","viewKey":"rentals.open-leases"}`). Groups may contain groups, up to three group levels. IDs and destination/view targets
 must remain unique across the entire tree. Arbitrary URLs and personal view IDs are
 not package defaults. Any node can set `hidden`.
 Exactly one `pins` node designates the insertion point for personal shortcuts.
@@ -55,7 +55,7 @@ space layout and retains personal pins.
 
 Use business groups to keep related views together, for example Work → Offers →
 Drafts / Awaiting client / Follow-up due / Accepted. Grouping does not change view
-filters or access. Use stable group IDs and an icon key from the shared icon library.
+filters or access. Use stable group IDs and an icon key from the [icon catalog](../../catalogs/icons.json).
 Users can move whole groups in their personal menu; removing a group promotes its
 children in place and never deletes views.
 

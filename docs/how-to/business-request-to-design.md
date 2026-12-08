@@ -79,14 +79,63 @@ Gaps earlier builds ran into, so you can name them early instead of rediscoverin
   that evidence, and list the test cases you leave behind in your report.
 - Organization seeds cannot make anyone an administrator, and there is no grant for
   writing entities or catalog records: a tenant administrator promotes the editors.
-- You cannot act as another member. A step that excludes the requester (four-eyes) cannot
-  be completed from your session: verify the routing (who the task goes to) and say the
-  approval itself needs two real logins.
+- You cannot act as another member. A tenant administrator can complete tasks assigned to
+  other people and to groups they are not in, so your test proves the routing (who the task
+  goes to), not that others are kept out. A step that excludes the requester or an earlier
+  step's person (four-eyes) refuses you even though `get_task_context` says `canAct: true`:
+  say the approval itself needs two real logins.
 - The admin tools cannot read plain entity records (the explorer has no ENTITY scope), and
   plain entity records are created only by seeds or people in the app. Say how the user
   checks such views in the browser.
-- A schedule's `runAsUserId` needs a member's user id, and no tool looks it up by e-mail.
+- A schedule's `runAsUserId` needs a member's user id: `mozaik members <e-mail>` prints it.
+  Ask which member the schedule runs as; validation does not check that the id is a member.
 - Case service levels count elapsed time; only task deadlines follow a business calendar.
+- Working time counts only forward: a task's `sla` runs from its creation or assignment, and
+  `dateBindings` offsets are calendar periods. "Due 5 working days before the deadline" cannot be
+  computed; say so and agree on an approximation. A task's due date cannot come from a process
+  variable either.
+- A digest (`platform.notification.digest`) lists the open items of a view or search, not dataset
+  rows, and no workflow action runs a dataset query: "e-mail me the large open orders from the
+  ERP" becomes a notification that links to an app or dashboard showing them.
+- Dataset rows are not filtered per viewer. For "each sales rep sees their own figures", give
+  each rep (or team) a dashboard whose metrics pass the rep as a fixed query parameter and grant
+  it to that rep's group only: a dashboard grant shows its figures without a dataset grant
+  ([dashboards](../concepts/dashboards.md)). It costs one dashboard and one group per rep.
+- Datasets are loaded by import (`mozaik dataset import`, or in the app) or by a JDBC or HTTP feed;
+  there is no file-drop, SFTP or mailbox feed.
+- After a case's process ends, the case keeps `IN_PROGRESS`; build "open" and "done" lists on
+  case data you write at the decision (`platform.case.updateData`).
+- Case business data holds no dates. A list by one business date (contract end, next review)
+  uses the case's `response_due_at`, filled from a case task
+  ([case types](../concepts/case-types.md), `responseDueAtVariable`); a second date per case
+  cannot be listed.
+- Access cannot follow a person named on the record: there is no rule "the relationship
+  manager named on the case sees it and its documents", and the case owner is whoever started
+  it. Routing tasks to that person works; restricting who sees the case does not. Say so
+  plainly when the request asks for it.
+- No workflow action reads or updates an entity record, and a form's entity selector stores
+  only the record id: a process cannot read the selected unit's building or the tenant's
+  address. Ask for the values the process needs in the form, or keep the lookup in a decision.
+- Nothing renders a document from a template and case data without an agent: a generated
+  letter needs an AI provider, and there is no workflow action to send a letter by ePost (a
+  person sends it from the ePost workspace).
+- Another system cannot open a case: an inbound API starts a process or correlates a message,
+  and only a schedule starts cases (`platform.case.start`, `startForEach`). A complaint or order
+  pushed by a website is a process; if it needs a case file, say a schedule picks it up.
+- There is no fan-out over people: "one read-and-understood task per member of departments X
+  and Y" has no action (`startForEach` starts cases from records, on a schedule). Assign one task
+  to the group, or keep a register of the people as entity records.
+- Views and dashboards cannot group or count by case data or process variables (dashboard
+  `groupBy` takes only user fields): "complaints per category" needs one view and metric per
+  value, or a dataset. There is no "last month" date preset (`THIS_MONTH`, `LAST_30_DAYS`).
+- Removing an entity seed from a package is refused at activation
+  (`runtime.removal.unsupported`), although review allows it, and a changed value on a seed
+  already applied is kept as the tenant has it: keep demo seeds out of a package meant for
+  production from the start.
+- Entity seed values must match their type exactly (a `DECIMAL` is a string such as `"82.5"`):
+  a wrong one stops the activation halfway and leaves the tenant in maintenance
+  ([entity seeds](../concepts/entity-seeds.md)). `mozaik validate` checks them; never activate
+  past a local error.
 
 ## 5. Build in slices
 
@@ -114,9 +163,11 @@ numbers must be current, and whether the ERP database or an API can be reached f
   `DECIMAL`; the columns that queries filter or join on are indexed.
 - Named queries for each figure (`revenue_by_client_month`, `hours_by_employee`), checked at
   activation and tried with `mozaik dataset query` once data is loaded.
-- [Apps](../concepts/apps.md) that draw the charts: built-in dashboards count records in saved
-  views and cannot read dataset rows. Each app lists the named queries it may run; a chart library
-  is copied into the bundle, because apps have no network access. A Claude artifact the user
+- A [dashboard](../concepts/dashboards.md) per audience for the standard figures: a dataset
+  metric shows a named query's result as a number, a line or bar chart, or a breakdown.
+  [Apps](../concepts/apps.md) draw what dashboards do not (tables with filters, downloads, other
+  chart types). Each app lists the named queries it may run; a chart library is copied into the
+  bundle, because apps have no network access. A Claude artifact the user
   already likes can be [converted](converting-artifacts.md).
 - A management [space](../concepts/spaces.md) that places the apps and datasets in its menu.
 - Read access per audience: tenant administrators can query every dataset; other members need

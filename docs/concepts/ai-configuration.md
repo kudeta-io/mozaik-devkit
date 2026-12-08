@@ -7,9 +7,9 @@ description: "AI configuration supplies tenant-wide provider connections, model 
 
 AI configuration supplies tenant-wide provider connections, model defaults, model routing, task policies and LangGraph settings. Use it to keep operational AI choices (which provider, which model, which AI steps run and how cautiously) separate from the business purpose of individual agents.
 
-There is no platform AI key. Every model call runs on the tenant's own provider key: declare a secret in the package, reference it from `credentialRef`, and set its value on the tenant with `mozaik secret set <key>`. A tenant without a key has no AI: AI steps are skipped, and the default intake pipeline still splits, extracts text, activates and indexes documents for full-text search.
+There is no platform AI key. Every model call runs on the tenant's own provider key: declare a secret in the package, reference it from `credentialRef`, and set its value on the tenant with `mozaik secret set <key>` (with `--version <id>` for a pushed version that adds it, before activating; see [Secrets](secrets.md) for the declaration's required `name` and `type`). A tenant without a key has no AI: intake AI steps are skipped (agents and document generations fail instead), and the default intake pipeline still splits, extracts text, activates and indexes documents for full-text search.
 
-This is a singleton JSON document, not a directory of agent definitions. The illustrative model ID below must be replaced by one available through the configured provider. Agents inherit `defaultAgentModel` unless they declare a deliberate `model` override.
+This is a singleton JSON document, not a directory of agent definitions. The illustrative model ID below must be replaced by one available through the configured provider. Agents in conversations and tasks inherit `defaultAgentModel` unless they declare a deliberate `model` override; an agent run as a graph node (a document generation's preparation, a graph pipeline) does not: give it `model`.
 
 **Example file:** `src/ai-config.json`.
 
@@ -29,9 +29,9 @@ This is a singleton JSON document, not a directory of agent definitions. The ill
 
 ## Fields
 
-- `providerConnections`: one connection per provider type (`OPENAI`, `AZURE_OPENAI`, `ANTHROPIC`, `VERTEX`, `BEDROCK`, `LOCAL`), each with `providerType`, an optional `endpoint` and a `credentialRef` naming a declared secret.
-- `defaultAgentModel`: the model agents use when they do not set `model`.
-- `modelRouting`: per platform AI task, the model and call limits: `primaryModel`, `fallbackModels`, `timeoutMs`, `maxTokens`, `temperature`. Omitted values keep the platform default.
+- `providerConnections`: one connection per provider type, each with `providerType`, an optional `endpoint` and a `credentialRef` naming a declared secret. The schema accepts `OPENAI`, `AZURE_OPENAI`, `ANTHROPIC`, `VERTEX`, `BEDROCK` and `LOCAL`, but the platform currently calls only **`OPENAI`**: with any other type the configuration validates, and every AI step and agent then fails with `AI_PROVIDER_NOT_SUPPORTED`. Use `OPENAI` and an OpenAI key.
+- `defaultAgentModel`: the model agents use when they do not set `model`. Agents have no built-in default: set this, a `model` on the agent, or `modelRouting.AGENT_PLAN`.
+- `modelRouting`: per platform AI task, the model and call limits: `primaryModel`, `fallbackModels`, `timeoutMs`, `maxTokens`, `temperature`. A task left out uses the platform default (`gpt-5-nano` for the document tasks with `OPENAI`), so a configuration with only a provider connection already classifies and extracts.
 - `taskPolicies`: per platform AI task, whether it runs and how its results are applied: `enabled`, `humanReviewRequired`, `autoApplyConfidenceThreshold` (0 to 1), `piiAllowed`, and `required` (activation is blocked while the tenant cannot run the task; other tasks only warn and their pipeline steps are skipped).
 - `langGraph`: the agent-graph runtime switch. Omit it to keep the platform default (enabled).
 
@@ -80,6 +80,6 @@ Full contract: [aiConfig schema](../../contracts/schema/modules/ai-config.schema
 ## Connects to
 
 - [Secrets](secrets.md) — `providerConnections.*.credentialRef` names a declared secret whose value is set with `mozaik secret set`.
-- [Agents](agents.md) — agents inherit `defaultAgentModel` unless they set `model`.
+- [Agents](agents.md) — agents inherit `defaultAgentModel` unless they set `model`, except as graph nodes, which need `model`.
 - [Intake profiles](intake-profiles.md) — the Fast and Deep pipelines' AI steps follow `taskPolicies` and `modelRouting`; the default pipeline needs no AI.
 - [Agent graphs](agent-graphs.md) — graphs run only while `langGraph` is enabled.

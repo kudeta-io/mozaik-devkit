@@ -53,6 +53,13 @@ The resource path is relative to its owning module and must exist. `src/document
 }
 ```
 
+**Changing a seeded file.** Change its declaration with it: give the new content a new file name
+and point `resource` at it (`letter-v2.typ`, then `letter-v3.typ`). The seed keeps its `seedId`
+and activation updates the same document (`DOCUMENT_SEED_UPDATE`). A change of the file's
+content alone, with an unchanged declaration, currently blocks activation at runtime
+preparation (`runtime.reuse.changedOrOversized ... dedicated preparation is required`,
+`RUNTIME_PARTICIPANTS_UNAVAILABLE`), although the review allows it.
+
 ## Fields
 
 - `seedId`: the stable identity other definitions use (for example a document template's `templateSeedId` or a document generation's rendering seed).

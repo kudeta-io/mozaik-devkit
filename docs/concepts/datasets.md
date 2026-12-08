@@ -191,7 +191,15 @@ Whoever may import into a dataset may also continue, commit or abort an import o
 else started, so a team shares its imports. Each import records who started it (`startedBy` in its
 status), and the tenant audit log records when it was started, committed and aborted, with its
 dataset, table, mode and counts. A scheduled job that imports on its own runs as a member of the
-granted team (with that member's credentials), not as an administrator.
+granted team, not as an administrator. There is no service account or non-interactive sign-in:
+the job runs `mozaik dataset import` with the session a member opened with `mozaik tenant login`
+on that machine, which the CLI renews while the sign-in lasts; when it has expired, the member
+signs in again. Say so in the design, and ask whether a machine with the CLI is acceptable.
+
+**Each audience sees only its own rows** only through separate datasets: a grant applies to a
+whole dataset. For "each team sees its own tickets", the loader splits the export into one
+dataset per team (the same table definition), each team gets `read` on its own, and a dashboard
+or app for a team reads that team's dataset; management reads a dataset with every row.
 
 Everywhere a package refers to a dataset (a space menu's `datasetKey`, a grant, a dashboard metric,
 an app's `permissions.datasets`), name it by its definition `key` (or its runtime `name`);

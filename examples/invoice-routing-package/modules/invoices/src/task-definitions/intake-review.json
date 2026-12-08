@@ -1,0 +1,39 @@
+{
+  "key": "invoices.intake-review",
+  "label": "Check incoming document",
+  "type": "human",
+  "assignment": {
+    "assigneeQueueKey": "intake-review"
+  },
+  "subject": {
+    "objectType": "FILE",
+    "objectId": "${variables.fileId}",
+    "required": true
+  },
+  "presentation": {
+    "viewer": "document-metadata-review"
+  },
+  "completion": {
+    "outcomes": [
+      {
+        "key": "retry",
+        "label": "Corrected, process again",
+        "status": "DONE",
+        "tone": "success",
+        "variables": {
+          "resolutionOutcome": "RETRY"
+        }
+      },
+      {
+        "key": "reject",
+        "label": "Reject document",
+        "status": "DONE",
+        "tone": "danger",
+        "requiresComment": true,
+        "variables": {
+          "resolutionOutcome": "REJECT"
+        }
+      }
+    ]
+  }
+}

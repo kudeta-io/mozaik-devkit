@@ -38,7 +38,7 @@ The `default` preset accepts `financialTableConfidence`, and rejects review grou
 
 `ingestionPipeline` selects a product-owned pipeline and its exact version. The product supplies the process and review-task templates when the configuration is composed; the package supplies document types, extraction hints, AI settings, thresholds and the review groups. Do not copy or edit the standard pipeline.
 
-- `fast` keeps lightweight OCR and table enrichment; `deep` adds layout-aware preparation and entity-graph extraction. Both classify and extract with AI, using the tenant's own provider key (see [AI configuration](ai-configuration.md)).
+- `fast` keeps lightweight OCR and table enrichment; `deep` adds layout-aware preparation and entity-graph extraction. Both classify and extract with AI, using the tenant's own provider key (see [AI configuration](ai-configuration.md)). Before the AI, the type is matched from the **file name**: a file name that contains a document type's key or name (accents, case and punctuation ignored, so `client-letter-2026.pdf` matches a type named "Client letter") is typed at 0.90 to 0.95 confidence, above the default acceptance threshold of 0.85, with no review task and no AI call. Name types so that this cannot misfire on your users' file names, or test with neutral names.
 - `classificationThreshold` and `financialTableConfidence` are numbers between 0 and 1.
 - `operatorGroupKeys` and `reviewerGroupKeys` name groups of the tenant's organization (declare them in [organization seeds](organization-seeds.md)); module dependencies must allow the reference.
 - The version must be available on the tenant; there is no fallback to the latest version.
