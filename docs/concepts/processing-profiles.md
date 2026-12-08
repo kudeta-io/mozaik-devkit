@@ -7,7 +7,7 @@ description: "A processing profile groups the processing steps appropriate to an
 
 A processing profile groups the processing steps appropriate to an already understood document. Use one when, for example, invoice documents need entity and metadata extraction while reference PDFs only need text preparation.
 
-A document type selects it through `processingProfileKey`. Steps have a `key`, a `label`, an `enabled` flag and step-specific `options`. The step keys the platform reads are `classification`, `extract-entities` and `extract-metadata`: they decide which AI steps follow classification when a document is processed again. `start-workflow` (with `options.workflowProcessKey`) and `activate-document` are accepted and checked for consistency (not both enabled, a deployable process key), but nothing runs them yet. Validation refuses any other step key. The standard Fast and Deep pipelines of an [intake profile](intake-profiles.md) carry their own steps.
+A document type selects it through `processingProfileKey`. Steps have a `key`, a `label`, an `enabled` flag and step-specific `options`. The step keys the platform reads are `classification`, `extract-entities` and `extract-metadata`: they decide which AI steps follow classification when a document is processed again. Validation refuses any other step key, since nothing would run it: a processing profile starts no workflow (an [intake profile](intake-profiles.md) names the process that handles its uploads). The standard Fast and Deep pipelines of an [intake profile](intake-profiles.md) carry their own steps.
 
 **Example file:** `src/processing-profiles/example.json`.
 

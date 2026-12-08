@@ -73,10 +73,10 @@ Gaps earlier builds ran into, so you can name them early instead of rediscoverin
 - Catalog record search matches exact values only, and catalog members are not in ENTITY
   views: there is no "warranty ends in the next 90 days" list over catalog records.
 - Metadata fields cannot be calculated (no "end date minus three months").
-- The admin tools cannot cancel a test case, and `export_diagnostics` covers cases, tasks,
-  generations and graph runs, not a plain process: a failed service task there is seen
-  only as a process that does not move on. Start processes from a case when you need
-  that evidence, and list the test cases you leave behind in your report.
+- `export_diagnostics` covers cases, tasks, generations and graph runs, not a plain
+  process: a failed service task there is seen only as a process that does not move on.
+  Start processes from a case when you need that evidence. Cancel finished test cases
+  with `cancel_case` (they stay on the tenant, cancelled) and list them in your report.
 - Organization seeds cannot make anyone an administrator, and there is no grant for
   writing entities or catalog records: a tenant administrator promotes the editors.
 - You cannot act as another member. A tenant administrator can complete tasks assigned to

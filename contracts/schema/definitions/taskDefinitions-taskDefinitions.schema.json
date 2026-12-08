@@ -463,9 +463,10 @@
           "type": "string",
           "enum": [
             "CREATED",
-            "ASSIGNED"
+            "ASSIGNED",
+            "CLAIMED"
           ],
-          "description": "When the clock starts: at creation (default) or at assignment (creation for a task created unassigned)."
+          "description": "When the clock starts: at creation (default), at the first assignment, or at the first claim (a task assigned to one user or agent counts from that assignment). Until then the task has no deadline; reassigning or claiming again does not restart the clock."
         },
         "businessCalendarKey": {
           "$ref": "#/$defs/key"

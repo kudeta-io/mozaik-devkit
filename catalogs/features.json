@@ -482,7 +482,7 @@
             "cases.workflow.read",
             "cases.workflow.execute"
           ],
-          "limits": "Case dates can be computed from entered dates (a reminder 30 days before an expiry) with date bindings. The admin tools cannot cancel a case.",
+          "limits": "Case dates can be computed from entered dates (a reminder 30 days before an expiry) with date bindings. The admin tools cancel a test case with `cancel_case`; it stays on the tenant, cancelled.",
           "examples": [
             "examples/purchase-request-package"
           ]

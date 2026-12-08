@@ -38,10 +38,9 @@ The concept uses `settings.json` for its API version/kind and one keyed declarat
 }
 ```
 
-`name` and `type` are required by the tenant even though the schema asks only for `key`: a
-declaration without them is dropped when the package is stored, and activation then stops with
-`SECRET_DEFINITION_NOT_IMPORTED` ("A required live resource could not be verified for reuse").
-`mozaik validate` reports a declaration that lacks them. `valueProvisioning.strategy` is
+`name` and `type` are required by the tenant even though the schema asks only for `key`:
+`mozaik validate` (local and on the tenant) refuses a declaration that lacks them
+(`secrets.name.missing`, `secrets.type.missing`). `valueProvisioning.strategy` is
 `PLACEHOLDER` (the default) or `MANUAL`; both only declare the secret, and its value is always set
 on the tenant. Validation refuses any other strategy (`secrets.valueProvisioning.strategy.unsupported`).
 

@@ -27,14 +27,12 @@
         ],
         "properties": {
           "key": {
-            "description": "The step. classification, extract-entities and extract-metadata decide which AI steps follow classification; start-workflow and activate-document name the activation owner and are checked for consistency. Other keys are refused because nothing would run them.",
+            "description": "The step. classification, extract-entities and extract-metadata decide which AI steps follow classification. Other keys are refused because nothing would run them.",
             "type": "string",
             "enum": [
               "classification",
               "extract-entities",
-              "extract-metadata",
-              "start-workflow",
-              "activate-document"
+              "extract-metadata"
             ]
           },
           "label": {

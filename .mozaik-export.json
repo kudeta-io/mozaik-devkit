@@ -32,6 +32,8 @@
     "cli/internal/check/feeds_test.go",
     "cli/internal/check/models.go",
     "cli/internal/check/seeds.go",
+    "cli/internal/check/tenantrules.go",
+    "cli/internal/check/tenantrules_test.go",
     "cli/internal/install/install.go",
     "cli/internal/install/install_test.go",
     "cli/internal/kit/bundle/.keep",

@@ -1,0 +1,163 @@
+package check
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// invoices returns a copy of the invoice routing example and its module folder.
+func invoices(t *testing.T) (string, string) {
+	dir := example(t, "invoice-routing-package")
+	return dir, filepath.Join(dir, "modules/invoices")
+}
+
+// declare adds a definition source to the invoices module and writes its files.
+func declare(t *testing.T, module, key, folder string, files map[string]string) {
+	t.Helper()
+	edit(t, filepath.Join(module, "manifest.json"), func(v map[string]any) {
+		v["definitions"].(map[string]any)[key] = folder
+	})
+	for name, content := range files {
+		file := filepath.Join(module, folder, filepath.FromSlash(name))
+		os.MkdirAll(filepath.Dir(file), 0o755)
+		if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// reported lists "file path keyword" of every issue, file relative to the module's src folder.
+func reported(t *testing.T, dir string) []string {
+	t.Helper()
+	issues, err := contracts(t).Package(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found []string
+	for _, i := range issues {
+		found = append(found, strings.TrimPrefix(i.File, "modules/invoices/src/")+" "+i.Path+" "+i.Keyword)
+	}
+	return found
+}
+
+func expect(t *testing.T, found []string, want ...string) {
+	t.Helper()
+	have := map[string]bool{}
+	for _, f := range found {
+		have[f] = true
+	}
+	for _, w := range want {
+		if !have[w] {
+			t.Errorf("missing %q in\n%s", w, strings.Join(found, "\n"))
+		}
+	}
+}
+
+func TestAJdbcQueryListIsRefusedAsTheTenantDoes(t *testing.T) {
+	dir, module := invoices(t)
+	declare(t, module, "lists", "src/lists", map[string]string{
+		"settings.json": `{}`,
+		"projects.json": `{"id":"invoices.projects","label":"Projects","valueType":"STRING","mode":"JDBC_QUERY",
+			"provider":{"connectionKey":"erp-db","query":"select id, name from projects","timeoutSeconds":5,
+			"mapping":{"id":"$.id","label":"$.name"}},"cache":{"ttlSeconds":300,"maxRows":100,"staleIfError":true}}`,
+	})
+	expect(t, reported(t, dir), "lists/projects.json /mode lists.jdbc.unsupported")
+}
+
+func TestTaskWorkflowBindingsAreRefusedAsTheTenantDoes(t *testing.T) {
+	dir, module := invoices(t)
+	edit(t, filepath.Join(module, "src/task-definitions/approve-invoice.json"), func(v map[string]any) {
+		v["workflowBindings"] = []any{map[string]any{"processKey": "p", "bpmnElementId": "review"}}
+	})
+	expect(t, reported(t, dir),
+		"task-definitions/approve-invoice.json /workflowBindings taskDefinitions.workflowBindings.unsupported")
+}
+
+func TestIncompleteIntegrationItemsAreRefusedAsTheTenantDoes(t *testing.T) {
+	dir, module := invoices(t)
+	declare(t, module, "integrations", "src/integrations", map[string]string{
+		"settings.json":                `{"apiVersion":"mozaik.kudeta.io/integrations/v1","kind":"IntegrationModule"}`,
+		"connections/erp.json":         `{"key":"invoices.erp","name":"ERP","providerType":"HTTP"}`,
+		"inbound-apis/hook.json":       `{"key":"invoices.hook","name":"Hook","url":{"method":"POST"}}`,
+		"outbound-apis/post.json":      `{"key":"invoices.post","connectionKey":"invoices.gone"}`,
+		"workflow-bindings/route.json": `{"processKey":"invoices.route"}`,
+	})
+	expect(t, reported(t, dir),
+		"integrations/connections/erp.json /baseUrl integrations.item.incomplete",
+		"integrations/inbound-apis/hook.json /url/path integrations.item.incomplete",
+		"integrations/outbound-apis/post.json /name integrations.item.incomplete",
+		"integrations/outbound-apis/post.json /connectionKey integrations.item.connection.unknown",
+		"integrations/workflow-bindings/route.json /bindings integrations.item.incomplete")
+}
+
+func TestAnOutboundApiMayUseAConnectionOfAnotherModuleOrASource(t *testing.T) {
+	dir, module := invoices(t)
+	declare(t, module, "integrations", "src/integrations", map[string]string{
+		"settings.json":           `{"apiVersion":"mozaik.kudeta.io/integrations/v1","kind":"IntegrationModule"}`,
+		"outbound-apis/post.json": `{"key":"invoices.post","name":"Post","connectionKey":"invoices.erp"}`,
+		"connections/erp.json":    `{"key":"invoices.erp","name":"ERP","providerType":"HTTP","baseUrl":"https://erp.example"}`,
+	})
+	for _, f := range reported(t, dir) {
+		if strings.Contains(f, "integrations.") {
+			t.Errorf("unexpected %s", f)
+		}
+	}
+}
+
+func TestAnUnsupportedSecretStrategyIsRefusedAsTheTenantDoes(t *testing.T) {
+	dir, module := invoices(t)
+	declare(t, module, "secrets", "src/secrets", map[string]string{
+		"settings.json": `{"apiVersion":"mozaik.kudeta.io/secrets/v1","kind":"SecretsModule"}`,
+		"erp.json":      `{"key":"invoices.erp-key","name":"ERP","type":"API_KEY","valueProvisioning":{"strategy":"INLINE_DEV_ONLY","plainText":"x"}}`,
+		"ok.json":       `{"key":"invoices.ok-key","name":"OK","type":"API_KEY","valueProvisioning":{"strategy":"MANUAL"}}`,
+	})
+	found := reported(t, dir)
+	expect(t, found, "secrets/erp.json /valueProvisioning/strategy secrets.valueProvisioning.strategy.unsupported")
+	for _, f := range found {
+		if strings.HasPrefix(f, "secrets/ok.json") {
+			t.Errorf("unexpected %s", f)
+		}
+	}
+}
+
+func TestToolPolicyAllowedAgentsIsRefusedByTheSchema(t *testing.T) {
+	dir, module := invoices(t)
+	declare(t, module, "toolPolicy", "src/tool-policy", map[string]string{
+		"settings.json": `{"apiVersion":"mozaik.kudeta.io/tool-policy/v1","kind":"ToolPolicyModule"}`,
+		"read.json":     `{"name":"documents.read","enabled":true,"allowedAgents":["assistant"]}`,
+	})
+	issues, err := contracts(t).Package(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, i := range issues {
+		if strings.HasSuffix(i.File, "tool-policy/read.json") && strings.Contains(i.Message, "allowedAgents") {
+			return
+		}
+	}
+	t.Fatalf("allowedAgents not reported: %+v", issues)
+}
+
+func TestAResolutionOutcomeOutsideVariablesIsRefusedAsTheTenantDoes(t *testing.T) {
+	dir, module := invoices(t)
+	edit(t, filepath.Join(module, "src/task-definitions/approve-invoice.json"), func(v map[string]any) {
+		outcome := v["completion"].(map[string]any)["outcomes"].([]any)[0].(map[string]any)
+		outcome["resolutionOutcome"] = "RETRY"
+	})
+	expect(t, reported(t, dir),
+		"task-definitions/approve-invoice.json /completion/outcomes/0/resolutionOutcome taskDefinition.outcome.resolutionOutcome.misplaced")
+}
+
+func TestARoutingReviewTemplateNeedsRetryAndRejectAsTheTenantDoes(t *testing.T) {
+	dir, module := invoices(t)
+	// invoices.intake-review is the routing fallback: every outcome resolves to RETRY or REJECT.
+	edit(t, filepath.Join(module, "src/task-definitions/intake-review.json"), func(v map[string]any) {
+		outcome := v["completion"].(map[string]any)["outcomes"].([]any)[1].(map[string]any)
+		outcome["variables"] = map[string]any{"resolutionOutcome": "DONE"}
+	})
+	expect(t, reported(t, dir),
+		"task-definitions/intake-review.json /completion/outcomes/1/variables/resolutionOutcome routing.review.outcome.unsupported",
+		"task-definitions/intake-review.json /completion/outcomes routing.review.outcomes.incomplete")
+}

@@ -289,8 +289,11 @@ it as a person does in the workspace:
 
 `get_execution` of a case lists the workflow actions of the processes it started, failed
 ones included, and their open `incidents` with a `failureCode`. When a case stops moving, read
-the failure message in `export_diagnostics` with `includeContent: true`. The admin tools
-cannot cancel a case: test cases stay on the tenant (give them a recognisable title).
+the failure message in `export_diagnostics` with `includeContent: true`. When a test is done,
+`cancel_case(caseId, expectedRevision, reason?)` cancels its case as the workspace does (the
+revision is the case's, from `get_record` kind `case`): the execution is terminated and its open
+tasks are cancelled. A case run by its workflow can be cancelled only while open, waiting or in
+progress. Cancelled cases stay on the tenant, so still give test cases a recognisable title.
 
 `list_dashboards` (with a `spaceId` from `list_spaces`) lists the dashboards you may open;
 `get_dashboard` reads one's computed values as you see it in the workspace (each metric's value,

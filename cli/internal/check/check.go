@@ -511,6 +511,7 @@ func (c *Contracts) Package(dir string) ([]Issue, error) {
 	r.checkFeeds()
 	r.checkQueryCalls()
 	r.checkEntitySeeds()
+	r.checkTenantRules()
 	settings, _ := m["tenantSettings"].(string)
 	if err := r.stray(folders, settings); err != nil {
 		return nil, err
@@ -634,6 +635,11 @@ type run struct {
 	namespace   string
 	entityTypes map[string]map[string]entityAttribute
 	entitySeeds []seedRef
+	// What the tenant rules that span the package need (tenantrules.go).
+	connectionKeys    map[string]bool
+	outbound          []outboundRef
+	taskDefinitions   []definitionRef
+	routed, fallbacks map[string]bool
 }
 
 func (r *run) definition(folder, key, relative string) error {
@@ -666,10 +672,13 @@ func (r *run) definition(folder, key, relative string) error {
 					s, _ := value.(map[string]any)
 					for _, field := range []string{"name", "type"} {
 						if v, _ := s[field].(string); strings.TrimSpace(v) == "" {
-							r.add(item, "/"+field, "required", "a secret declaration needs "+field+
-								": the tenant drops a declaration without name and type, and activation then stops with SECRET_DEFINITION_NOT_IMPORTED")
+							r.add(item, "/"+field, "secrets."+field+".missing", "a secret declaration needs "+field+
+								": the tenant refuses a declaration without name and type")
 						}
 					}
+				}
+				if value != nil {
+					r.tenantRules(key, name, item, value)
 				}
 				if key == "apps" && name == "apps" && value != nil {
 					r.appBundle(folder, value)

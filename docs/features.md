@@ -240,7 +240,7 @@ Long-lived business matters with their dossier, inputs, participants, tasks, mil
 - **Platform actions:** `platform.case.start`, `platform.case.startForEach`, `platform.case.updateData`
 - **Agent tools:** `cases.start`, `cases.workflow.read`, `cases.workflow.execute`
 - **Start from:** [purchase-request-package](../examples/purchase-request-package/package-manifest.json)
-- **Limits:** Case dates can be computed from entered dates (a reminder 30 days before an expiry) with date bindings. The admin tools cannot cancel a case.
+- **Limits:** Case dates can be computed from entered dates (a reminder 30 days before an expiry) with date bindings. The admin tools cancel a test case with `cancel_case`; it stays on the tenant, cancelled.
 
 ### Durable processes with people and services
 

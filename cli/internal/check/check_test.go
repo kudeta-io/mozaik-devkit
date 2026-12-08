@@ -314,10 +314,10 @@ func TestASecretWithoutNameAndTypeIsReportedBeforeActivationDropsIt(t *testing.T
 	found := map[string]bool{}
 	for _, i := range issues {
 		if strings.HasSuffix(i.File, "src/secrets/erp.json") {
-			found[i.Path] = true
+			found[i.Path+" "+i.Keyword] = true
 		}
 	}
-	if !found["/name"] || !found["/type"] {
+	if !found["/name secrets.name.missing"] || !found["/type secrets.type.missing"] {
 		t.Fatalf("%+v", issues)
 	}
 }
