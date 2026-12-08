@@ -30,6 +30,8 @@ func withFeed(t *testing.T, feed map[string]any, connection, provider string) st
 		v["feeds"] = []any{feed}
 	})
 	write(filepath.Join(module, "src/integrations/connections/c.json"))
+	os.WriteFile(filepath.Join(module, "src/integrations/settings.json"),
+		[]byte(`{"apiVersion":"mozaik.kudeta.io/integrations/v1","kind":"IntegrationModule"}`), 0o644)
 	edit(t, filepath.Join(module, "src/integrations/connections/c.json"), func(v map[string]any) {
 		v["key"], v["name"], v["providerType"] = connection, "Source", provider
 		if provider == "JDBC" {

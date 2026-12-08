@@ -203,3 +203,33 @@ func TestToolRulesMatchAsTheRuntimeDoes(t *testing.T) {
 		}
 	}
 }
+
+func TestAMissingSettingsDocumentIsCheckedAsTheTenantDoes(t *testing.T) {
+	// #230: the tenant reads a missing settings.json as {} and validates it, so a secrets folder
+	// without one is refused for its required apiVersion and kind.
+	dir := example(t, "review-package")
+	edit(t, filepath.Join(dir, "modules/base/manifest.json"), func(v map[string]any) {
+		v["definitions"].(map[string]any)["secrets"] = "src/secrets"
+	})
+	secrets := filepath.Join(dir, "modules/base/src/secrets")
+	os.MkdirAll(secrets, 0o755)
+	os.WriteFile(filepath.Join(secrets, "openai-api-key.json"), []byte(`{"key":"openai-api-key"}`), 0o644)
+	issues, err := contracts(t).Package(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found []string
+	for _, i := range issues {
+		found = append(found, i.File+" "+i.Path+" "+i.Message)
+	}
+	text := strings.Join(found, "\n")
+	if len(issues) != 2 || !strings.Contains(text, "modules/base/src/secrets ") ||
+		!strings.Contains(text, "apiVersion") || !strings.Contains(text, "kind") {
+		t.Fatalf("want the missing apiVersion and kind at the folder, got\n%s", text)
+	}
+	os.WriteFile(filepath.Join(secrets, "settings.json"),
+		[]byte(`{"apiVersion":"mozaik.kudeta.io/secrets/v1","kind":"SecretsModule"}`), 0o644)
+	if issues, err := contracts(t).Package(dir); err != nil || len(issues) > 0 {
+		t.Fatalf("%v %+v", err, issues)
+	}
+}

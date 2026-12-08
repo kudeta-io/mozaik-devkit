@@ -49,10 +49,10 @@ Full contract: [taskDefinitions schema](../../contracts/schema/modules/task-defi
 
 - `type`: `human`, `agent` or `system`.
 - `assignment`: who receives the task: `assigneeUserId`, `assigneeGroupKey`, `assigneeQueueKey`, `assigneeAgentKey`, `assigneePrincipalKey`, or the candidates `candidateGroupKey` / `candidateGroupKeys` who may claim it. It is the fallback for process tasks: the process's own assignee wins (see [Assigning a user task from process data](bpmn-definitions.md#assigning-a-user-task-from-process-data)).
-- `subject`: what a process task is about, shown with the task: `objectType` (`FILE`, `CASE`, `DOSSIER`, ...), `objectId` and `objectLabel`. `objectId` and `objectLabel` accept `${variables.<name>}` and `${businessKey}`, so `"objectLabel": "Onboarding of ${variables.newHireName}"` names the person on every task of that definition. Without a subject, a task of a process started by a case belongs to that case.
+- `subject`: what a process task is about, shown with the task: `objectType` (`FILE`, `CASE`, `DOSSIER`, ...), `objectId` and `objectLabel`. `objectId` and `objectLabel` accept `${variables.<name>}` and `${businessKey}`, so `"objectLabel": "Onboarding of ${variables.newHireName}"` names the person on every task of that definition. Without a subject, a task of a process started by a case belongs to that case. A case plan's human task always belongs to its case; its `objectLabel` is rendered from the variables the case started with (the case type's `variables`, the bound start-form values, `input`, `caseId`), and is the case title when the template has no value. Only `subject.objectId`, `subject.objectLabel` and `chat.message` are templates: validation refuses `${...}` in any other field (`label`, `category`, outcome labels, `notification` texts, ...), which would otherwise be shown literally on every task. The task's title, which digests and Explorer show, is always the definition's `label`.
 - `presentation`: `viewer` selects a registered task workspace (for example `generic-task`, `document-task`, `workflow-approval`); `layout` arranges a schema-backed form (see [Authored task layouts](#authored-task-layouts)).
 - `form` or `formRef`: the input collected on completion; use one, never both. `formRef` names a [form](forms.md).
-- `completion.outcomes`: the outcomes a person may choose, with optional `requiresComment`, `tone`, `variables` and an extra input `schema`.
+- `completion.outcomes`: the outcomes a person may choose, with optional `requiresComment`, `tone`, `variables` and an extra input `schema`. The outcome's `schema` is checked against the submitted form input together with the form schema (`OUTCOME_SCHEMA_INVALID` when it fails), so `{"required": ["payoutAmount"]}` on a payout outcome refuses a payout without an amount. The outcome's `variables` win over the form's `outputBindings`: a rejection with `"variables": {"payoutAmount": 0}` records 0 whatever was typed. The same holds for case tasks.
 - `notificationPolicyKey`: the [notification policy](notification-policy.md) that decides which task events (created, assigned) notify which recipients. An inline `notification` object on the task definition takes precedence over the referenced policy.
 - `chat`: offers the task on a messaging channel through a chat policy of the notification policy module; `mode: "notify"` sends a link, `mode: "answer"` also lets the person choose the outcome in the chat.
 - `sla`: deadlines, reminders and escalation (see [below](#deadlines-reminders-and-escalation)).
@@ -91,7 +91,9 @@ with `baseEvent: "ASSIGNED"`; `CLAIMED` and `STARTED` are accepted but currently
 measured from creation. `businessCalendarKey` counts business minutes of a
 [business calendar](business-calendars.md) in `timezone` (default UTC). The task gets
 `dueAt`, `warningAt` (`dueAt` minus `warningBeforeMinutes`) and `escalationAt` (`dueAt`
-plus `escalationAfterMinutes`).
+plus `escalationAfterMinutes`). A task read through the API or `get_task_context` shows
+them with `slaStatus` under `task.sla` (for example `task.sla.dueAt`); the task itself has
+no top-level `dueAt`. TASK views expose them as `due_at` and `sla_status`.
 
 The platform re-evaluates open tasks about every minute and moves `slaStatus`
 through `ON_TRACK`, `WARNING`, `BREACHED` and `ESCALATED`. Each change is audited
@@ -113,7 +115,7 @@ move the deadline: `dueAt` stays where it was, so a task that waited past it is
 | `type` | Fires | Effect |
 | --- | --- | --- |
 | `REMINDER` | on the `on` status (any status if omitted), again every `repeatEveryMinutes` | In-app reminder to the same recipients. |
-| `CREATE_ESCALATION_TASK` | on `ESCALATED` | New task (`title`, `instructions`, `assigneeType`, `assigneeGroupKey`, ...). |
+| `CREATE_ESCALATION_TASK` | on `ESCALATED` | New task (`title`, `instructions`, `assigneeType`, `assigneeGroupKey`, ...) of type `SLA_ESCALATION`. It is cancelled when the late task is completed, rejected or cancelled; it stays open if that task expires or fails. |
 | `REASSIGN` | on `ESCALATED` | Moves the task to `assigneeType` and its target. |
 | `EXPIRE` | on `ESCALATED` | Marks the task expired. |
 | `WORKFLOW_ACTION` | on `ESCALATED` | Queues the `workflowActionKey` with `input`. |
@@ -291,7 +293,10 @@ existing packages, but cannot be combined with `taskDefinitionRef`.
 A case task takes its decision inside the submitted input: `{"input": {"outcome":
 "reject", "comment": "Missing invoice"}}`. A top-level `outcome` or `comment` is
 refused for case tasks. An outcome's `requiresComment` therefore needs a top-level
-`comment` field in the task's form; validation rejects one without it.
+`comment` field in the task's form; validation rejects one without it. Likewise a
+decision task whose form is closed (`additionalProperties: false`) must declare the
+`outcome` field (or the field its `outcomePointer` names); validation rejects one
+that does not, since such a task could never be completed.
 
 Resolution copies the shared definition and form into the case's immutable
 configuration. Task records refer to that definition and retain its snapshot;

@@ -96,6 +96,16 @@ without them is not described yet: do not guess its fields. To call an external 
 [Calling an external API from a process](integrations.md#calling-an-external-api-from-a-process).
 
 
+**When an action fails.** A failed action is tried again, up to five attempts with a growing
+delay, then opens an incident that an administrator can retry. A failure no retry can
+change opens the incident at once, with the action's error: a refused input (an HTTP
+`4xx` answer such as `400` or `422`; `404`, `408`, `409`, `423`, `425` and `429` are
+still retried), denied access, or an endpoint whose origin the operator has not allowed.
+Fix the input or the package, then retry the incident. `platform.integration.outbound`
+only queues the call: a refused answer or an origin that is not allowed fails its
+integration request and sends the binding's `failure` message (see
+[integrations](integrations.md#failures-retries-and-the-request-log)).
+
 A process notifies people with `platform.notification.create` or
 `platform.notification.send`; see [Notifications from a process](#notifications-from-a-process).
 
@@ -153,6 +163,13 @@ successful push. Stay inside it:
   activities, exclusive, parallel and event-based gateways, sequence flows. No script
   tasks, listeners, delegate classes or expressions, multi-instance or other engine
   extensions. A service task has exactly one `<mozaik:action>`.
+- **A boundary event on a service task needs `completion="async"`.** Without it the task
+  queues its action and the process moves on in the same step, so a boundary timer,
+  message or error on it never fires (`mozaik validate` warns with
+  `bpmn.workflowAction.boundaryEvent.neverFires`). With `completion="async"` the task
+  waits for its action, and an interrupting boundary timer takes the other path while the
+  action is still running or in an incident. To bound the wait for a result message,
+  put a timer next to the message catch events of an event-based gateway after the task.
 - **Timers are literal ISO values** (`<timeDuration>P3D</timeDuration>`,
   `<timeDate>2027-01-31T08:00:00Z</timeDate>`). `${firstWorkingDay}` in a timer is
   refused. A deadline computed from a date the user enters belongs to a
@@ -189,8 +206,10 @@ A process user task's assignee is taken, in this order, from:
 So "the manager named in the request approves" is a start-form choice whose values are
 the managers' principal keys (an `enum`; forms have no free person picker), bound into a
 variable, and `flowable:assignee="${manager}"` on that task: one task definition, no
-gateway per manager. Adding a manager changes the choice list, not the process. A key
-the directory does not know leaves the task unassigned, so test each choice. There is no fact "the requester is a member of group X" for a decision or a
+gateway per manager. Adding a manager changes the choice list, not the process. An
+assignee the directory does not know falls back to the task's candidate group, then to the
+task definition's `assignment`, or leaves the task unassigned; the task's reason then names
+the unknown assignee, so test each choice. There is no fact "the requester is a member of group X" for a decision or a
 condition: ask it in the form, and keep `approval.excludes: ["requester"]` on the task
 definition so a wrong answer cannot let people approve their own request.
 

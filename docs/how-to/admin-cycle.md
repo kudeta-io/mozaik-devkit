@@ -156,7 +156,11 @@ user-authorized cycle. Never bypass an approval task. Submit human answers or de
 
 Start with `get_task_context` using a discovered task UUID or display number.
 It returns the same task presentation/completion contract as the UI, `canAct`,
-`expectedRevision`, and `revisionScope`. A `case-task` includes `caseTask.form`
+`expectedRevision`, and `revisionScope`. `canAct` is false when completion would refuse
+you whatever you submit (four-eyes, approval requester exclusion, open collaboration
+threads); `blockedBy` then names the error `complete_task` would return.
+`includeDefinition: true` adds the task's `definition` (outcomes with their `schema`
+and `variables`, `fourEyes`, `approval`). A `case-task` includes `caseTask.form`
 and `caseWorkspace` (current input, sources and case state). A document review
 includes `generation` with configured actions/findings. An opted-in question task
 includes `questions` with its independent `revision`, `sourceRevision`, `id`,

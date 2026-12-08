@@ -88,6 +88,18 @@ A policy file holds `grants`. Each grant has an `effect` (`ALLOW` or `DENY`), on
 }
 ```
 
+### Document grants switch every document to the policy
+
+Without a `document` grant, documents follow the platform's own folder and membership rules. One
+grant with a `document` resource changes that for the whole tenant: every document action (`read`,
+`search`, `download`, `create`, `write`, `delete`) is then decided by the policy for every member
+except `OWNER` and `TENANT_ADMIN`, and whoever no grant allows is refused. Owners and tenant
+administrators always keep full document access, upload included; a grant, even a `DENY`, cannot
+hide documents from them. `ORG_MANAGER` and other members get only what the policy allows.
+Uploading is `create` on `{"type": "document", "scope": "tenant"}`. So a policy that adds one
+document rule must also grant the document actions every other role still needs. `mozaik validate`
+warns with `authorization.document.policy.exclusive` at the first document grant.
+
 ## Access levels and subject aliases
 
 An access level names a reusable set of actions, so grants can say `"accessLevel": "viewer"` instead of repeating the list. A subject alias names a reusable set of subjects.

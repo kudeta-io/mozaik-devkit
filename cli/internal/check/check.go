@@ -621,6 +621,16 @@ func (r *run) definition(folder, key, relative string) error {
 			if _, err := r.validate(settings, spec.SettingsSchema); err != nil {
 				return err
 			}
+		} else if spec.SettingsSchema != "" && errors.Is(err, fs.ErrNotExist) {
+			// The tenant reads a missing settings document as {} and reports it at the folder.
+			issues, err := r.c.Validate(spec.SettingsSchema, map[string]any{})
+			if err != nil {
+				return err
+			}
+			for _, issue := range issues {
+				issue.File = r.name(target)
+				r.issues = append(r.issues, issue)
+			}
 		}
 	case r.c.mappings[key] != "":
 		if _, err := r.validate(target, r.c.mappings[key]); err != nil {

@@ -47,7 +47,7 @@ The example collects a short summary and a supplier chosen from a catalog, and c
 
 - `schema`: the JSON Schema of the submitted object.
 - `x-mozaik-reference` (inside `schema`, on a `string` property): makes the field a record selector. `{"kind": "catalog-item", "catalogKey": ...}` selects an authorized record of a catalog; `{"kind": "entity", "entityTypeKeys": [...]}` selects an entity of the listed types. The older form-level `catalogFields` (`pointer` + `catalogKey`) is deprecated; do not use both for the same field.
-- `outputBindings`: maps workflow variable names to JSON pointers into the submitted value. Reserved names such as `actorUserId`, `caseId` and `configurationId` are refused.
+- `outputBindings`: maps workflow variable names to JSON pointers into the submitted value. Reserved names such as `actorUserId`, `caseId` and `configurationId` are refused. A variable the chosen task outcome also sets takes the outcome's value.
 - `presentation.layout`: `task`, `focused-workbench`, `guided-preparation` or (for case task forms) `case-workspace`; `presentation.steps` groups fields for `guided-preparation` (see [Task definitions](task-definitions.md)).
 
 **Keep the boundary clear.** A form does not run work or own a submission lifecycle; its consumer does. Do not configure a conflicting inline schema beside a form reference. Required fields and live catalog availability are validated again at submission, and selecting a record never grants access to it.

@@ -78,6 +78,8 @@ Nodes refer to declared agents; edges and an entry node define execution. Explic
 
 **Keep the boundary clear.** An edge label does not implement logic or a durable human wait. Use configured document questions or a workflow-owned question task when a person must answer before business work continues. Do not embed platform outcome schemas in business output. Graphs run only while the tenant's [AI configuration](ai-configuration.md) keeps `langGraph` enabled.
 
+An `AGENT` node uses its agent's `model`, else the tenant's `defaultAgentModel`. A graph with an `AGENT` node cannot skip it: on a tenant without its own AI key (`credentialRef`) the run is refused before it starts with `AI_TENANT_CREDENTIAL_MISSING`, and without any model with `AGENT_AI_CONFIGURATION_INVALID`. A document generation's preparation therefore needs the key.
+
 Full contract: [agentGraphs schema](../../contracts/schema/modules/agent-graphs.schema.json).
 
 ## Routing

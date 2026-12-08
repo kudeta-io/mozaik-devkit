@@ -49,6 +49,8 @@ Store descriptors under `definitions/`, contract schemas under `schemas/`, and t
 
 **Keep the boundary clear.** Declaring DMN does not invoke it. The consumer must define the meaning of its result. Keep human business approval separate from an automated routing decision, and pin compatible versions where required.
 
+**Arithmetic in expressions.** Numbers a process passes in arrive as decimals. Division keeps the fraction to 16 significant digits, so `(s1 + s2 + s3 + s4 + s5 + s6) / 6` over scores summing to 23 gives 3.833…, and a rule `>= 4` does not match it. An exact quotient compares equal to the whole number (`8 / 2 == 4`).
+
 Full contract: [decisions schema](../../contracts/schema/modules/decisions.schema.json).
 
 ## Fields

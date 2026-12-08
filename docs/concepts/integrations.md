@@ -357,9 +357,10 @@ the answer:
   `baseUrl` origin (scheme, host and port) must be listed in the deployment's outbound allowed
   origins (`mozaik.http.outbound.allowed-origins`, the runtime chart's `outbound.allowedOrigins`).
   An empty list refuses every call, and a tenant package cannot extend it. A call to an origin
-  that is not listed fails with `OUTBOUND_ENDPOINT_NOT_TRUSTED` in the request log. Ask the
-  operator to add the origin before activating the package; `http://` origins are possible but
-  belong only in development.
+  that is not listed is recorded and fails at once with `OUTBOUND_ENDPOINT_NOT_TRUSTED` in the
+  request log, and the binding's `failure` message is sent (`${error.code}` is
+  `OUTBOUND_ENDPOINT_NOT_TRUSTED`). Ask the operator to add the origin before activating the
+  package; `http://` origins are possible but belong only in development.
 - `baseUrl` cannot hold a query string, a fragment, user credentials or `${...}` placeholders.
 
 **Keep the boundary clear.** A schema-valid integration is not proof that the remote system is reachable or that a secret has a value: check the connection on a test tenant. Do not invent trigger types, auth modes or endpoint fields beyond those above, and do not confuse integration APIs with content-source synchronization. Keep secret values out of the package.

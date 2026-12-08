@@ -7,7 +7,7 @@ description: "Entity seeds supply a small, package-owned set of initial business
 
 Entity seeds supply a small, package-owned set of initial business records. Use them for demonstration companies, reference organizations or stable starter data that the tenant is expected to review. Do not use them to import production customer data, and do not use them for the tenant's people and groups: those are [organization seeds](organization-seeds.md).
 
-Each entity references an [entity type](entity-types.md) and supplies a display name and typed attribute values. Groups gather seed identities for presentation; they are not organization groups and grant nothing. The example creates a fictional organization and a starter-data group. Activation previews bindings to existing records and preserves declared local differences.
+Each entity references an [entity type](entity-types.md) and supplies a display name and typed attribute values. Groups gather seed identities for presentation; they are not organization groups and grant nothing. The example creates a fictional organization and a starter-data group. Activation previews bindings to existing records and preserves declared local differences. Removing a seed, or every seed, leaves its record with the tenant; groups no longer declared are removed.
 
 **Example file:** `src/entity-seeds/entities/example-organization.json`.
 

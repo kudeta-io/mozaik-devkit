@@ -89,7 +89,7 @@ Full contract: [documentGenerations schema](../../contracts/schema/modules/docum
 - `processKey`: the [BPMN](bpmn-definitions.md) process that prepares, reviews and renders the document.
 - `inputSchema`, `initialInput`: the request input and its defaults.
 - `draftSchema`: the structured business result that people review; the PDF is rendered from it.
-- `preparation.steps`: ordered [agent graphs](agent-graphs.md) (`graphKey`) whose results are written into the draft through `resultBindings`; `phase` is `initial` or `recheck`.
+- `preparation.steps`: ordered [agent graphs](agent-graphs.md) (`graphKey`) whose results are written into the draft through `resultBindings`; `phase` is `initial` or `recheck`. Each graph needs at least one `AGENT` node, directly or in a subgraph: a graph without one cannot run, and validation refuses it.
 - `template.blocks` and `reviewFields`: what the editor shows and which draft paths people may edit.
 - `calculation.outputs`: values derived from the draft, read-only in review.
 - `rendering`: the Typst rendering (see [Rendering with Typst](#rendering-with-typst)).
