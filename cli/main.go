@@ -88,6 +88,7 @@ Commands:
   secret <command>      List the tenant's secrets and set or remove their values
   members [TEXT]        List the tenant's members and their user ids
   sources update        Resolve git module sources again and rewrite mozaik.sources.lock.json
+  sources assemble      Write the package as the tenant receives it, module sources copied in
   review [VERSION]      Show what activating a stored version would do
   activate [VERSION]    Activate a reviewed version, after confirmation
   kit install           Install the authoring skills and instructions for Claude Code
@@ -604,8 +605,11 @@ func (a app) sourceArchive(p *project) ([]byte, error) {
 }
 
 func (a app) sourcesCommand(args []string, config string) error {
+	if len(args) > 0 && args[0] == "assemble" {
+		return a.sourcesAssemble(args[1:], config)
+	}
 	if len(args) == 0 || args[0] != "update" {
-		return usageError{"usage: mozaik sources update [--key KEY]"}
+		return usageError{"usage: mozaik sources update [--key KEY] | mozaik sources assemble --out DIR [PACKAGE_DIR]"}
 	}
 	fs := newFlags("sources update", "Usage: mozaik sources update [--key KEY]\n\n"+
 		"Fetch the ref of each module selection with a git source (or only --key) again, and record\n"+
@@ -644,6 +648,79 @@ func (a app) sourcesCommand(args []string, config string) error {
 		}
 		fmt.Fprintf(a.out, "%s: %s %s -> %s (%s)\n", r.Key, r.Git, r.Ref, r.Commit[:12], state)
 	}
+	return nil
+}
+
+// sourcesAssemble writes the files the tenant would receive (those validate and push send) to
+// a new or empty folder, so that other validators see the package as the tenant does.
+func (a app) sourcesAssemble(args []string, config string) error {
+	fs := newFlags("sources assemble", "Usage: mozaik sources assemble --out DIR [PACKAGE_DIR]\n\n"+
+		"Write the package exactly as validate and push send it: each module source copied to\n"+
+		"modules/<key>, the selection naming that path, without hidden, build and dependency files\n"+
+		"or the lock, with the checksums.sha256 the tenant receives. The package is this project's\n"+
+		"(or --config's) unless PACKAGE_DIR names one. DIR must not exist or be empty. Sources are\n"+
+		"checked and the lock is used and written as by validate.", a)
+	out := fs.String("out", "", "Folder to write the package to; new or empty")
+	positional, err := flags(fs, args)
+	if err != nil {
+		return err
+	}
+	if *out == "" || len(positional) > 1 {
+		return usageError{"usage: mozaik sources assemble --out DIR [PACKAGE_DIR]"}
+	}
+	dir := ""
+	if len(positional) == 1 {
+		dir = positional[0]
+	} else {
+		p, err := a.loadProject(config)
+		if err != nil {
+			return err
+		}
+		dir = p.pkg
+	}
+	if info, err := os.Stat(filepath.Join(dir, "package-manifest.json")); err != nil || !info.Mode().IsRegular() {
+		return errors.New(dir + " has no package-manifest.json")
+	}
+	target, err := filepath.Abs(*out)
+	if err != nil {
+		return err
+	}
+	source, err := filepath.Abs(dir)
+	if err != nil {
+		return err
+	}
+	if rel, err := filepath.Rel(source, target); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return errors.New("--out " + *out + " is inside the package folder; choose a folder outside it")
+	}
+	if info, err := os.Stat(target); err == nil {
+		if !info.IsDir() {
+			return errors.New("--out " + *out + " is a file; give a new or empty folder")
+		}
+		if entries, err := os.ReadDir(target); err != nil || len(entries) > 0 {
+			return errors.New("--out " + *out + " is not empty; give a new or empty folder")
+		}
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	assembled, err := sources.Assemble(dir, sources.Options{Cache: a.sourceCache, Log: a.err})
+	if err != nil {
+		return err
+	}
+	defer assembled.Close()
+	files, err := pkg.SourceFiles(assembled.Dir)
+	if err != nil {
+		return err
+	}
+	for _, f := range files {
+		p := filepath.Join(target, filepath.FromSlash(f.Name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(p, f.Data, 0o644); err != nil {
+			return err
+		}
+	}
+	fmt.Fprintf(a.out, "Wrote %d files to %s\n", len(files), *out)
 	return nil
 }
 

@@ -59,7 +59,15 @@ folder.
 ```sh
 mozaik sources update              # fetch every git source's ref again, rewrite the lock
 mozaik sources update --key crm    # only the selection with key crm
+mozaik sources assemble --out ../assembled   # write the package as the tenant receives it
 ```
+
+`sources assemble --out DIR [PACKAGE_DIR]` writes the files `validate` and `push` send (sources
+copied to `modules/<key>`, no hidden, build or unselected module files, no lock, plus the
+generated `checksums.sha256`) to `DIR`, which must be new or empty and outside the package. It
+checks sources and uses and writes the lock as `validate` does; a package without sources is
+written as sent. Use it to run another validator, such as the platform's Java package validator
+in CI, on what the tenant receives. `PACKAGE_DIR` defaults to this project's package.
 
 `mozaik.sources.lock.json`, next to `package-manifest.json`, records each git source's commit
 and a sha256 of its files; it is written the first time a git source is used, and later commands

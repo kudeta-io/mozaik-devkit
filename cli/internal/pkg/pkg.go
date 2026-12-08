@@ -24,10 +24,42 @@ var Generated = map[string]bool{"checksums.sha256": true, "composition-lock.json
 
 const limit = 128 << 20
 
+// File is one file of the package as sent: a slash path relative to the package and its content.
+type File struct {
+	Name string
+	Data []byte
+}
+
 // SourceArchive zips the package folder: its manifest, the folders of the modules it
 // selects and its other files, without hidden, build and dependency folders. The same
 // files as the platform's own scripts send; the tenant works from their content.
 func SourceArchive(dir string) ([]byte, error) {
+	files, err := SourceFiles(dir)
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	w := zip.NewWriter(&buf)
+	stamp := time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)
+	for _, f := range files {
+		h := &zip.FileHeader{Name: f.Name, Method: zip.Deflate, Modified: stamp}
+		out, err := w.CreateHeader(h)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := out.Write(f.Data); err != nil {
+			return nil, err
+		}
+	}
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// SourceFiles reads the files SourceArchive sends, in archive order, ending with the
+// checksums.sha256 it generates.
+func SourceFiles(dir string) ([]File, error) {
 	data, err := os.ReadFile(filepath.Join(dir, "package-manifest.json"))
 	if err != nil {
 		return nil, err
@@ -44,11 +76,7 @@ func SourceArchive(dir string) ([]byte, error) {
 	for _, m := range manifest.Modules {
 		selected = append(selected, path.Clean(m.Path)+"/")
 	}
-	type file struct {
-		name string
-		data []byte
-	}
-	var files []file
+	var files []File
 	total := 0
 	err = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -86,7 +114,7 @@ func SourceArchive(dir string) ([]byte, error) {
 			return err
 		}
 		total += len(content)
-		files = append(files, file{name, content})
+		files = append(files, File{name, content})
 		return nil
 	})
 	if err != nil {
@@ -95,26 +123,9 @@ func SourceArchive(dir string) ([]byte, error) {
 	// The tenant checks each file against checksums.sha256 and warns when there is none.
 	var sums strings.Builder
 	for _, f := range files {
-		fmt.Fprintf(&sums, "%x  %s\n", sha256.Sum256(f.data), f.name)
+		fmt.Fprintf(&sums, "%x  %s\n", sha256.Sum256(f.Data), f.Name)
 	}
-	files = append(files, file{"checksums.sha256", []byte(sums.String())})
-	var buf bytes.Buffer
-	w := zip.NewWriter(&buf)
-	stamp := time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)
-	for _, f := range files {
-		h := &zip.FileHeader{Name: f.name, Method: zip.Deflate, Modified: stamp}
-		out, err := w.CreateHeader(h)
-		if err != nil {
-			return nil, err
-		}
-		if _, err := out.Write(f.data); err != nil {
-			return nil, err
-		}
-	}
-	if err := w.Close(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	return append(files, File{"checksums.sha256", []byte(sums.String())}), nil
 }
 
 // Skipped names a file or folder the archive never contains: hidden, build and dependency ones.

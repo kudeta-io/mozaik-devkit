@@ -42,6 +42,9 @@ folder or a folder of a git repository (fetched with your own `git`). Every comm
 package. `mozaik.sources.lock.json` pins each git source to a commit and content hash;
 `mozaik sources update` resolves the refs again.
 
+New: `mozaik sources assemble --out DIR` writes the package exactly as `validate` and `push`
+send it, module sources copied in, to a new or empty folder, so other validators can check it.
+
 Download the executable for your OS and CPU, check it against SHA256SUMS, and place it
 on your PATH as `mozaik` (`mozaik.exe` on Windows). The executables are statically linked
 and unsigned. Each build is reproducible from its source revision.

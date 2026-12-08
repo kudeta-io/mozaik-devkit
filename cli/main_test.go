@@ -323,6 +323,136 @@ func TestValidateAssemblesModuleSources(t *testing.T) {
 	}
 }
 
+func TestSourcesAssembleWritesWhatTheTenantReceives(t *testing.T) {
+	a, out, errs, _ := harness(t)
+	a.sourceCache = t.TempDir()
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	root := filepath.Join(t.TempDir(), "example")
+	a.run([]string{"init", root})
+	in(t, root)
+	pkgDir := "configurations/default"
+	// Not sent: hidden files, build folders and a module folder no selection names.
+	os.MkdirAll(pkgDir+"/.idea", 0o755)
+	os.WriteFile(pkgDir+"/.idea/workspace.xml", []byte("x"), 0o644)
+	os.MkdirAll(pkgDir+"/modules/unused", 0o755)
+	os.WriteFile(pkgDir+"/modules/unused/manifest.json", []byte("{}"), 0o644)
+	read := func(dir string) map[string]string {
+		files := map[string]string{}
+		filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+			if err == nil && !d.IsDir() {
+				rel, _ := filepath.Rel(dir, p)
+				b, _ := os.ReadFile(p)
+				files[filepath.ToSlash(rel)] = string(b)
+			}
+			return nil
+		})
+		return files
+	}
+	// Without sources: what the tenant receives, from this project's package.
+	plain := filepath.Join(t.TempDir(), "plain")
+	if err := a.run([]string{"sources", "assemble", "--out", plain}); err != nil {
+		t.Fatal(err)
+	}
+	got := read(plain)
+	manifestBefore, _ := os.ReadFile(pkgDir + "/package-manifest.json")
+	if got["package-manifest.json"] != string(manifestBefore) || got["modules/base/manifest.json"] == "" || got["checksums.sha256"] == "" {
+		t.Fatal(got)
+	}
+	for name := range got {
+		if strings.HasPrefix(name, ".idea/") || strings.HasPrefix(name, "modules/unused/") {
+			t.Fatal("not sent, not written:", name)
+		}
+	}
+	// An existing file or a non-empty folder is refused; the package folder too.
+	file := filepath.Join(t.TempDir(), "file")
+	os.WriteFile(file, []byte("x"), 0o644)
+	for _, target := range []string{file, plain, pkgDir + "/out"} {
+		if err := a.run([]string{"sources", "assemble", "--out", target}); err == nil {
+			t.Fatal("refused:", target)
+		}
+	}
+	if err := a.run([]string{"sources", "assemble"}); err == nil {
+		t.Fatal("--out is required")
+	}
+	// With a local path source and a git source.
+	os.MkdirAll("shared", 0o755)
+	if err := os.Rename(pkgDir+"/modules/base", "shared/base"); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile("shared/base/.notes", []byte("never sent"), 0o644)
+	repo := filepath.Join(t.TempDir(), "repo")
+	os.MkdirAll(filepath.Join(repo, "modules/crm"), 0o755)
+	os.WriteFile(filepath.Join(repo, "modules/crm/manifest.json"), []byte(`{"apiVersion":"mozaik.kudeta.io/tenant-configuration-module/v1",`+
+		`"kind":"TenantConfigurationModule","metadata":{"key":"crm","name":"CRM"},"definitionNamespace":"crm",`+
+		`"role":"business-capability","definitions":{}}`), 0o644)
+	gitRun := func(args ...string) {
+		cmd := exec.Command("git", append([]string{"-C", repo, "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"}, args...)...)
+		if b, err := cmd.CombinedOutput(); err != nil {
+			t.Fatal(err, string(b))
+		}
+	}
+	gitRun("init", "--quiet")
+	gitRun("add", "--all")
+	gitRun("commit", "--quiet", "-m", "crm")
+	gitRun("tag", "v1.0.0")
+	manifest := `{"apiVersion":"mozaik.kudeta.io/tenant-configuration-package/v2","kind":"TenantConfigurationPackage",` +
+		`"metadata":{"key":"example","version":"1.0.0","name":"example"},"modules":[` +
+		`{"namespace":"base","key":"base","source":{"path":"../../shared/base"}},` +
+		`{"namespace":"crm","key":"crm","source":{"git":` + strconv.Quote(repo) + `,"ref":"v1.0.0","dir":"modules/crm"}}]}`
+	os.WriteFile(pkgDir+"/package-manifest.json", []byte(manifest), 0o644)
+	assembled := filepath.Join(t.TempDir(), "assembled")
+	os.MkdirAll(assembled, 0o755) // an empty folder is accepted
+	out.Reset()
+	if err := a.run([]string{"sources", "assemble", "--out", assembled, pkgDir}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(errs.String(), "mozaik.sources.lock.json") || !strings.Contains(out.String(), "Wrote ") {
+		t.Fatal(out.String(), errs.String())
+	}
+	if _, err := os.Stat(pkgDir + "/mozaik.sources.lock.json"); err != nil {
+		t.Fatal("the lock is written as by validate", err)
+	}
+	got = read(assembled)
+	if m := got["package-manifest.json"]; strings.Contains(m, "source") || !strings.Contains(m, `"path": "modules/crm"`) || !strings.Contains(m, `"path": "modules/base"`) {
+		t.Fatal(m)
+	}
+	if got["modules/crm/manifest.json"] == "" || got["modules/base/src/intake-profiles/default-intake.json"] == "" {
+		t.Fatal(got)
+	}
+	for _, name := range []string{"mozaik.sources.lock.json", "modules/base/.notes"} {
+		if _, ok := got[name]; ok {
+			t.Fatal("not sent, not written:", name)
+		}
+	}
+	// The same bytes as the archive validate sends.
+	archive, err := a.sourceArchive(&project{pkg: pkgDir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	z, _ := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
+	if len(z.File) != len(got) {
+		t.Fatal(len(z.File), len(got))
+	}
+	for _, f := range z.File {
+		rc, _ := f.Open()
+		b, _ := io.ReadAll(rc)
+		rc.Close()
+		if got[f.Name] != string(b) {
+			t.Fatal("differs from the archive:", f.Name)
+		}
+	}
+	// A source the checks refuse writes nothing.
+	os.WriteFile(pkgDir+"/package-manifest.json", []byte(strings.Replace(manifest, `"v1.0.0"`, `"main"`, 1)), 0o644)
+	refused := filepath.Join(t.TempDir(), "refused")
+	if err := a.run([]string{"sources", "assemble", "--out", refused, pkgDir}); err == nil || !strings.Contains(err.Error(), "sources update --key crm") {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(refused); err == nil {
+		t.Fatal("nothing is written when assembly fails")
+	}
+}
+
 func TestHooksAreIgnoredWithANoticeAndTheirCommandsAreGone(t *testing.T) {
 	a, _, errs, _ := harness(t)
 	project := filepath.Join(t.TempDir(), "example")

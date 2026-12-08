@@ -75,6 +75,11 @@ receives an ordinary package, the same as if you had copied the modules in by ha
 folder is left as it is. An issue in a module from a source names the file in the package and,
 in brackets, where it came from.
 
+To see that package, run `mozaik sources assemble --out DIR` (or `--out DIR PACKAGE_DIR` for a
+package outside the project): it writes exactly the files `validate` and `push` send to a new or
+empty folder, with the same source checks and lock, so another validator (the platform's package
+validator in a CI gate, for example) checks what the tenant receives.
+
 **Lock.** The first time a git source is used, the CLI records the commit its ref resolved to and
 a sha256 of the module's files in `mozaik.sources.lock.json`, next to `package-manifest.json`.
 Commit the lock with the package: every later command uses the recorded commit, so a moved tag or
