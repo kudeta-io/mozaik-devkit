@@ -1,11 +1,15 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -16,6 +20,7 @@ import (
 
 type recorder struct {
 	validated int
+	archive   []byte
 	result    tenant.Validation
 	review    tenant.Review
 	activated int
@@ -34,8 +39,9 @@ func (r *recorder) Seed(_ string, dryRun bool) (tenant.SeedResult, error) {
 }
 
 func (r *recorder) Configurations() ([]tenant.Entry, error) { return nil, nil }
-func (r *recorder) Validate([]byte) (tenant.Validation, error) {
+func (r *recorder) Validate(archive []byte) (tenant.Validation, error) {
 	r.validated++
+	r.archive = archive
 	return r.result, nil
 }
 func (r *recorder) Export([]byte) ([]byte, string, *tenant.Validation, error) {
@@ -229,6 +235,91 @@ func TestValidateChecksLocallyAndAsksTheTenantOnlyWhenConnected(t *testing.T) {
 	os.WriteFile("configurations/default/package-manifest.json", []byte("{}"), 0o644)
 	if err := a.run([]string{"validate"}); err == nil || !strings.Contains(err.Error(), "local check found") || r.validated != 3 {
 		t.Fatal("the tenant is not asked when the local check fails", err, r.validated)
+	}
+}
+
+func TestValidateAssemblesModuleSources(t *testing.T) {
+	a, out, errs, r := harness(t)
+	a.sourceCache = t.TempDir()
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	project := filepath.Join(t.TempDir(), "example")
+	a.run([]string{"init", project})
+	in(t, project)
+	// The base module moves out of the package; a second module comes from a git repository.
+	os.MkdirAll("shared", 0o755)
+	if err := os.Rename("configurations/default/modules/base", "shared/base"); err != nil {
+		t.Fatal(err)
+	}
+	repo := filepath.Join(t.TempDir(), "repo")
+	os.MkdirAll(filepath.Join(repo, "modules/crm"), 0o755)
+	os.WriteFile(filepath.Join(repo, "modules/crm/manifest.json"), []byte(`{"apiVersion":"mozaik.kudeta.io/tenant-configuration-module/v1",`+
+		`"kind":"TenantConfigurationModule","metadata":{"key":"crm","name":"CRM"},"definitionNamespace":"crm",`+
+		`"role":"business-capability","definitions":{}}`), 0o644)
+	for _, args := range [][]string{{"init", "--quiet"}, {"add", "--all"}, {"commit", "--quiet", "-m", "crm"}, {"tag", "v1.0.0"}} {
+		cmd := exec.Command("git", append([]string{"-C", repo, "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"}, args...)...)
+		if b, err := cmd.CombinedOutput(); err != nil {
+			t.Fatal(err, string(b))
+		}
+	}
+	manifest := `{"apiVersion":"mozaik.kudeta.io/tenant-configuration-package/v2","kind":"TenantConfigurationPackage",` +
+		`"metadata":{"key":"example","version":"1.0.0","name":"example"},"modules":[` +
+		`{"namespace":"base","key":"base","source":{"path":"../../shared/base"}},` +
+		`{"namespace":"crm","key":"crm","source":{"git":` + strconv.Quote(repo) + `,"ref":"v1.0.0","dir":"modules/crm"}}]}`
+	os.WriteFile("configurations/default/package-manifest.json", []byte(manifest), 0o644)
+	if err := a.run([]string{"validate", "--local"}); err != nil {
+		t.Fatal(err, out.String())
+	}
+	if !strings.Contains(out.String(), "Local check passed") || !strings.Contains(errs.String(), "mozaik.sources.lock.json") {
+		t.Fatal(out.String(), errs.String())
+	}
+	if _, err := os.Stat("configurations/default/mozaik.sources.lock.json"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat("configurations/default/modules/crm"); err == nil {
+		t.Fatal("the package folder is left as it is")
+	}
+	// The tenant receives an ordinary package.
+	p, _ := a.loadProject("")
+	p.rememberTenant("https://api.example.test/api/v1", "349b6781-b78e-4a89-8dd3-8876a7b0ed24", "")
+	if err := a.run([]string{"validate"}); err != nil || r.validated != 1 {
+		t.Fatal(err, out.String())
+	}
+	z, err := zip.NewReader(bytes.NewReader(r.archive), int64(len(r.archive)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sent := map[string]string{}
+	for _, f := range z.File {
+		rc, _ := f.Open()
+		b, _ := io.ReadAll(rc)
+		rc.Close()
+		sent[f.Name] = string(b)
+	}
+	if _, ok := sent["modules/crm/manifest.json"]; !ok {
+		t.Fatal(sent)
+	}
+	if _, ok := sent["modules/base/src/intake-profiles/default-intake.json"]; !ok {
+		t.Fatal(sent)
+	}
+	if m := sent["package-manifest.json"]; strings.Contains(m, "source") || !strings.Contains(m, `"path": "modules/crm"`) {
+		t.Fatal(m)
+	}
+	if _, ok := sent["mozaik.sources.lock.json"]; ok {
+		t.Fatal("the lock is not sent")
+	}
+	// Issues in a module from a source say where its file is.
+	os.WriteFile("shared/base/src/intake-profiles/default-intake.json", []byte("{"), 0o644)
+	out.Reset()
+	if err := a.run([]string{"validate", "--local"}); err == nil || !strings.Contains(out.String(), "modules/base/src/intake-profiles/default-intake.json (../../shared/base/src/intake-profiles/default-intake.json)") {
+		t.Fatal(err, out.String())
+	}
+	out.Reset()
+	if err := a.run([]string{"sources", "update", "--key", "crm"}); err != nil || !strings.Contains(out.String(), "crm: "+repo+" v1.0.0 -> ") || !strings.Contains(out.String(), "(unchanged)") {
+		t.Fatal(err, out.String())
+	}
+	if err := a.run([]string{"sources", "update", "--key", "absent"}); err == nil {
+		t.Fatal("an unknown key is refused")
 	}
 }
 

@@ -45,6 +45,30 @@ package to the tenant, whose validation is authoritative: module composition, pr
 cross-references and generated documents are checked only there. `--local` runs only the
 local check.
 
+## Module sources
+
+A module selection in `package-manifest.json` may take the module from outside the package with
+`source`: `{"path": "../../modules/crm"}` (relative to the package) or
+`{"git": "https://github.com/acme/mozaik-modules", "ref": "v1.2.0", "dir": "modules/crm"}`.
+Every command that reads the package (`validate`, also with `--local`, `status`, `push`,
+`review`, `activate`, `seed`) first copies each source to `modules/<key>` of a temporary copy and
+sends the selection as `path: modules/<key>`; the tenant never sees a source. Git runs as you
+(your SSH keys and credential helpers) and fetched repositories are cached in your user cache
+folder.
+
+```sh
+mozaik sources update              # fetch every git source's ref again, rewrite the lock
+mozaik sources update --key crm    # only the selection with key crm
+```
+
+`mozaik.sources.lock.json`, next to `package-manifest.json`, records each git source's commit
+and a sha256 of its files; it is written the first time a git source is used, and later commands
+use the recorded commit. Commit it. A ref, repository or `dir` changed without
+`sources update`, symbolic links, an absolute or `..` path, a module whose key or namespace
+differs from its selection, two selections producing the same `modules/<key>`, and a
+`modules/<key>` folder already in the package are refused with the selection's name. See
+`docs/concepts/configuration-packages.md`.
+
 ## Tenant commands
 
 ```sh

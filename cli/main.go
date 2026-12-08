@@ -23,6 +23,7 @@ import (
 	"github.com/kudeta-io/mozaik-devkit/cli/internal/kit"
 	"github.com/kudeta-io/mozaik-devkit/cli/internal/ojson"
 	"github.com/kudeta-io/mozaik-devkit/cli/internal/pkg"
+	"github.com/kudeta-io/mozaik-devkit/cli/internal/sources"
 	"github.com/kudeta-io/mozaik-devkit/cli/internal/tenant"
 )
 
@@ -50,6 +51,8 @@ type app struct {
 	tenant func(apiURL, tenantID string) tenant.Activator
 	// hidden reads a line typed in the terminal without showing it (a secret's value).
 	hidden func() (string, error)
+	// sourceCache holds fetched git module sources; the user cache folder when empty.
+	sourceCache string
 }
 
 func main() {
@@ -84,6 +87,7 @@ Commands:
   dataset <command>     List, query and import the tenant's datasets
   secret <command>      List the tenant's secrets and set or remove their values
   members [TEXT]        List the tenant's members and their user ids
+  sources update        Resolve git module sources again and rewrite mozaik.sources.lock.json
   review [VERSION]      Show what activating a stored version would do
   activate [VERSION]    Activate a reviewed version, after confirmation
   kit install           Install the authoring skills and instructions for Claude Code
@@ -136,6 +140,8 @@ func (a app) run(args []string) error {
 		return a.secretCommand(rest, config)
 	case "members":
 		return a.membersCommand(rest, config)
+	case "sources":
+		return a.sourcesCommand(rest, config)
 	case "test", "run-script":
 		return usageError{"`mozaik " + command + "` was removed in 0.3.0: project hooks no longer run"}
 	case "help":
@@ -525,7 +531,12 @@ func (a app) validate(p *project, k *kit.Kit, local, verbose bool) error {
 	if err != nil {
 		return err
 	}
-	issues, err := contracts.WithCatalogs(catalogs).Package(p.pkg)
+	assembled, err := a.assemble(p)
+	if err != nil {
+		return err
+	}
+	defer assembled.Close()
+	issues, err := contracts.WithCatalogs(catalogs).Package(assembled.Dir)
 	if err != nil {
 		return err
 	}
@@ -534,7 +545,7 @@ func (a app) validate(p *project, k *kit.Kit, local, verbose bool) error {
 		if issue.Severity == check.Warning {
 			severity = "warning"
 		}
-		fmt.Fprintln(a.out, strings.ReplaceAll(severity+": "+issue.File+" "+issue.Path+" "+issue.Message, "  ", " "))
+		fmt.Fprintln(a.out, strings.ReplaceAll(severity+": "+assembled.Display(issue.File)+" "+issue.Path+" "+issue.Message, "  ", " "))
 	}
 	if n := check.Errors(issues); n > 0 {
 		return fmt.Errorf("the local check found %d error(s)", n)
@@ -556,7 +567,7 @@ func (a app) validate(p *project, k *kit.Kit, local, verbose bool) error {
 	if err != nil {
 		return err
 	}
-	source, err := pkg.SourceArchive(p.pkg)
+	source, err := pkg.SourceArchive(assembled.Dir)
 	if err != nil {
 		return err
 	}
@@ -564,12 +575,75 @@ func (a app) validate(p *project, k *kit.Kit, local, verbose bool) error {
 	if err != nil {
 		return err
 	}
+	for i := range result.Issues {
+		result.Issues[i].Path = assembled.Display(result.Issues[i].Path)
+	}
 	a.printIssues(result.Issues, verbose)
 	if !result.Valid {
 		fmt.Fprintln(a.out, "Not valid on the tenant")
 		return errors.New("the tenant's validation found errors")
 	}
 	fmt.Fprintln(a.out, "Valid on the tenant")
+	return nil
+}
+
+// assemble resolves the package's module sources (see internal/sources); a package without
+// any is used as it is.
+func (a app) assemble(p *project) (*sources.Assembly, error) {
+	return sources.Assemble(p.pkg, sources.Options{Cache: a.sourceCache, Log: a.err})
+}
+
+// sourceArchive is the archive the tenant receives: the assembled package, never a source.
+func (a app) sourceArchive(p *project) ([]byte, error) {
+	assembled, err := a.assemble(p)
+	if err != nil {
+		return nil, err
+	}
+	defer assembled.Close()
+	return pkg.SourceArchive(assembled.Dir)
+}
+
+func (a app) sourcesCommand(args []string, config string) error {
+	if len(args) == 0 || args[0] != "update" {
+		return usageError{"usage: mozaik sources update [--key KEY]"}
+	}
+	fs := newFlags("sources update", "Usage: mozaik sources update [--key KEY]\n\n"+
+		"Fetch the ref of each module selection with a git source (or only --key) again, and record\n"+
+		"its commit and content hash in mozaik.sources.lock.json next to package-manifest.json.\n"+
+		"Other commands use the recorded commit, so a moved tag or branch changes nothing until\n"+
+		"you update. Git runs as you: your SSH keys and credential helpers apply.", a)
+	var keys []string
+	fs.Func("key", "Update only this module selection (repeatable)", func(v string) error {
+		keys = append(keys, v)
+		return nil
+	})
+	positional, err := flags(fs, args[1:])
+	if err != nil {
+		return err
+	}
+	if len(positional) > 0 {
+		return usageError{"sources update takes no arguments; name a selection with --key"}
+	}
+	p, err := a.loadProject(config)
+	if err != nil {
+		return err
+	}
+	assembled, err := sources.Assemble(p.pkg, sources.Options{Update: true, Keys: keys, Cache: a.sourceCache, Log: a.err})
+	if err != nil {
+		return err
+	}
+	defer assembled.Close()
+	if len(assembled.Resolved) == 0 {
+		fmt.Fprintln(a.out, "No git sources: local paths are read as they are, without a lock")
+		return nil
+	}
+	for _, r := range assembled.Resolved {
+		state := "unchanged"
+		if r.Changed {
+			state = "updated"
+		}
+		fmt.Fprintf(a.out, "%s: %s %s -> %s (%s)\n", r.Key, r.Git, r.Ref, r.Commit[:12], state)
+	}
 	return nil
 }
 
@@ -706,7 +780,7 @@ func (a app) statusOrPush(command string, args []string, config string) error {
 	if err != nil {
 		return err
 	}
-	source, err := pkg.SourceArchive(p.pkg)
+	source, err := a.sourceArchive(p)
 	if err != nil {
 		return err
 	}
@@ -954,7 +1028,7 @@ func (a app) reviewOrActivate(command string, args []string, config string) erro
 	if len(positional) == 1 {
 		id = positional[0]
 	} else {
-		source, err := pkg.SourceArchive(p.pkg)
+		source, err := a.sourceArchive(p)
 		if err != nil {
 			return err
 		}
@@ -1047,7 +1121,7 @@ func (a app) seedCommand(args []string, config string) error {
 	if len(positional) == 1 {
 		id = positional[0]
 	} else {
-		source, err := pkg.SourceArchive(p.pkg)
+		source, err := a.sourceArchive(p)
 		if err != nil {
 			return err
 		}

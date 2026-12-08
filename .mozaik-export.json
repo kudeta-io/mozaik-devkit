@@ -42,6 +42,8 @@
     "cli/internal/ojson/ojson.go",
     "cli/internal/pkg/pkg.go",
     "cli/internal/pkg/pkg_test.go",
+    "cli/internal/sources/sources.go",
+    "cli/internal/sources/sources_test.go",
     "cli/internal/tenant/activate_test.go",
     "cli/internal/tenant/browser.go",
     "cli/internal/tenant/datasets.go",

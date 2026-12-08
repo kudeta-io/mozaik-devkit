@@ -36,6 +36,57 @@
         "maxLength": 128
       }
     },
+    "moduleSource": {
+      "description": "Where the mozaik CLI takes the module from at build time: a local folder or a folder of a git repository. The CLI copies it to modules/<key> and sends the selection with that path and without source; a tenant never receives a source. A selection with a source has no path, or exactly modules/<key>.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^(?![/\\\\])(?![A-Za-z]:).+$",
+              "description": "Module folder relative to the package folder; it may lie outside the package."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "git",
+            "ref"
+          ],
+          "properties": {
+            "git": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "pattern": "^[^-]",
+              "description": "Repository URL, fetched with your own git (SSH keys and credential helpers apply)."
+            },
+            "ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^[^-]",
+              "description": "Tag, branch or commit. mozaik.sources.lock.json records the commit it resolved to."
+            },
+            "dir": {
+              "type": "string",
+              "maxLength": 1024,
+              "pattern": "^(?!/)(?!.*\\.\\.)(?!.*\\\\).*$",
+              "description": "Module folder inside the repository; the repository root when absent."
+            }
+          }
+        }
+      ]
+    },
     "localeTag": {
       "type": "string",
       "minLength": 2,
@@ -146,8 +197,19 @@
         "additionalProperties": false,
         "required": [
           "namespace",
-          "key",
-          "path"
+          "key"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "path"
+            ]
+          },
+          {
+            "required": [
+              "source"
+            ]
+          }
         ],
         "properties": {
           "namespace": {
@@ -169,6 +231,9 @@
             "type": "string",
             "pattern": "^[a-f0-9]{64}$",
             "description": "SHA-256 of the module source checksum list; pins the exact module contents."
+          },
+          "source": {
+            "$ref": "#/$defs/moduleSource"
           }
         }
       }

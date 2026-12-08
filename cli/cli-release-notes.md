@@ -36,6 +36,12 @@ anything. Tenant schedules run feeds with the action `platform.dataset.runFeed`.
 `mozaik validate` reports a feed whose connection the package does not declare or that
 is of the wrong kind, and a schedule that runs a feed the package does not declare.
 
+New: a module selection can take its module from outside the package with `source`: a local
+folder or a folder of a git repository (fetched with your own `git`). Every command copies it to
+`modules/<key>` before it checks or sends the package, so the tenant receives an ordinary
+package. `mozaik.sources.lock.json` pins each git source to a commit and content hash;
+`mozaik sources update` resolves the refs again.
+
 Download the executable for your OS and CPU, check it against SHA256SUMS, and place it
 on your PATH as `mozaik` (`mozaik.exe` on Windows). The executables are statically linked
 and unsigned. Each build is reproducible from its source revision.

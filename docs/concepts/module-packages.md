@@ -101,6 +101,19 @@ present is still checked: a selection's `version` must equal the module's, and a
 dependency written as `{ "namespace": "version" }` pins that exact version, so keep
 existing pins consistent or replace them by the list form.
 
+## Modules shared by several configurations
+
+A module that several configurations use (one per tenant, or a showcase and a customer) can live
+once, outside them: in a sibling folder or in a git repository. Each configuration selects it with
+`source` instead of `path`; the `mozaik` CLI copies it to `modules/<key>` before it validates or
+pushes, so the tenant receives an ordinary package. A git source is pinned to a commit in
+`mozaik.sources.lock.json` until `mozaik sources update`. See
+[Module sources](configuration-packages.md#module-sources).
+
+The shared module's `metadata.key` and `definitionNamespace` must equal the `key` and
+`namespace` of every selection that uses it, and it may contain no symbolic links. Keep
+tenant-specific rules out of it: they belong in a module of the configuration itself.
+
 ## Standalone modules
 
 A standalone module is built, versioned and distributed on its own (as a `.mozaikmod`
@@ -172,7 +185,7 @@ floating `latest` dependency.
 
 ## Connects to
 
-- [Configuration packages](configuration-packages.md) — `package-manifest.json` selects each module by `namespace`, `key` and `path`.
+- [Configuration packages](configuration-packages.md) — `package-manifest.json` selects each module by `namespace`, `key` and `path` or `source`.
 - [Tenant settings](tenant-settings.md) — owned by the configuration, never by a module.
 - [AI configuration](ai-configuration.md), [Authorization](authorization.md), [Notification policy](notification-policy.md) and [Tool policy](tool-policy.md) — tenant-wide concepts a standalone module cannot contain.
 - [Document seeds](document-seeds.md) — seed namespaces keep a module's resources resolving to that module.
