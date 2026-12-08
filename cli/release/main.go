@@ -3,6 +3,7 @@
 //
 //	go run ./cli/release [--output DIR] [--targets os/arch,...] [--host] [--allow-dirty]
 //	go run ./cli/release --publish DIR [--repository owner/name] [--target COMMIT]
+//	go run ./cli/release --version 1.4.0-main.42 --output DIR   (a platform release)
 //
 // Run it from the devkit folder. Builds are reproducible: the same sources and Go
 // toolchain (pinned in go.mod) give the same bytes on any machine.
@@ -20,6 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -27,6 +29,9 @@ import (
 	"github.com/kudeta-io/mozaik-devkit/cli/internal/kit"
 	"github.com/kudeta-io/mozaik-devkit/cli/internal/ojson"
 )
+
+// releaseVersion is a platform release version: x.y.z, x.y.z-rc.N or x.y.z-main.N.
+var releaseVersion = regexp.MustCompile(`^\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$`)
 
 var all = []string{"darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64", "windows/arm64", "windows/amd64"}
 
@@ -48,6 +53,9 @@ func run() error {
 	publishDir := flag.String("publish", "", "Publish the verified binaries of this folder as a GitHub prerelease")
 	repository := flag.String("repository", "kudeta-io/mozaik-devkit", "Distribution repository (with --publish)")
 	target := flag.String("target", "", "Distribution repository commit (with --publish)")
+	// The platform release (scripts/release) builds the CLI of every main build and tag under its
+	// own version, which the binaries report and are named after, instead of the devkit version.
+	platform := flag.String("version", "", "Platform release version the binaries report (default: the devkit version)")
 	flag.Parse()
 	root, err := os.Getwd()
 	if err != nil {
@@ -63,7 +71,19 @@ func run() error {
 		return err
 	}
 	if *publishDir != "" {
+		if *platform != "" {
+			return errors.New("--publish releases the devkit version; platform releases are published by scripts/release")
+		}
 		return publish(*publishDir, *repository, *target, version.Version)
+	}
+	devkitVersion := version.Version
+	ldflags := "-s -w -buildid="
+	if *platform != "" {
+		if !releaseVersion.MatchString(*platform) {
+			return errors.New("--version must look like 1.2.3, 1.2.3-rc.1 or 1.2.3-main.4: " + *platform)
+		}
+		version.Version = *platform
+		ldflags += " -X main.releaseVersion=" + *platform
 	}
 	contracts, contractPaths, identity, err := contractsOf(root)
 	if err != nil {
@@ -109,7 +129,7 @@ func run() error {
 		}
 		binary := filepath.Join(out, name)
 		env := []string{"CGO_ENABLED=0", "GOOS=" + goos, "GOARCH=" + goarch, "GOFLAGS=-mod=readonly"}
-		if _, err := goOutput(root, env, "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w -buildid=",
+		if _, err := goOutput(root, env, "build", "-trimpath", "-buildvcs=false", "-ldflags="+ldflags,
 			"-o", binary, "./cli"); err != nil {
 			return fmt.Errorf("%s: %w", target, err)
 		}
@@ -124,7 +144,7 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		provenance := ojson.O("version", version.Version, "platform", goos, "architecture", goarch,
+		provenance := ojson.O("version", version.Version, "devkitVersion", devkitVersion, "platform", goos, "architecture", goarch,
 			"sha256", digest, "sourceRevision", revision, "dirty", dirty == "true",
 			"contracts", contractsOrNil(*noKit, identity), "documentationSha256", nilIfEmpty(documentation), "go", strings.TrimSpace(toolchain), "modules", dependencies)
 		data, err = ojson.Indented(provenance)

@@ -173,6 +173,7 @@ From a devkit checkout with Go (`go.mod` pins the toolchain and every module):
 go test ./...
 go run ./cli/release            # all six executables into .local/cli-dist
 go run ./cli/release --host     # only this machine's
+go run ./cli/release --version 1.4.0-main.42 --output DIR   # named after and reporting that version
 ```
 
 One machine builds every OS and CPU, and builds are reproducible: the same commit gives

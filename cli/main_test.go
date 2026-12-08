@@ -89,6 +89,19 @@ func in(t *testing.T, dir string) {
 	t.Cleanup(func() { os.Chdir(old) })
 }
 
+func TestVersionIsThePlatformReleaseWhenOneIsBuiltIn(t *testing.T) {
+	a, out, _, _ := harness(t)
+	if err := a.run([]string{"--version"}); err != nil || out.String() != "mozaik "+version()+"\n" {
+		t.Fatalf("devkit build: %q %v", out.String(), err)
+	}
+	releaseVersion = "1.4.0-main.42"
+	t.Cleanup(func() { releaseVersion = "" })
+	out.Reset()
+	if err := a.run([]string{"--version"}); err != nil || out.String() != "mozaik 1.4.0-main.42\n" {
+		t.Fatalf("platform build: %q %v", out.String(), err)
+	}
+}
+
 func TestInitAndNamedConfigurations(t *testing.T) {
 	a, _, _, _ := harness(t)
 	project := filepath.Join(t.TempDir(), "example")

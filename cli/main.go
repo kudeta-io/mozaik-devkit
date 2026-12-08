@@ -30,7 +30,15 @@ import (
 //go:embed cli_version.json
 var versionFile []byte
 
+// releaseVersion is the platform release a build belongs to (x.y.z-main.N or a tag's x.y.z),
+// set with -ldflags -X by the platform release; empty in devkit releases, which report the
+// devkit version.
+var releaseVersion string
+
 func version() string {
+	if releaseVersion != "" {
+		return releaseVersion
+	}
 	var v struct{ Version string }
 	json.Unmarshal(versionFile, &v)
 	return v.Version
