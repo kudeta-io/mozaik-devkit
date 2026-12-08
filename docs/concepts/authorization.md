@@ -31,6 +31,8 @@ The singleton (for example `src/authorization/index.json`, selected with `"autho
 
 **Example file:** `src/authorization/index.json`.
 
+**Complete example package:** [dashboard-package](../../examples/dashboard-package/package-manifest.json): its `access` module keeps the authorization index in a module of its own.
+
 **Example schema:** [authorization.schema.json](../../contracts/schema/modules/authorization.schema.json).
 
 ```json

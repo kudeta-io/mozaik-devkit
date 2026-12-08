@@ -475,10 +475,9 @@
                 "type": "string",
                 "enum": [
                   "CREATED",
-                  "ASSIGNED",
-                  "CLAIMED",
-                  "STARTED"
-                ]
+                  "ASSIGNED"
+                ],
+                "description": "When the clock starts: at creation (default) or at assignment (creation for a task created unassigned)."
               },
               "businessCalendarKey": {
                 "$ref": "#/$defs/key"
@@ -737,9 +736,6 @@
                 "description": "requester: the person who started the case or process cannot decide."
               }
             }
-          },
-          "workflowBindings": {
-            "type": "array"
           },
           "agentExecution": {
             "type": "object",

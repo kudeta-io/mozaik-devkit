@@ -21,17 +21,7 @@
           "maxValueBytes": {"type": "integer", "minimum": 1, "maximum": 1048576},
           "maxKeys": {"type": "integer", "minimum": 1, "maximum": 1000000},
           "queryLimit": {"type": "integer", "minimum": 1, "maximum": 1000},
-          "allowedAgents": {"$ref": "#/$defs/stringArray"},
           "allowedRoles": {"$ref": "#/$defs/stringArray"},
-          "agentAccess": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "read": {"type": "boolean"},
-              "write": {"type": "boolean"},
-              "delete": {"type": "boolean"}
-            }
-          },
           "policy": {
             "type": "object",
             "additionalProperties": true,

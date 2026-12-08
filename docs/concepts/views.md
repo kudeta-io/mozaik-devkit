@@ -42,7 +42,7 @@ Choose the scope first: FILE, DOSSIER, CASE, TASK, PROCESS or ENTITY. Only FILE 
 }
 ```
 
-**Complete example package:** [dashboard-package](../../examples/dashboard-package/package-manifest.json).
+**Complete example packages:** [dashboard-package](../../examples/dashboard-package/package-manifest.json), [purchase-request-package](../../examples/purchase-request-package/package-manifest.json).
 
 **Keep the boundary clear.** A view is not a copied dataset or a grant of access: every reader sees only the records they may read. Do not apply document fields to task/process views, assume an agent view scope exists, or use an interactive launch view as a dashboard metric source.
 
@@ -68,7 +68,7 @@ Full contract: [views schema](../../contracts/schema/modules/views.schema.json).
 | `contains`, `prefix` | one text value |
 | `gte`, `lte`, `before`, `after` | one value (`before`/`after` exclude it) |
 | `range`, `range_exclusive` | `value` and `valueTo` |
-| `empty` | none: the field has no value |
+| `empty` | none or `true`: the field has no value; `false`: the field has a value |
 
 A date or date-time field also takes a relative date, resolved each time the view runs in the
 tenant's time zone (UTC when none is set). There are two forms:

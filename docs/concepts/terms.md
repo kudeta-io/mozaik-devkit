@@ -23,7 +23,7 @@ Document-type `fields` reference term keys instead of redefining the field. This
 }
 ```
 
-**Complete example package:** [gmail-intake-package](../../examples/gmail-intake-package/package-manifest.json).
+**Complete example packages:** [gmail-intake-package](../../examples/gmail-intake-package/package-manifest.json), [invoice-routing-package](../../examples/invoice-routing-package/package-manifest.json).
 
 ## Fields
 

@@ -7,7 +7,7 @@ description: "A processing profile groups the processing steps appropriate to an
 
 A processing profile groups the processing steps appropriate to an already understood document. Use one when, for example, invoice documents need entity and metadata extraction while reference PDFs only need text preparation.
 
-A document type selects it through `processingProfileKey`. Steps have a `key`, a `label`, an `enabled` flag and step-specific `options`. The step keys the platform reads are `classification`, `extract-entities` and `extract-metadata`: they decide which AI steps follow classification when a document is processed again. Other step keys are stored but nothing runs them. The standard Fast and Deep pipelines of an [intake profile](intake-profiles.md) carry their own steps.
+A document type selects it through `processingProfileKey`. Steps have a `key`, a `label`, an `enabled` flag and step-specific `options`. The step keys the platform reads are `classification`, `extract-entities` and `extract-metadata`: they decide which AI steps follow classification when a document is processed again. `start-workflow` (with `options.workflowProcessKey`) and `activate-document` are accepted and checked for consistency (not both enabled, a deployable process key), but nothing runs them yet. Validation refuses any other step key. The standard Fast and Deep pipelines of an [intake profile](intake-profiles.md) carry their own steps.
 
 **Example file:** `src/processing-profiles/example.json`.
 
@@ -27,7 +27,7 @@ A document type selects it through `processingProfileKey`. Steps have a `key`, a
 }
 ```
 
-**Keep the boundary clear.** An intake profile controls the arrival journey; a processing profile describes processing options for a document type within it. Adding a step declaration does not implement the step. Neither profile overrides authorization or evidence checks, and editing a profile does not reprocess existing documents.
+**Keep the boundary clear.** An intake profile controls the arrival journey; a processing profile describes processing options for a document type within it. Neither profile overrides authorization or evidence checks, and editing a profile does not reprocess existing documents.
 
 Full contract: [processingProfiles schema](../../contracts/schema/modules/processing-profiles.schema.json).
 

@@ -81,7 +81,7 @@ Decisions run on the Flowable DMN engine (DMN 1.3 XML,
 
 A complete package with two tables (dispatch by amount and currency, and intervention), the
 routing schemas, the intake profile and the three tasks they return is in
-[invoice-routing-package](../../examples/invoice-routing-package/). Its dispatch table:
+[invoice-routing-package](../../examples/invoice-routing-package/package-manifest.json). Its dispatch table:
 
 ```xml
 <decision id="invoices.dispatch" name="Supplier invoice dispatch">
@@ -205,8 +205,11 @@ are RETRY and REJECT, set in each outcome's `variables`:
 }
 ```
 
-A `resolutionOutcome` placed directly on the outcome is not read. Every outcome of a review
-template must be RETRY or REJECT (the run fails otherwise, and validation does not check it).
+A `resolutionOutcome` placed directly on the outcome is not read, and validation refuses it
+(`taskDefinition.outcome.resolutionOutcome.misplaced`). Every outcome of a review template (the
+`fallbackTaskDefinitionKey`, or an allowed template that declares a `resolutionOutcome`) must be
+RETRY or REJECT, with at least one of each; validation reports any other outcome
+(`routing.review.outcome.unsupported`, `routing.review.outcomes.incomplete`).
 RETRY evaluates the same decision again on the saved facts, so a review is a correction step,
 not an approval: an "approve" outcome mapped to RETRY routes the document exactly as before
 unless the reviewer changed its type or metadata. A selected outcome is read from the task's recorded transition

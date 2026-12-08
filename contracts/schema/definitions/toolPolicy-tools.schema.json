@@ -14,12 +14,6 @@
     "requiresApproval": {
       "type": "boolean"
     },
-    "allowedAgents": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/toolName"
-      }
-    },
     "description": {
       "type": "string"
     },

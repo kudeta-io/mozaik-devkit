@@ -38,7 +38,7 @@ A list has an `id`, a `label`, a `valueType` (`STRING`, `NUMBER`, `BOOLEAN` or `
 
 - `STATIC`: `items` embeds the values (`id`, `value`, `label`, optional `description`, `active`, `sortOrder`, `metadata`).
 - `HTTP_QUERY`: values come from an external API through an [integration](integrations.md) connection. `provider` needs `connectionKey`, `method: "GET"`, a relative `path` starting with `/`, an optional `itemsPath` (where the items are in the answer) and a `mapping` with at least `id` and `label`; `timeoutMillis` and `maxBodyBytes` bound the call. `cache` (`ttlSeconds`, `maxRows`, `staleIfError`) controls reuse.
-- `JDBC_QUERY`: accepted by validation (it needs a provider connection and `query`), but the runtime does not serve its items yet; reading such a list fails as not implemented. Do not rely on it.
+- `JDBC_QUERY`: reserved. The runtime does not serve it yet, so validation refuses it (`lists.jdbc.unsupported`).
 
 **Keep the boundary clear.** A list is not a catalog of entity records. Declaring a provider does not make a remote service available, and a list item's label is not a translation of its value in every UI.
 

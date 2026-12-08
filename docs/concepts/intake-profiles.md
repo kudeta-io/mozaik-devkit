@@ -48,6 +48,8 @@ The `default` preset accepts `financialTableConfidence`, and rejects review grou
 
 **Example schema:** [intakeProfiles-intakeProfiles.schema.json](../../contracts/schema/definitions/intakeProfiles-intakeProfiles.schema.json).
 
+**Complete example package:** [invoice-routing-package](../../examples/invoice-routing-package/package-manifest.json).
+
 ```json
 {
   "key": "office.default-intake",

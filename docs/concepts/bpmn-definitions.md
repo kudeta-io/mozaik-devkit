@@ -98,7 +98,7 @@ process gets `result`, `actionKey` and `workflowActionRequestId`.
 | `<mozaik:result>`, `<mozaik:failure>` | `result` (the action's output), `input` (what was sent), `error`, `actionRequest` |
 
 So `${variables.x}` inside `<mozaik:result>` is always empty: use `${input.x}` for a value you
-sent. A path is dotted, and a number picks a list item: `${result.hits.0.id}`. There is no
+sent. A path is dotted, and a number picks a list item: `${result.hits.0.objectId}`. There is no
 bracket syntax, so a map key that itself contains a dot, such as the namespaced term key
 `base.property-manager` under `metadata`, cannot be read. A missing path renders as an empty
 string, never an error. When the whole value is one `${...}`, it keeps its type (a number stays
@@ -134,7 +134,9 @@ and `platform.dataset.runFeed`. A service task that calls one fails `mozaik vali
 actions authors use most: `platform.task.create`, `platform.notification.create` and `.send`,
 `platform.integration.outbound`, `platform.search.query`, `platform.decision.evaluate`,
 `platform.workflow.startProcess`, `platform.catalog.createRecord`, `platform.case.start`,
-`platform.case.updateData`, `platform.dataset.runFeed` and `platform.agent.run`. An action
+`platform.case.updateData`, `platform.dataset.runFeed`, `platform.agent.run`, the five
+`platform.documentGeneration.*` actions, `platform.file.updateMetadata` and `platform.task.assign`,
+`.update`, `.complete` and `.cancel`. An action
 without them is not described yet: do not guess its fields. `platform.agent.run` is currently
 refused when it runs from a process or a schedule (`ROUTED_WORKFLOW_CONVERSATION_UNQUALIFIED`):
 do not build on it until the tenant's `list_workflow_actions` and a test run show it works. To call an external HTTP API, see
@@ -173,7 +175,7 @@ that must repeat in place takes `iterationVariable="<variable>"` on `mozaik:acti
 whole-number variable that changes on each pass. `mozaik validate` warns about a service task on a
 loop in its own scope.
 
-Use the kit's [purchase-request-package](../../examples/purchase-request-package/) for a
+Use the kit's [purchase-request-package](../../examples/purchase-request-package/package-manifest.json) for a
 complete case: a service, a case type with its start form, the CMMN plan, a BPMN process whose
 task outcome drives a gateway, a task for the requester and `platform.case.updateData`.
 `examples/review-package` shows the minimal descriptor, XML and task relationship. Validate the full package
@@ -211,9 +213,11 @@ cannot format a search result itself: `${variables.hits}` in an input renders a 
 
 ### What BPMN the platform accepts
 
-Activation checks every process against a fixed subset; anything else fails at runtime
-preparation (`RUNTIME_PREPARATION_CONFLICT ... Unsupported BPMN: <reason>`), after a
-successful push. Stay inside it:
+Every process must stay inside a fixed subset and match the BPMN 2.0 schema (every element
+`id` unique in the file, even across sub-processes; `targetNamespace` on `<definitions>`).
+`mozaik validate` runs the same checks as activation and reports anything else on the process
+file before you push: `bpmn.unsupported` (`Unsupported BPMN: <reason>`) or `bpmn.schema.invalid`.
+Stay inside it:
 
 - **Elements.** Start, end, intermediate catch and boundary events (message, timer,
   error, terminate), user, manual, receive and service tasks, sub-processes, call

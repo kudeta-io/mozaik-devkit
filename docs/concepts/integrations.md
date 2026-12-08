@@ -17,10 +17,9 @@ The concept has five collections, each one JSON object per file:
 | `outbound-apis/` | Operations Mozaik calls on a connection | `key`, `name`, `connectionKey` (an existing connection) |
 | `workflow-bindings/` | Which BPMN element of a process calls which outbound API | `processKey`, `bindings[]` with `bpmnElementId` and `outboundApiKey` |
 
-The item schemas check only the key for most collections, so an incomplete item passes schema
-validation but **is skipped at activation**: an inbound API without `name`, `url.method` and
-`url.path`, or an outbound API without a resolvable `connectionKey`, simply does not exist on the
-tenant. Always author every field in the last column.
+Validation refuses an item that lacks a field of the last column (`integrations.item.incomplete`,
+with the field's path) and an outbound API whose `connectionKey` names no integration or source
+connection of the package (`integrations.item.connection.unknown`).
 
 ## Connection kinds
 

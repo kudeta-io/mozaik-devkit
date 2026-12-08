@@ -81,12 +81,13 @@ Gaps earlier builds ran into, so you can name them early instead of rediscoverin
   writing entities or catalog records: a tenant administrator promotes the editors.
 - You cannot act as another member. A tenant administrator can complete tasks assigned to
   other people and to groups they are not in, so your test proves the routing (who the task
-  goes to), not that others are kept out. A step that excludes the requester or an earlier
+  goes to). To check that others are kept out, `check_record_access` (kind, id, `userId`)
+  answers whether a given member can read a case, task, process, entity record or document,
+  and why not. A step that excludes the requester or an earlier
   step's person (four-eyes) refuses you even though `get_task_context` says `canAct: true`:
   say the approval itself needs two real logins.
-- The admin tools cannot read plain entity records (the explorer has no ENTITY scope), and
-  plain entity records are created only by seeds or people in the app. Say how the user
-  checks such views in the browser.
+- Plain entity records are created only by seeds or people in the app; the admin tools read
+  them with `explorer_query` scope ENTITY.
 - A schedule's `runAsUserId` needs a member's user id: `mozaik members <e-mail>` prints it.
   Ask which member the schedule runs as; validation does not check that the id is a member.
 - Case service levels count elapsed time; only task deadlines follow a business calendar.

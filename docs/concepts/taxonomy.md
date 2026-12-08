@@ -13,6 +13,8 @@ Nodes have stable keys and may reference a parent through `parentKey`, forming a
 
 **Example schema:** [taxonomy-nodes.schema.json](../../contracts/schema/definitions/taxonomy-nodes.schema.json).
 
+**Complete example package:** [invoice-routing-package](../../examples/invoice-routing-package/package-manifest.json).
+
 ```json
 {
   "key": "office.finance",

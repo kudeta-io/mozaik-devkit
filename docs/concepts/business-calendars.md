@@ -44,7 +44,7 @@ The example represents weekday office hours in Zurich. Timezone and holiday date
 - `hours`: the working interval of a day as `start`/`end` (`HH:mm`); only the first interval is used, so a lunch break cannot be modelled. Without it the day runs 08:00 to 17:00, and an end not after the start falls back to that default.
 - `holidays`: dates (`YYYY-MM-DD`) that are not working days.
 
-**Keep the boundary clear.** A calendar does not change schedules, case service levels or other timeouts: only task deadlines that name it use it. Case service-level durations on a case type are elapsed-time budgets; a seven-day interval is not the same as the next working Monday. A schedule's `DAILY` or `CRON` trigger fires on every day it matches, holidays included. A key that does not resolve to a calendar silently falls back to the default working week, so validate the reference.
+**Keep the boundary clear.** A calendar does not change schedules, case service levels or other timeouts: only task deadlines that name it use it. Case service-level durations on a case type are elapsed-time budgets; a seven-day interval is not the same as the next working Monday. A schedule's `DAILY` or `CRON` trigger fires on every day it matches, holidays included. Validation refuses a `businessCalendarKey` that names no calendar of the package (`taskDefinitions.sla.businessCalendar.missing`).
 
 Full contract: [businessCalendars schema](../../contracts/schema/modules/business-calendars.schema.json).
 

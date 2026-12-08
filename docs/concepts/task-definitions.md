@@ -39,7 +39,7 @@ The definition specifies type, assignment, presentation, optional form, outcomes
 }
 ```
 
-**Complete example package:** [review-package](../../examples/review-package/package-manifest.json).
+**Complete example packages:** [review-package](../../examples/review-package/package-manifest.json), [invoice-routing-package](../../examples/invoice-routing-package/package-manifest.json), [purchase-request-package](../../examples/purchase-request-package/package-manifest.json).
 
 **Keep the boundary clear.** A task definition is not a live task, and completing an arbitrary task cannot substitute for a document-review or question owner’s operation. Human approval, agent review and client acceptance are different outcomes.
 
@@ -49,7 +49,7 @@ Full contract: [taskDefinitions schema](../../contracts/schema/modules/task-defi
 
 - `type`: `human`, `agent` or `system`.
 - `assignment`: who receives the task: `assigneeUserId`, `assigneeGroupKey`, `assigneeQueueKey`, `assigneeAgentKey`, `assigneePrincipalKey`, or the candidates `candidateGroupKey` / `candidateGroupKeys` who may claim it. It is the fallback for process tasks: the process's own assignee wins (see [Assigning a user task from process data](bpmn-definitions.md#assigning-a-user-task-from-process-data)).
-- `subject`: what a process task is about, shown with the task: `objectType` (`FILE`, `CASE`, `DOSSIER`, ...), `objectId` and `objectLabel`. `objectId` and `objectLabel` accept `${variables.<name>}` and `${businessKey}`, so `"objectLabel": "Onboarding of ${variables.newHireName}"` names the person on every task of that definition. Without a subject, a task of a process started by a case belongs to that case. A case plan's human task always belongs to its case; its `objectLabel` is rendered from the variables the case started with (the case type's `variables`, the bound start-form values, `input`, `caseId`), and is the case title when the template has no value. Only `subject.objectId`, `subject.objectLabel` and `chat.message` are templates: validation refuses `${...}` in any other field (`label`, `category`, outcome labels, `notification` texts, ...), which would otherwise be shown literally on every task. The task's title, which digests and Explorer show, is always the definition's `label`.
+- `subject`: what a process task is about, shown with the task: `objectType` (`FILE`, `CASE`, `DOSSIER`, ...), `objectId` and `objectLabel`. `objectId` and `objectLabel` accept `${variables.<name>}` and `${businessKey}`, so `"objectLabel": "Onboarding of ${variables.newHireName}"` names the person on every task of that definition. A task of a process started by a case belongs to that case: without a subject the case is its subject, and with one (a document, say) the task is about that object and still listed with the case (`list_case_tasks`, `await_case`, `get_execution`). A case plan's human task always belongs to its case; its `objectLabel` is rendered from the variables the case started with (the case type's `variables`, the bound start-form values, `input`, `caseId`), and is the case title when the template has no value. Only `subject.objectId`, `subject.objectLabel` and `chat.message` are templates: validation refuses `${...}` in any other field (`label`, `category`, outcome labels, `notification` texts, ...), which would otherwise be shown literally on every task. The task's title, which digests and Explorer show, is always the definition's `label`.
 - `presentation`: `viewer` selects a registered task workspace (for example `generic-task`, `document-task`, `workflow-approval`); the document viewers (`document-task`, `document-metadata-review`) need `subject.objectId`, usually `${variables.fileId}` with `objectType` `FILE`; `layout` arranges a schema-backed form (see [Authored task layouts](#authored-task-layouts)).
 - `form` or `formRef`: the input collected on completion; use one, never both. `formRef` names a [form](forms.md).
 - `completion.outcomes`: the outcomes a person may choose, with optional `requiresComment`, `tone`, `variables` and an extra input `schema`. The outcome's `schema` is checked against the submitted form input together with the form schema (`OUTCOME_SCHEMA_INVALID` when it fails), so `{"required": ["payoutAmount"]}` on a payout outcome refuses a payout without an amount. The outcome's `variables` win over the form's `outputBindings`: a rejection with `"variables": {"payoutAmount": 0}` records 0 whatever was typed. The same holds for case tasks.
@@ -58,7 +58,7 @@ Full contract: [taskDefinitions schema](../../contracts/schema/modules/task-defi
 - `sla`: deadlines, reminders and escalation (see [below](#deadlines-reminders-and-escalation)).
 - `approval`: several-person or four-eyes decisions (see [below](#approvals-by-several-people)).
 - `agentExecution`: whether an agent may work the task. `eligible` and `automatic` must both be `true` for an agent-assigned task to start an agent run on its own; `agentKeys` lists the [agents](agents.md) allowed to work it; `serviceActorUserId` is the tenant service user the run acts as; `completionOutcome` is the outcome recorded when the agent finishes; `requiredOutputTypes` (`FILE`, `DOSSIER`, `TASK`) and `requiredSuccessfulToolKeys` must be satisfied before the agent may complete the task. A failed or merely proposed tool call does not count.
-- `workflowBindings`: an untyped list stored with the definition; no runtime behavior reads it. Bind BPMN user tasks on the [BPMN definition](bpmn-definitions.md) (`bindings.userTasks`) instead.
+- A task definition has no `workflowBindings` (validation refuses it): bind a BPMN user task on the [BPMN definition](bpmn-definitions.md) (`bindings.userTasks`).
 
 ## Tasks and human work
 
@@ -87,8 +87,8 @@ production assignment policy.
 
 A task definition's `sla` gives each task created from it a deadline. It applies
 only when `durationMinutes` is set. The clock starts at creation, or at assignment
-with `baseEvent: "ASSIGNED"`; `CLAIMED` and `STARTED` are accepted but currently
-measured from creation. `businessCalendarKey` counts business minutes of a
+with `baseEvent: "ASSIGNED"` (at creation for a task created unassigned); these are the
+only two `baseEvent` values. `businessCalendarKey` counts business minutes of a
 [business calendar](business-calendars.md) in `timezone` (default UTC). The task gets
 `dueAt`, `warningAt` (`dueAt` minus `warningBeforeMinutes`) and `escalationAt` (`dueAt`
 plus `escalationAfterMinutes`). A task read through the API or `get_task_context` shows
@@ -118,7 +118,14 @@ move the deadline: `dueAt` stays where it was, so a task that waited past it is
 | `CREATE_ESCALATION_TASK` | on `ESCALATED` | New task (`title`, `instructions`, `assigneeType`, `assigneeGroupKey`, ...) of type `SLA_ESCALATION`. It is cancelled when the late task is completed, rejected or cancelled; it stays open if that task expires or fails. |
 | `REASSIGN` | on `ESCALATED` | Moves the task to `assigneeType` and its target. |
 | `EXPIRE` | on `ESCALATED` | Marks the task expired. |
-| `WORKFLOW_ACTION` | on `ESCALATED` | Queues the `workflowActionKey` with `input`. |
+| `WORKFLOW_ACTION` | on `ESCALATED` | Queues the `workflowActionKey` with `input`, for the late task's process (`processKey`, `bpmnElementId` and `businessKey` default to the task's). |
+
+In a `WORKFLOW_ACTION`, `processKey`, `bpmnElementId`, `businessKey`, `idempotencyKey`
+and the top-level `input` strings render `${task.<field>}` from the late task (`id`,
+`taskKey`, `title`, `businessKey`, `taskDefinitionKey`, `objectType`, `objectId`,
+`workflowProcessKey`, `workflowProcessInstanceId`, `workflowTaskId`, `workflowTaskKey`,
+`slaStatus`); an action whose key renders empty is skipped. Validation refuses `${...}`
+anywhere else in `sla`, and any other placeholder.
 
 To tell a team about late work, escalate to a task assigned to that team's group:
 

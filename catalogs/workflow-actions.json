@@ -592,7 +592,40 @@
       "risk": "MEDIUM",
       "auditCategory": "FILE_METADATA",
       "inputSchemaRef": "workflow.platform.document.apply-evidence-metadata.input.v1",
-      "outputSchemaRef": "workflow.platform.file.metadata.output.v1"
+      "outputSchemaRef": "workflow.platform.file.metadata.output.v1",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.file.metadata.output.v1",
+        "title": "workflow.platform.file.metadata.output.v1",
+        "description": "The file's document type and metadata after the change. platform.document.applyEvidenceMetadata adds its own fields.",
+        "type": "object",
+        "required": [
+          "fileId",
+          "metadata"
+        ],
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentTypeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "metadataKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     {
       "key": "platform.document.awaitEntityReview",
@@ -726,8 +759,71 @@
       "capability": "document.generate",
       "risk": "MEDIUM",
       "auditCategory": "DOCUMENT_GENERATION",
-      "inputSchemaRef": "document-generation.input.v1",
-      "outputSchemaRef": "document-generation.output.v1"
+      "inputSchemaRef": "workflow.platform.documentGeneration.createForCase.input.v1",
+      "outputSchemaRef": "workflow.platform.documentGeneration.createForCase.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.documentGeneration.createForCase.input.v1",
+        "title": "workflow.platform.documentGeneration.createForCase.input.v1",
+        "description": "Input of platform.documentGeneration.createForCase: creates a generation for a case (a retry of the same service task finds it again). It does not start the definition's processKey. Other fields are kept, so a case type's generationInputBindings can read them.",
+        "type": "object",
+        "required": [
+          "caseId",
+          "generationKey",
+          "actorUserId"
+        ],
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required. The case the generation belongs to."
+          },
+          "generationKey": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Required. The document generation definition key."
+          },
+          "actorUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required. The person the generation is created for, usually the case starter."
+          },
+          "input": {
+            "type": "object",
+            "description": "The generation's input, checked against the definition's inputSchema. A case type's generationInputBindings overwrite its fields."
+          },
+          "sourceFileIds": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Files the generation may cite."
+          },
+          "initialDraft": {
+            "type": "object",
+            "description": "A first draft revision; only for a definition without a preparation step that needs a person."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.documentGeneration.createForCase.output.v1",
+        "title": "workflow.platform.documentGeneration.createForCase.output.v1",
+        "description": "The created (or, on a retry, the existing) generation.",
+        "type": "object",
+        "required": [
+          "generationId"
+        ],
+        "properties": {
+          "generationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The document generation."
+          }
+        }
+      }
     },
     {
       "key": "platform.documentGeneration.inspect",
@@ -735,8 +831,75 @@
       "capability": "document.generate",
       "risk": "MEDIUM",
       "auditCategory": "DOCUMENT_GENERATION",
-      "inputSchemaRef": "document-generation.input.v1",
-      "outputSchemaRef": "document-generation.output.v1"
+      "inputSchemaRef": "workflow.platform.documentGeneration.inspect.input.v1",
+      "outputSchemaRef": "workflow.platform.documentGeneration.inspect.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.documentGeneration.inspect.input.v1",
+        "title": "workflow.platform.documentGeneration.inspect.input.v1",
+        "description": "Input of platform.documentGeneration.inspect: reads a generation for a gateway, as the acting user.",
+        "type": "object",
+        "required": [
+          "generationId"
+        ],
+        "properties": {
+          "generationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The document generation."
+          },
+          "reviewActionKey": {
+            "type": "string",
+            "description": "A workspace approveRevision action whose approval requirements reviewsSatisfied reports; without it reviewsSatisfied is true."
+          },
+          "citationPolicy": {
+            "type": "object",
+            "description": "The citation policy evidenceValid checks the draft against."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.documentGeneration.inspect.output.v1",
+        "title": "workflow.platform.documentGeneration.inspect.output.v1",
+        "description": "The generation's current state.",
+        "type": "object",
+        "required": [
+          "generationId",
+          "revision",
+          "status",
+          "reviewsSatisfied",
+          "evidenceValid"
+        ],
+        "properties": {
+          "generationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The document generation."
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "draft": {
+            "description": "The current draft."
+          },
+          "calculation": {
+            "description": "The definition's calculations over the draft."
+          },
+          "input": {
+            "description": "The generation's input."
+          },
+          "status": {
+            "type": "string"
+          },
+          "reviewsSatisfied": {
+            "type": "boolean"
+          },
+          "evidenceValid": {
+            "type": "boolean"
+          }
+        }
+      }
     },
     {
       "key": "platform.documentGeneration.prepare",
@@ -744,8 +907,42 @@
       "capability": "document.generate",
       "risk": "MEDIUM",
       "auditCategory": "DOCUMENT_GENERATION",
-      "inputSchemaRef": "document-generation.input.v1",
-      "outputSchemaRef": "document-generation.output.v1"
+      "inputSchemaRef": "workflow.platform.documentGeneration.prepare.input.v1",
+      "outputSchemaRef": "workflow.platform.documentGeneration.prepare.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.documentGeneration.prepare.input.v1",
+        "title": "workflow.platform.documentGeneration.prepare.input.v1",
+        "description": "Input of platform.documentGeneration.prepare: runs the definition's preparation graphs. Without a tenant AI provider key it fails.",
+        "type": "object",
+        "required": [
+          "generationId"
+        ],
+        "properties": {
+          "generationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The document generation."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.documentGeneration.prepare.output.v1",
+        "title": "workflow.platform.documentGeneration.prepare.output.v1",
+        "description": "The prepared generation.",
+        "type": "object",
+        "required": [
+          "generationId"
+        ],
+        "properties": {
+          "generationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The document generation."
+          }
+        }
+      }
     },
     {
       "key": "platform.documentGeneration.render",
@@ -753,8 +950,46 @@
       "capability": "document.generate",
       "risk": "MEDIUM",
       "auditCategory": "DOCUMENT_GENERATION",
-      "inputSchemaRef": "document-generation.input.v1",
-      "outputSchemaRef": "document-generation.output.v1"
+      "inputSchemaRef": "workflow.platform.documentGeneration.render.input.v1",
+      "outputSchemaRef": "workflow.platform.documentGeneration.render.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.documentGeneration.render.input.v1",
+        "title": "workflow.platform.documentGeneration.render.input.v1",
+        "description": "Input of platform.documentGeneration.render: renders the approved revision to a file (a retry returns the same file).",
+        "type": "object",
+        "required": [
+          "generationId"
+        ],
+        "properties": {
+          "generationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The document generation."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "description": "Fails when the approved revision differs."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.documentGeneration.render.output.v1",
+        "title": "workflow.platform.documentGeneration.render.output.v1",
+        "description": "The rendered file.",
+        "type": "object",
+        "required": [
+          "fileId"
+        ],
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The rendered document."
+          }
+        }
+      }
     },
     {
       "key": "platform.documentGeneration.review",
@@ -762,8 +997,55 @@
       "capability": "document.generate",
       "risk": "MEDIUM",
       "auditCategory": "DOCUMENT_GENERATION",
-      "inputSchemaRef": "document-generation.input.v1",
-      "outputSchemaRef": "document-generation.output.v1"
+      "inputSchemaRef": "workflow.platform.documentGeneration.review.input.v1",
+      "outputSchemaRef": "workflow.platform.documentGeneration.review.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.documentGeneration.review.input.v1",
+        "title": "workflow.platform.documentGeneration.review.input.v1",
+        "description": "Input of platform.documentGeneration.review: opens a review task for the generation's owner and waits (WAIT_FOR_EVENT) until a workspace action completes the review.",
+        "type": "object",
+        "required": [
+          "generationId"
+        ],
+        "properties": {
+          "generationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The document generation."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.documentGeneration.review.output.v1",
+        "title": "workflow.platform.documentGeneration.review.output.v1",
+        "description": "While waiting: generationId and taskId. When the review completes: generationId, revision, outcome, the completing workspace action's variables and any submitted answers.",
+        "type": "object",
+        "required": [
+          "generationId"
+        ],
+        "properties": {
+          "generationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The document generation."
+          },
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The review task, while the action waits."
+          },
+          "revision": {
+            "type": "integer",
+            "description": "The reviewed revision."
+          },
+          "outcome": {
+            "type": "string",
+            "description": "The completing workspace action's outcome, or its key."
+          }
+        }
+      }
     },
     {
       "key": "platform.entity-graph.extract",
@@ -817,7 +1099,40 @@
       "risk": "MEDIUM",
       "auditCategory": "FILE_METADATA",
       "inputSchemaRef": "workflow.platform.file.set-document-type.input.v1",
-      "outputSchemaRef": "workflow.platform.file.metadata.output.v1"
+      "outputSchemaRef": "workflow.platform.file.metadata.output.v1",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.file.metadata.output.v1",
+        "title": "workflow.platform.file.metadata.output.v1",
+        "description": "The file's document type and metadata after the change. platform.document.applyEvidenceMetadata adds its own fields.",
+        "type": "object",
+        "required": [
+          "fileId",
+          "metadata"
+        ],
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentTypeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "metadataKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     {
       "key": "platform.file.updateMetadata",
@@ -826,7 +1141,87 @@
       "risk": "MEDIUM",
       "auditCategory": "FILE_METADATA",
       "inputSchemaRef": "workflow.platform.file.update-metadata.input.v1",
-      "outputSchemaRef": "workflow.platform.file.metadata.output.v1"
+      "outputSchemaRef": "workflow.platform.file.metadata.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.file.update-metadata.input.v1",
+        "title": "workflow.platform.file.update-metadata.input.v1",
+        "description": "Input of platform.file.updateMetadata: merges metadata values into a file's current metadata and saves them with its document type. Values are checked against the document type's metadata fields.",
+        "type": "object",
+        "required": [
+          "fileId",
+          "metadata"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The acting user; userId or actorUserId is required."
+          },
+          "actorUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Used when userId is absent."
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required. The file."
+          },
+          "metadata": {
+            "type": "object",
+            "minProperties": 1,
+            "description": "Required. Metadata field keys and their new values; other fields keep theirs."
+          },
+          "documentTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The document type to save; defaults to the file's current type."
+          },
+          "documentTypeKey": {
+            "type": "string",
+            "description": "An active document type, by key, used when documentTypeId is absent."
+          },
+          "configurationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The configuration documentTypeKey is looked up in; defaults to the active one."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.file.metadata.output.v1",
+        "title": "workflow.platform.file.metadata.output.v1",
+        "description": "The file's document type and metadata after the change. platform.document.applyEvidenceMetadata adds its own fields.",
+        "type": "object",
+        "required": [
+          "fileId",
+          "metadata"
+        ],
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentTypeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "metadataKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     {
       "key": "platform.integration.outbound",
@@ -1826,7 +2221,70 @@
       "risk": "LOW",
       "auditCategory": "WORKFLOW_TASK",
       "inputSchemaRef": "workflow.platform.task.assign.input.v1",
-      "outputSchemaRef": "workflow.platform.task.output.v1"
+      "outputSchemaRef": "workflow.platform.task.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.task.assign.input.v1",
+        "title": "workflow.platform.task.assign.input.v1",
+        "description": "Input of platform.task.assign: changes the assignee of an existing task. Other fields are ignored.",
+        "type": "object",
+        "required": [
+          "taskId"
+        ],
+        "properties": {
+          "taskId": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "minLength": 1,
+            "description": "Required. The task to change: its id (a UUID, such as platform.task.create's taskId) or its display number."
+          },
+          "assigneeType": {
+            "enum": [
+              "USER",
+              "GROUP",
+              "QUEUE",
+              "AGENT"
+            ]
+          },
+          "assigneeUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assigneeGroupKey": {
+            "type": "string"
+          },
+          "assigneeQueueKey": {
+            "type": "string"
+          },
+          "assigneeAgentKey": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.task.output.v1",
+        "title": "workflow.platform.task.output.v1",
+        "description": "The changed task (platform.task.assign, .update, .complete and .cancel).",
+        "type": "object",
+        "required": [
+          "taskId",
+          "status"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The task's id."
+          },
+          "status": {
+            "type": "string",
+            "description": "Its status after the change."
+          }
+        }
+      }
     },
     {
       "key": "platform.task.cancel",
@@ -1835,7 +2293,55 @@
       "risk": "LOW",
       "auditCategory": "WORKFLOW_TASK",
       "inputSchemaRef": "workflow.platform.task.cancel.input.v1",
-      "outputSchemaRef": "workflow.platform.task.output.v1"
+      "outputSchemaRef": "workflow.platform.task.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.task.cancel.input.v1",
+        "title": "workflow.platform.task.cancel.input.v1",
+        "description": "Input of platform.task.cancel: marks an existing task DISMISSED. Other fields are ignored.",
+        "type": "object",
+        "required": [
+          "taskId"
+        ],
+        "properties": {
+          "taskId": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "minLength": 1,
+            "description": "Required. The task to change: its id (a UUID, such as platform.task.create's taskId) or its display number."
+          },
+          "description": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.task.output.v1",
+        "title": "workflow.platform.task.output.v1",
+        "description": "The changed task (platform.task.assign, .update, .complete and .cancel).",
+        "type": "object",
+        "required": [
+          "taskId",
+          "status"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The task's id."
+          },
+          "status": {
+            "type": "string",
+            "description": "Its status after the change."
+          }
+        }
+      }
     },
     {
       "key": "platform.task.complete",
@@ -1844,7 +2350,55 @@
       "risk": "LOW",
       "auditCategory": "WORKFLOW_TASK",
       "inputSchemaRef": "workflow.platform.task.complete.input.v1",
-      "outputSchemaRef": "workflow.platform.task.output.v1"
+      "outputSchemaRef": "workflow.platform.task.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.task.complete.input.v1",
+        "title": "workflow.platform.task.complete.input.v1",
+        "description": "Input of platform.task.complete: marks an existing task DONE. Other fields are ignored.",
+        "type": "object",
+        "required": [
+          "taskId"
+        ],
+        "properties": {
+          "taskId": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "minLength": 1,
+            "description": "Required. The task to change: its id (a UUID, such as platform.task.create's taskId) or its display number."
+          },
+          "description": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.task.output.v1",
+        "title": "workflow.platform.task.output.v1",
+        "description": "The changed task (platform.task.assign, .update, .complete and .cancel).",
+        "type": "object",
+        "required": [
+          "taskId",
+          "status"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The task's id."
+          },
+          "status": {
+            "type": "string",
+            "description": "Its status after the change."
+          }
+        }
+      }
     },
     {
       "key": "platform.task.create",
@@ -2041,7 +2595,111 @@
       "risk": "LOW",
       "auditCategory": "WORKFLOW_TASK",
       "inputSchemaRef": "workflow.platform.task.update.input.v1",
-      "outputSchemaRef": "workflow.platform.task.output.v1"
+      "outputSchemaRef": "workflow.platform.task.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.task.update.input.v1",
+        "title": "workflow.platform.task.update.input.v1",
+        "description": "Input of platform.task.update: changes the given fields of an existing task; an absent field keeps its value. Other fields are ignored.",
+        "type": "object",
+        "required": [
+          "taskId"
+        ],
+        "properties": {
+          "taskId": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "minLength": 1,
+            "description": "Required. The task to change: its id (a UUID, such as platform.task.create's taskId) or its display number."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "The new task status, for example OPEN, IN_PROGRESS, DONE or DISMISSED."
+          },
+          "sourceStatus": {
+            "type": "string"
+          },
+          "objectType": {
+            "type": "string"
+          },
+          "objectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "objectLabel": {
+            "type": "string"
+          },
+          "assigneeType": {
+            "enum": [
+              "USER",
+              "GROUP",
+              "QUEUE",
+              "AGENT"
+            ]
+          },
+          "assigneeUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assigneeGroupKey": {
+            "type": "string"
+          },
+          "assigneeQueueKey": {
+            "type": "string"
+          },
+          "assigneeAgentKey": {
+            "type": "string"
+          },
+          "actionLabel": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:workflow.platform.task.output.v1",
+        "title": "workflow.platform.task.output.v1",
+        "description": "The changed task (platform.task.assign, .update, .complete and .cancel).",
+        "type": "object",
+        "required": [
+          "taskId",
+          "status"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The task's id."
+          },
+          "status": {
+            "type": "string",
+            "description": "Its status after the change."
+          }
+        }
+      }
     },
     {
       "key": "platform.thumbnail.enqueue",

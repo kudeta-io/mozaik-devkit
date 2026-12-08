@@ -130,7 +130,7 @@ complete (a sentry `onPart` on its `complete` event): a process task whose proce
 `completion="async"` action was seen to stay `active` after the process ended, so the waiting
 item never starts, without an error. Start later steps from a timer, from a human task's
 completion, or from the process itself (it can create the tasks), and keep the dependency there. A complete case is in
-[purchase-request-package](../../examples/purchase-request-package/).
+[purchase-request-package](../../examples/purchase-request-package/package-manifest.json).
 
 ### Timers, stages and conditions in a plan
 

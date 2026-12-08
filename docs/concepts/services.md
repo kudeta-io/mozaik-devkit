@@ -13,6 +13,8 @@ Services carry a title, description, steps, participants, space placement and an
 
 **Example schema:** [services-services.schema.json](../../contracts/schema/definitions/services-services.schema.json).
 
+**Complete example package:** [purchase-request-package](../../examples/purchase-request-package/package-manifest.json).
+
 ```json
 {
   "key": "office.prepare-letter",

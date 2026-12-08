@@ -33,7 +33,7 @@ The example reuses a metadata term and assigns a default taxonomy category. Furt
 }
 ```
 
-**Complete example package:** [gmail-intake-package](../../examples/gmail-intake-package/package-manifest.json).
+**Complete example packages:** [gmail-intake-package](../../examples/gmail-intake-package/package-manifest.json), [invoice-routing-package](../../examples/invoice-routing-package/package-manifest.json).
 
 ## Fields
 

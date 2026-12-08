@@ -120,8 +120,9 @@ a blocking process task runs a BPMN that creates the generation and drives its s
 | `platform.documentGeneration.inspect` | `generationId`, optional `reviewActionKey`, `citationPolicy` | `revision`, `draft`, `calculation`, `status`, `reviewsSatisfied`, `evidenceValid` | Reads the generation, for a gateway. |
 
 There is no approve action: the reviewer approves in the workspace (an `approveRevision`
-workspace action), which completes the waiting review step. The catalog has no input schemas
-for these actions yet; this table is the contract.
+workspace action), which completes the waiting review step. Each action's `inputSchema` and
+`outputSchema` are in the kit's `catalogs/workflow-actions.json` and the tenant's
+`list_workflow_actions`.
 
 ```xml
 <serviceTask id="create" name="Create the letter">

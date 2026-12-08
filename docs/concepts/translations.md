@@ -36,10 +36,10 @@ catalog.documentTypes.office.supplier-invoice.label=Facture fournisseur
   integrations and business calendars.
 - For every locale in `localization.requiredLocales`, validation warns when the locale has no
   dictionary of its own (the fallback `messages.properties` does not count: with `en` required,
-  add `messages_en.properties`) or a dictionary lacks one of those catalog keys. It also asks for the review tasks a
-  standard ingestion pipeline generates (`catalog.taskDefinitions.system.ingestion.<hash>...`);
-  their hash changes with the profile and its settings, so do not copy those keys: leave these
-  warnings: those tasks fall back to their built-in labels.
+  add `messages_en.properties`) or a dictionary lacks one of those catalog keys. The review tasks a
+  standard ingestion pipeline generates (`catalog.taskDefinitions.system.ingestion.<hash>...`)
+  are not asked for: their hash changes with the profile and its settings, and they keep their
+  built-in labels.
 - Every key starts with `catalog.` or `system.`; the tenant refuses any other key
   (`translations.key.prefix`). Other keys than the catalog ones are used only by fields that
   explicitly support translation lookup, such as a space navigation group's `labelKey`

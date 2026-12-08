@@ -41,8 +41,9 @@ The concept uses `settings.json` for its API version/kind and one keyed declarat
 `name` and `type` are required by the tenant even though the schema asks only for `key`: a
 declaration without them is dropped when the package is stored, and activation then stops with
 `SECRET_DEFINITION_NOT_IMPORTED` ("A required live resource could not be verified for reuse").
-`mozaik validate` reports a declaration that lacks them. Keep `valueProvisioning.strategy`
-`PLACEHOLDER`: any other strategy blocks activation.
+`mozaik validate` reports a declaration that lacks them. `valueProvisioning.strategy` is
+`PLACEHOLDER` (the default) or `MANUAL`; both only declare the secret, and its value is always set
+on the tenant. Validation refuses any other strategy (`secrets.valueProvisioning.strategy.unsupported`).
 
 **Keep the boundary clear.** Never put real tokens, passwords or client secrets in examples, resources, source control or prompts. A keyed declaration is not an installed value or a connectivity test. Mailbox OAuth for [sources](sources.md) is authorized on the tenant and is not a declared secret.
 

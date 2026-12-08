@@ -41,8 +41,6 @@ The definition bounds the store; values are written and read at runtime by autho
   validated against it and refused when it does not match.
 - `policy.piiClassification` (`NONE`, `LOW`, `MODERATE`, `HIGH`) and `policy.allowStaleReads`
   describe the data held.
-- `allowedAgents` and `agentAccess` are accepted and stored, but do not by themselves give an
-  agent a tool to reach the store.
 
 **Keep the boundary clear.** Do not use a store as an untyped replacement for entities, a dossier, a durable workflow history or a secret store. Defining access in configuration does not bypass tenant isolation or guarantee that a particular tool is enabled. Values expire; never keep the only copy of something there.
 
