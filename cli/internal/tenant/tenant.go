@@ -579,6 +579,8 @@ type Configuration struct {
 	VersionLabel       any    `json:"versionLabel"`
 	PackageContentHash string `json:"packageContentHash"`
 	Status             string `json:"status"`
+	// ActivatedAt is set once a version was active; activating it again restores it.
+	ActivatedAt string `json:"activatedAt"`
 }
 
 type Entry struct {
@@ -915,7 +917,10 @@ type PlanIssue struct {
 type Review struct {
 	Snapshot   Entry      `json:"snapshot"`
 	Validation Validation `json:"validation"`
-	Plan       struct {
+	// PreparedPublication: the tenant kept this version's prepared release, so it can be
+	// restored without preparing it again.
+	PreparedPublication bool `json:"preparedPublication"`
+	Plan                struct {
 		ActivationAllowed bool        `json:"activationAllowed"`
 		BlockingIssues    []PlanIssue `json:"blockingIssues"`
 		Warnings          []PlanIssue `json:"warnings"`
@@ -954,6 +959,8 @@ type Proof struct {
 	Revision       json.Number
 	PackageHash    string
 	ExpectedActive *string
+	// Restoration publishes a version that was active before from its kept preparation.
+	Restoration bool
 }
 
 func (o Operation) proves(p Proof) bool {
@@ -1043,7 +1050,8 @@ func (t HTTP) StartOperation(id, requestID, kind string, proof Proof) (Operation
 		return Operation{}, fail("The reviewed revision is not a number")
 	}
 	body, _ := json.Marshal(map[string]any{"requestId": requestID, "kind": kind, "revision": revision,
-		"packageHash": proof.PackageHash, "expectedActiveConfigurationId": proof.ExpectedActive})
+		"packageHash": proof.PackageHash, "expectedActiveConfigurationId": proof.ExpectedActive,
+		"restoration": proof.Restoration})
 	r, err := t.call("POST", "/admin/configurations/"+url.PathEscape(id)+"/operations", body, "application/json", nil)
 	if err != nil {
 		return Operation{}, err
@@ -1160,7 +1168,7 @@ func Activate(c Activator, id string, confirm func(Review) error, progress func(
 		if last == nil || followUp(*last) != "FAILED" {
 			return result.Set("state", "ALREADY_ACTIVE"), nil
 		}
-		proof := Proof{s.Revision, s.Configuration.PackageContentHash, &id}
+		proof := Proof{Revision: s.Revision, PackageHash: s.Configuration.PackageContentHash, ExpectedActive: &id}
 		if _, err := step(c, id, "PUBLISH", proof, nil, progress); err != nil {
 			return nil, err
 		}
@@ -1177,11 +1185,24 @@ func Activate(c Activator, id string, confirm func(Review) error, progress func(
 		previous := s.ActiveConfigurationID
 		proof.ExpectedActive = &previous
 	}
+	steps := Steps
+	if s.Configuration.ActivatedAt != "" {
+		// A version that was active before is published again from the preparation the
+		// tenant kept: a published release is immutable, so it is never prepared twice.
+		if !review.PreparedPublication {
+			return nil, fail("Version %s was active before and the tenant kept no prepared release of it; push it again as a new version",
+				firstOf(fmt.Sprint(s.Configuration.VersionLabel), id))
+		}
+		proof.Restoration, steps = true, []string{"PUBLISH"}
+	}
 	history, err := c.Operations(id)
 	if err != nil {
 		return nil, err
 	}
-	for _, kind := range Steps {
+	if proof.Restoration {
+		history = restorationsUnderway(history)
+	}
+	for _, kind := range steps {
 		if _, err := step(c, id, kind, proof, history, progress); err != nil {
 			return nil, err
 		}
@@ -1192,6 +1213,9 @@ func Activate(c Activator, id string, confirm func(Review) error, progress func(
 	}
 	if after.ActiveConfigurationID != id || after.Configuration.PackageContentHash != proof.PackageHash {
 		return nil, fail("The tenant finished publishing but reports %s as active; check `mozaik status`", after.ActiveConfigurationID)
+	}
+	if proof.Restoration {
+		result.Set("restored", true)
 	}
 	return result.Set("state", "ACTIVATED").Set("previousActiveConfigurationId", nilIfEmpty(value(proof.ExpectedActive))), nil
 }
@@ -1268,6 +1292,23 @@ func latest(history []Operation, kind string, proof *Proof) *Operation {
 		}
 	}
 	return found
+}
+
+// restorationsUnderway keeps the restorations still running. A finished operation of a
+// version that is not active belongs to an earlier activation, which a restoration with the
+// same proof (the same version replacing the same one again) must not count as done.
+func restorationsUnderway(history []Operation) []Operation {
+	var kept []Operation
+	for _, o := range history {
+		var r struct {
+			Restoration bool `json:"restoration"`
+		}
+		json.Unmarshal(o.Result, &r)
+		if r.Restoration && (o.State == "QUEUED" || o.State == "RUNNING") {
+			kept = append(kept, o)
+		}
+	}
+	return kept
 }
 
 func followUp(o Operation) string {

@@ -52,7 +52,11 @@ func (f *tenantFake) StartOperation(id, request, kind string, p Proof) (Operatio
 			}
 		}
 	}
-	f.starts = append(f.starts, kind+" "+p.Revision.String()+" "+p.PackageHash+" "+value(p.ExpectedActive))
+	restore := ""
+	if p.Restoration {
+		restore = " restoration"
+	}
+	f.starts = append(f.starts, kind+" "+p.Revision.String()+" "+p.PackageHash+" "+value(p.ExpectedActive)+restore)
 	o := Operation{ID: kind + "-" + request[:8], Kind: kind, State: "QUEUED", Revision: p.Revision,
 		PackageHash: p.PackageHash, ExpectedActiveConfigurationID: p.ExpectedActive}
 	f.history = append(f.history, o)
@@ -104,6 +108,35 @@ func TestActivateRunsTheThreeStepsBoundToTheReview(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(progress, "\n"), "PUBLISH: RUNNING") {
 		t.Fatal(progress)
+	}
+}
+
+func TestAVersionActiveBeforeIsRestoredFromItsKeptPreparation(t *testing.T) {
+	f := newTenant("old")
+	f.review.Snapshot.Configuration.ActivatedAt = "2026-12-08T20:46:42Z"
+	f.review.PreparedPublication = true
+	// Its first activation replaced the same version with the same proof: that PUBLISH is
+	// history, not this restoration.
+	old := "old"
+	f.history = []Operation{{ID: "first", Kind: "PUBLISH", State: "SUCCEEDED", Revision: "4", PackageHash: "h",
+		ExpectedActiveConfigurationID: &old, Result: json.RawMessage(`{"followUpState":"SUCCEEDED"}`)}}
+	r, err := Activate(f, "new", yes, nil)
+	if err != nil || r.String("state") != "ACTIVATED" || f.active != "new" {
+		t.Fatal(r, err)
+	}
+	if strings.Join(f.starts, ",") != "PUBLISH 4 h old restoration" {
+		t.Fatal(f.starts)
+	}
+	if v, _ := r.Get("restored"); v != true {
+		t.Fatal(r)
+	}
+}
+
+func TestAVersionActiveBeforeWithoutAKeptPreparationIsRefused(t *testing.T) {
+	f := newTenant("old")
+	f.review.Snapshot.Configuration.ActivatedAt = "2026-12-08T20:46:42Z"
+	if _, err := Activate(f, "new", yes, nil); err == nil || !strings.Contains(err.Error(), "push it again as a new version") || len(f.starts) != 0 {
+		t.Fatal(err, f.starts)
 	}
 }
 

@@ -138,7 +138,9 @@ checkout's package. `activate` reviews again, asks you to confirm in the termina
 preparation, publication) bound to the reviewed revision, package hash and active
 version: if any of them changed since the review, the tenant refuses. A step the tenant
 blocks is reported with its codes; after fixing the cause, or after an interruption, run
-`activate` again and it resumes where it stopped. Activating changes the live tenant, and
+`activate` again and it resumes where it stopped. A version that was active before is
+restored: the tenant publishes the release it kept for it, without preparing it again (the
+result says `"restored": true`). Activating changes the live tenant, and
 activating the previous version again is not guaranteed to undo every effect.
 For a server with its own certificate authority set `MOZAIK_CA_FILE`.
 
