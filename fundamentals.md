@@ -53,7 +53,9 @@ default pipeline still indexes documents for full-text search.
    names the version after its content (`sha-…`), so every push of changed content is a new
    version. With one, raise it before each push of changed content.
 4. **Seed:** `mozaik seed` creates the people and groups the version's organization seeds name
-   and the tenant lacks. It never changes what the tenant has.
+   and the tenant lacks. It never changes what the tenant has. It then loads the datasets the
+   configuration's `seed` in `mozaik.json` names (demo or test rows, not part of the package): a
+   table already holding its file is left unchanged.
 5. **Review:** `mozaik review` shows what activating the version would change and what blocks it.
 6. **Activate:** `mozaik activate` makes the version live after the user confirms it.
 

@@ -348,6 +348,17 @@ func (a app) datasetImport(args []string, config string) error {
 			started.ID, started.Received, started.Inserted, started.Updated, started.Unchanged, started.Deleted, started.Rejected)
 		return nil
 	}
+	done, err := a.sendAndCommit(client, started, batches, isJSON, *asJSON)
+	if err != nil {
+		return err
+	}
+	return a.printImport(done, *asJSON)
+}
+
+// sendAndCommit sends an open import's batches (none when its rows were all sent before) and
+// commits it, waiting for a commit that a worker makes in the background. quiet leaves out the
+// progress lines. A rejected row stops it: the import fails and the table is unchanged.
+func (a app) sendAndCommit(client tenant.Datasets, started tenant.ImportStatus, batches []batch, isJSON, quiet bool) (tenant.ImportStatus, error) {
 	contentType := "text/csv"
 	if isJSON {
 		contentType = "application/json"
@@ -360,7 +371,7 @@ func (a app) datasetImport(args []string, config string) error {
 		result, err := client.ImportBatch(started.ID, seq, contentType, b.body)
 		if err != nil {
 			client.ImportAbort(started.ID)
-			return err
+			return tenant.ImportStatus{}, err
 		}
 		if result.Status != "OPEN" {
 			for _, e := range result.Errors {
@@ -378,33 +389,33 @@ func (a app) datasetImport(args []string, config string) error {
 				}
 				fmt.Fprintf(a.out, "  ! %s %d%s: %s\n", where, at, column, e.Reason)
 			}
-			return fmt.Errorf("the import failed with %d rejected row(s) in batch %d; nothing was changed", result.Rejected, seq+1)
+			return tenant.ImportStatus{}, fmt.Errorf("the import failed with %d rejected row(s) in batch %d; nothing was changed", result.Rejected, seq+1)
 		}
-		if len(batches) > 1 && !*asJSON {
+		if len(batches) > 1 && !quiet {
 			fmt.Fprintf(a.err, "sent batch %d of %d (%d rows)\n", seq+1, len(batches), b.rows)
 		}
 	}
 	done, err := client.ImportCommit(started.ID)
 	if err != nil {
-		return err
+		return tenant.ImportStatus{}, err
 	}
 	if done.Status == "COMMITTING" && done.CommitError == nil {
-		if !*asJSON {
+		if !quiet {
 			fmt.Fprintf(a.err, "committing %d rows in the background\n", done.Received)
 		}
 		// Same pace and patience as waiting for a feed run.
 		deadline := time.Now().Add(feedWait)
 		for done.Status == "COMMITTING" && done.CommitError == nil {
 			if time.Now().After(deadline) {
-				return fmt.Errorf("import %s is still committing; commit it again later to see the result", done.ID)
+				return tenant.ImportStatus{}, fmt.Errorf("import %s is still committing; commit it again later to see the result", done.ID)
 			}
 			time.Sleep(feedPoll)
 			if done, err = client.ImportStatus(started.ID); err != nil {
-				return err
+				return tenant.ImportStatus{}, err
 			}
 		}
 	}
-	return a.printImport(done, *asJSON)
+	return done, nil
 }
 
 func (a app) printImport(s tenant.ImportStatus, asJSON bool) error {

@@ -458,14 +458,34 @@ func less(a, b string) bool {
 // Package checks a package folder: the package manifest, each module manifest and every
 // definition file the module declares.
 func (c *Contracts) Package(dir string) ([]Issue, error) {
+	report, err := c.Inspect(dir)
+	return report.Issues, err
+}
+
+// Dataset is a dataset a package declares: its definition key, the name the tenant knows it by
+// and its tables.
+type Dataset struct {
+	Key, Name string
+	Tables    []string
+}
+
+// Report is what checking a package found, and what it declares that commands outside the
+// package (mozaik seed) refer to.
+type Report struct {
+	Issues   []Issue
+	Datasets []Dataset
+}
+
+// Inspect checks a package folder, as Package does, and lists the datasets it declares.
+func (c *Contracts) Inspect(dir string) (Report, error) {
 	root, err := resolve(dir)
 	if err != nil {
-		return nil, err
+		return Report{}, err
 	}
 	r := &run{c: c, root: root}
 	manifest, err := r.validate(filepath.Join(root, "package-manifest.json"), "tenant-configuration-package.schema.json")
 	if err != nil {
-		return nil, err
+		return Report{}, err
 	}
 	m, _ := manifest.(map[string]any)
 	modules, _ := m["modules"].([]any)
@@ -486,7 +506,7 @@ func (c *Contracts) Package(dir string) ([]Issue, error) {
 		r.checkModels(folder)
 		moduleManifest, err := r.validate(filepath.Join(folder, "manifest.json"), "tenant-configuration-module.schema.json")
 		if err != nil {
-			return nil, err
+			return Report{}, err
 		}
 		mm, _ := moduleManifest.(map[string]any)
 		definitions, _ := mm["definitions"].(map[string]any)
@@ -504,7 +524,7 @@ func (c *Contracts) Package(dir string) ([]Issue, error) {
 				continue
 			}
 			if err := r.definition(folder, key, relative); err != nil {
-				return nil, err
+				return Report{}, err
 			}
 		}
 	}
@@ -514,9 +534,9 @@ func (c *Contracts) Package(dir string) ([]Issue, error) {
 	r.checkTenantRules()
 	settings, _ := m["tenantSettings"].(string)
 	if err := r.stray(folders, settings); err != nil {
-		return nil, err
+		return Report{}, err
 	}
-	return r.issues, nil
+	return Report{Issues: r.issues, Datasets: r.datasets}, nil
 }
 
 // checkPins counts a space navigation's personal-shortcuts nodes: the tenant needs exactly one,
@@ -628,6 +648,7 @@ type run struct {
 	feeds       []feedRef
 	// Dataset definition key -> runtime name, and the app query calls checked against them.
 	datasetNames map[string]string
+	datasets     []Dataset
 	queryCalls   []queryCall
 	// Schedules that run a dataset feed.
 	feedSchedules []feedSchedule

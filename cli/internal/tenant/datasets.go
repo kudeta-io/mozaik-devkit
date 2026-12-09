@@ -21,6 +21,8 @@ type Datasets interface {
 	ImportCommit(importID string) (ImportStatus, error)
 	ImportStatus(importID string) (ImportStatus, error)
 	ImportAbort(importID string) (ImportStatus, error)
+	// Imports lists a table's latest imports, newest first.
+	Imports(dataset, table string, limit int) ([]ImportStatus, error)
 }
 
 type TableInfo struct {
@@ -94,8 +96,11 @@ type ImportStatus struct {
 	Deleted      int64      `json:"deleted"`
 	ErrorSamples []RowError `json:"errorSamples"`
 	// CommitError says why a worker could not commit the import, which stays COMMITTING.
-	CommitError *string         `json:"commitError"`
-	Raw         json.RawMessage `json:"-"`
+	CommitError *string `json:"commitError"`
+	// IdempotencyKey is the key the import began with; CommittedAt when it was committed.
+	IdempotencyKey string          `json:"idempotencyKey"`
+	CommittedAt    *string         `json:"committedAt"`
+	Raw            json.RawMessage `json:"-"`
 }
 
 func (t HTTP) DatasetList() ([]DatasetInfo, error) {
@@ -179,6 +184,15 @@ func (t HTTP) ImportAbort(importID string) (ImportStatus, error) {
 		return ImportStatus{}, err
 	}
 	return importStatus(r, "Abandoning the import")
+}
+
+func (t HTTP) Imports(dataset, table string, limit int) ([]ImportStatus, error) {
+	r, err := t.call("GET", "/datasets/"+url.PathEscape(dataset)+"/imports?table="+url.QueryEscape(table)+"&limit="+strconv.Itoa(limit), nil, "", nil)
+	if err != nil {
+		return nil, err
+	}
+	var list []ImportStatus
+	return list, decoded(r, "Listing the imports of "+dataset+"."+table, &list)
 }
 
 func importStatus(r response, what string) (ImportStatus, error) {

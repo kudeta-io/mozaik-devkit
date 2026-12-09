@@ -545,10 +545,13 @@ func (a app) validate(p *project, k *kit.Kit, local, verbose bool) error {
 		return err
 	}
 	defer assembled.Close()
-	issues, err := contracts.WithCatalogs(catalogs).Package(assembled.Dir)
+	report, err := contracts.WithCatalogs(catalogs).Inspect(assembled.Dir)
 	if err != nil {
 		return err
 	}
+	// The data the configuration seeds, which is not part of the package.
+	_, _, seedIssues := p.seedCheck(report.Datasets)
+	issues := append(report.Issues, seedIssues...)
 	for _, issue := range issues {
 		severity := "error"
 		if issue.Severity == check.Warning {
@@ -1199,9 +1202,12 @@ func (a app) seedCommand(args []string, config string) error {
 		"Create the organization a stored version seeds (its units, people and relations) where\n" +
 		"the tenant lacks it. Seeds never change or remove what the tenant has: the tenant owns its\n" +
 		"organization. A person whose email matches a member becomes that member; anyone else is a\n" +
-		"new member without administrator rights. It shows what it would create and asks you to\n" +
-		"confirm. VERSION is a configuration id; without it, the version holding this checkout's\n" +
-		"package (as `mozaik push` stored it)."
+		"new member without administrator rights. VERSION is a configuration id; without it, the\n" +
+		"version holding this checkout's package (as `mozaik push` stored it).\n\n" +
+		"Then load the datasets the configuration's \"seed\" in mozaik.json names, through the\n" +
+		"tenant's dataset imports: mode replace loads a table again when its file changed, mode once\n" +
+		"only fills an empty table. A table that still holds its file is unchanged and nothing is\n" +
+		"sent. It shows what it would do and asks you to confirm."
 	fs := newFlags("seed", usage, a)
 	asJSON := fs.Bool("json", false, "Print the result as JSON")
 	dryRun := fs.Bool("dry-run", false, "Only show what would be created")
@@ -1213,7 +1219,11 @@ func (a app) seedCommand(args []string, config string) error {
 	if len(positional) > 1 {
 		return usageError{"seed takes at most one VERSION"}
 	}
-	p, _, err := a.prepare(config)
+	p, k, err := a.prepare(config)
+	if err != nil {
+		return err
+	}
+	datasets, tables, err := a.seededDatasets(p, k)
 	if err != nil {
 		return err
 	}
@@ -1222,6 +1232,13 @@ func (a app) seedCommand(args []string, config string) error {
 		return err
 	}
 	client := a.tenant(u, t)
+	var data tenant.Datasets
+	if len(datasets) > 0 {
+		var ok bool
+		if data, ok = client.(tenant.Datasets); !ok {
+			return errors.New("this tenant client cannot reach datasets")
+		}
+	}
 	id := ""
 	if len(positional) == 1 {
 		id = positional[0]
@@ -1238,35 +1255,90 @@ func (a app) seedCommand(args []string, config string) error {
 	if err != nil {
 		return err
 	}
-	if *dryRun || len(preview.Created) == 0 {
-		return a.printSeed(preview, *asJSON)
+	var plans []seedDatasetPlan
+	for _, d := range datasets {
+		plan, err := planSeed(data, d, tables[d.name])
+		if err != nil {
+			return err
+		}
+		plans = append(plans, plan)
+	}
+	if *dryRun || (len(preview.Created) == 0 && changes(plans) == 0) {
+		return a.printSeed(preview, plans, false, *asJSON)
 	}
 	if !*asJSON {
-		a.printSeed(preview, false)
+		a.printSeed(preview, plans, false, false)
 	}
 	if !*yes {
 		if !a.interactive {
 			return errors.New("seeding needs a confirmation; run it in a terminal, or pass --yes")
 		}
-		fmt.Fprintf(a.out, "Create these on tenant %s? [y/N] ", t)
+		fmt.Fprintf(a.out, "Apply these on tenant %s? [y/N] ", t)
 		answer, _ := bufio.NewReader(a.in).ReadString('\n')
 		if a := strings.ToLower(strings.TrimSpace(answer)); a != "y" && a != "yes" {
-			return errors.New("nothing created")
+			return errors.New("nothing seeded")
 		}
 	}
-	result, err := client.Seed(id, false)
-	if err != nil {
-		return err
+	result := preview
+	if len(preview.Created) > 0 {
+		if result, err = client.Seed(id, false); err != nil {
+			return err
+		}
 	}
-	return a.printSeed(result, *asJSON)
+	for _, d := range plans {
+		for _, table := range d.Tables {
+			if table.Action != "load" && table.Action != "replace" {
+				continue
+			}
+			if err := a.applySeed(data, d.Dataset, table, *asJSON); err != nil {
+				a.printSeed(result, plans, true, *asJSON)
+				return err
+			}
+		}
+	}
+	return a.printSeed(result, plans, true, *asJSON)
 }
 
-func (a app) printSeed(r tenant.SeedResult, asJSON bool) error {
+// seededDatasets reads and checks the datasets the configuration seeds, before anything is sent.
+func (a app) seededDatasets(p *project, k *kit.Kit) ([]seedDataset, map[string][]seedTable, error) {
+	if _, present := p.config.Get("seed"); !present {
+		return nil, nil, nil
+	}
+	contracts, err := check.Load(k.Contracts)
+	if err != nil {
+		return nil, nil, err
+	}
+	assembled, err := a.assemble(p)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer assembled.Close()
+	report, err := contracts.Inspect(assembled.Dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	datasets, tables, issues := p.seedCheck(report.Datasets)
+	if len(issues) > 0 {
+		for _, issue := range issues {
+			fmt.Fprintln(a.out, "error: "+issue.File+" "+issue.Path+" "+issue.Message)
+		}
+		return nil, nil, fmt.Errorf("the seed in mozaik.json has %d error(s); nothing was seeded", len(issues))
+	}
+	return datasets, tables, nil
+}
+
+// printSeed reports the organization seed and, after it, each seeded dataset's tables: as JSON,
+// the tenant's organization result with "datasets" added.
+func (a app) printSeed(r tenant.SeedResult, plans []seedDatasetPlan, applied, asJSON bool) error {
 	if asJSON {
-		raw, err := ojson.Parse(r.Raw)
+		raw, err := ojson.ParseObject(r.Raw)
 		if err != nil {
 			return err
 		}
+		if plans == nil {
+			plans = []seedDatasetPlan{}
+		}
+		raw.Set("datasets", plans)
 		data, err := ojson.Indented(raw)
 		if err != nil {
 			return err
@@ -1274,6 +1346,7 @@ func (a app) printSeed(r tenant.SeedResult, asJSON bool) error {
 		a.out.Write(data)
 		return nil
 	}
+	defer a.printSeedDatasets(plans, applied)
 	verb := "created"
 	if r.DryRun {
 		verb = "would create"

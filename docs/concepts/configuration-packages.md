@@ -114,7 +114,9 @@ Editing sources, validating, storing a version and activating it are distinct st
    asks the tenant to validate: module composition, references, processes and resources.
 2. `mozaik push` stores the checkout as a new inactive version; `mozaik status` shows whether the
    checkout differs from the active version.
-3. `mozaik seed` creates the [organization seeds](organization-seeds.md) the tenant lacks.
+3. `mozaik seed` creates the [organization seeds](organization-seeds.md) the tenant lacks, then
+   loads the dataset rows the project's `mozaik.json` seeds. Those rows are not part of the
+   package: changing them makes no new version.
 4. `mozaik review` shows the activation plan; `mozaik activate` activates the reviewed version.
 
 Rolling back means activating an earlier version. See [Validation](../how-to/validation.md).

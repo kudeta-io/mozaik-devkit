@@ -84,7 +84,8 @@ mozaik tenant login --api-url https://api.example.com/api/v1   # then pick your 
 mozaik status          # ACTIVE, STORED or CHANGED, with files changed since active
 mozaik validate        # local check, then the tenant's validation
 mozaik push            # store the checkout as a new inactive version
-mozaik seed            # create the people and groups it seeds that the tenant lacks
+mozaik seed            # create the people and groups it seeds that the tenant lacks,
+                       # and load the datasets mozaik.json seeds
 mozaik review          # what activating it would change, and whether anything blocks it
 mozaik activate        # activate it, after you type its version label to confirm
 mozaik dataset list    # each dataset table's rows and status
@@ -132,7 +133,8 @@ changed content.
 the tenant lacks; it shows them and asks first (`--dry-run` only shows, `--yes` in scripts)
 and never changes or removes what the tenant has, which owns its organization. A seeded
 person whose email matches a member becomes that member; seeds never grant
-administrator roles. `review` and `activate` take a version id, or else act on the version holding this
+administrator roles. `seed` then loads the datasets the configuration's `seed` names (see
+[Seed data](#seed-data)). `review` and `activate` take a version id, or else act on the version holding this
 checkout's package. `activate` reviews again, asks you to confirm in the terminal
 (`--yes` in scripts), and runs the tenant's durable steps (release preparation, runtime
 preparation, publication) bound to the reviewed revision, package hash and active
@@ -183,6 +185,50 @@ Each entry in `mozaik.json` selects its own package and optionally its tenant:
 
 Hooks (`seed`, `test` and `run-script`) were removed in 0.3.0: a `hooks` entry in
 `mozaik.json` is ignored with a notice. Seed a tenant through the platform APIs.
+
+## Seed data
+
+A configuration can name rows to load into the tenant's datasets, for a demo or a test tenant:
+
+```json
+"configurations": {
+  "support": {
+    "package": "configurations/support",
+    "seed": {
+      "datasets": {
+        "gold": { "from": "data/gold", "mode": "replace" }
+      }
+    }
+  }
+}
+```
+
+The rows are not part of the package: `push` does not send them, and changing them makes no new
+version. `mozaik seed` loads them after the organization, through the tenant's dataset imports
+(a REPLACE import per table, in batches, committed whole or not at all). It never starts a
+workflow or calls an AI model.
+
+- The key is the dataset's name (as `mozaik dataset list` shows it) or its definition key. The
+  package must declare the dataset and every table, and the tenant's active version must hold it.
+- `from` is the folder of the dataset's files, relative to the project folder (it may lie
+  outside it, never absolute). With a `manifest.json`, its `tables` give each table's `sha256`
+  (and `file`, `<table>.csv` by default) and every file must match; without one, each
+  `<table>.csv` is a table. Files are CSV with a header row; an empty cell is null.
+- `mode` is `replace` (the default) or `once`. `replace` loads a table again when its file
+  changed, or when another import replaced what the seed loaded; `once` loads only into an
+  empty table and never overwrites the tenant's rows.
+
+Nothing is stored on the machine that seeds. Each import begins with an idempotency key made from
+the dataset, the table and the file's SHA-256, and the tenant reports, for each table, the key of
+the import that last committed: when it is the file's, the table is unchanged and nothing is
+sent. An interrupted import is resumed by the next run.
+
+`mozaik seed --dry-run` prints the plan, one line per table: `+` load, `~` replace, `=`
+unchanged, `-` skipped (mode `once`, the table is not empty). `--json` adds `datasets` to the
+organization result, each with its tables' `action` (`load`, `replace`, `unchanged`, `skip`),
+the file's `rows`, the table's `tenantRows` and, once applied, the `import` that loaded it.
+`mozaik validate --local` checks the seed: the folder exists, its files match their manifest and
+the package declares the dataset and its tables; an error names the field in `mozaik.json`.
 
 ## Build a release
 

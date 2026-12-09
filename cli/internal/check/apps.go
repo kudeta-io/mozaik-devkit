@@ -206,6 +206,15 @@ func (r *run) collectDataset(value any) {
 			r.datasetNames = map[string]string{}
 		}
 		r.datasetNames[key] = name
+		dataset := Dataset{Key: key, Name: name}
+		tables, _ := d["tables"].([]any)
+		for _, item := range tables {
+			t, _ := item.(map[string]any)
+			if table, _ := t["name"].(string); table != "" {
+				dataset.Tables = append(dataset.Tables, table)
+			}
+		}
+		r.datasets = append(r.datasets, dataset)
 	}
 }
 

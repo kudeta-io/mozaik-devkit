@@ -50,6 +50,13 @@ automation such as a deploy pipeline: the password is read from standard input a
 the tenant's identity provider (its `mozaik-automation` client). The sign-in is the user's own,
 with their tenant role, and is refreshed like a browser sign-in.
 
+New: a configuration in `mozaik.json` can seed datasets (`"seed": {"datasets": {"gold": {"from":
+"data/gold", "mode": "replace"}}}`), and `mozaik seed` loads them after the organization through
+the tenant's dataset imports. A table whose file is already loaded is unchanged and nothing is
+sent; mode `once` fills only an empty table. Nothing is stored locally: the tenant reports which
+file each table last loaded. `--dry-run` and `--json` report each table, and `mozaik validate`
+checks the folder, its manifest checksums and that the package declares the dataset.
+
 Download the executable for your OS and CPU, check it against SHA256SUMS, and place it
 on your PATH as `mozaik` (`mozaik.exe` on Windows). The executables are statically linked
 and unsigned. Each build is reproducible from its source revision.

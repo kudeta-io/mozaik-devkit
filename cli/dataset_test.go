@@ -92,6 +92,9 @@ func (d *datasetTenant) ImportStatus(string) (tenant.ImportStatus, error) {
 func (d *datasetTenant) ImportAbort(string) (tenant.ImportStatus, error) {
 	return tenant.ImportStatus{}, nil
 }
+func (d *datasetTenant) Imports(string, string, int) ([]tenant.ImportStatus, error) {
+	return nil, nil
+}
 
 func datasetHarness(t *testing.T) (app, *strings.Builder, *datasetTenant) {
 	a, out, _, r := harness(t)

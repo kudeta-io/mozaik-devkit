@@ -63,6 +63,8 @@
     "cli/release/publish.go",
     "cli/secret.go",
     "cli/secret_test.go",
+    "cli/seeddata.go",
+    "cli/seeddata_test.go",
     "cli/terminal_darwin.go",
     "cli/terminal_linux.go",
     "cli/terminal_windows.go",
