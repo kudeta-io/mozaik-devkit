@@ -120,7 +120,8 @@
 
   async function start() {
     try {
-      mozaik = await window.mozaikConnect();
+      // This page shows every error itself, so the workspace need not repeat failed calls.
+      mozaik = await window.mozaikConnect({ handlesErrors: true });
     } catch (error) {
       showError(error); // the page is not inside the workspace, or the workspace did not answer
       return;

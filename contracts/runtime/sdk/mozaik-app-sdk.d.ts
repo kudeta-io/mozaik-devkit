@@ -217,6 +217,11 @@ export interface Mozaik {
 
 declare global {
   interface Window {
-    mozaikConnect(): Promise<Mozaik>;
+    /**
+     * Connects to the workspace. A failed call rejects and the workspace also shows the viewer a
+     * short notice; with `handlesErrors: true` the app shows its own and the workspace stays quiet
+     * about failed calls. Uncaught errors and unhandled rejections are always reported.
+     */
+    mozaikConnect(options?: { handlesErrors?: boolean }): Promise<Mozaik>;
   }
 }

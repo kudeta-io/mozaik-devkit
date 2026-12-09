@@ -169,6 +169,14 @@ message is for people and can change. The types are in the kit's
 Within `apiVersion` 1 the SDK only grows: ignore result fields you do not know, and a method
 added later answers `unsupported` on an older workspace.
 
+The workspace also tells the viewer when an app fails: a failed call (except a `cancelled` one)
+shows a short notice naming the app, and the SDK reports an uncaught error or an unhandled
+rejection in the app, which shows the same notice. Repeats of one message count on one notice.
+The call still rejects in the app. An app that shows its own errors connects with
+`mozaikConnect({ handlesErrors: true })`: the workspace then stays quiet about failed calls,
+and only reports those the app leaves unhandled. An app bundled with an older copy of the SDK
+gets the notice for failed calls, but reports uncaught errors only once its copy is refreshed.
+
 `host.download`, `host.openExternal` and `services.start` resolve once the viewer accepts, and
 reject with `error.code === "cancelled"` when they decline. Call them from a click handler, so the
 viewer expects the bar:
@@ -264,7 +272,8 @@ Typical failures and what they mean:
 
 Always render an error state that shows `error.code` and `error.message`, as the example app does,
 so a failure is visible to the viewer instead of a blank page. Show a loading state until the
-first answer and an empty state when a query returns no rows.
+first answer and an empty state when a query returns no rows; never pass a value read from an
+empty result (such as the last of no years) as a query parameter, which the workspace refuses.
 
 If you can drive a browser, open the app and look at it, and at the console. If you cannot, ask
 the user to open `/apps/<name>` and tell you what they see. Never report an app as verified from

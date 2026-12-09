@@ -9,12 +9,42 @@
  * The app runs in a sandboxed frame with no network access. Everything goes to the workspace over
  * a message channel and runs as the person viewing the app, limited to what the package declares
  * in `permissions`.
+ *
+ * Errors: a call that fails rejects with an Error carrying `code`, and the workspace also shows the
+ * viewer a short notice naming the app. An app that shows its own errors connects with
+ * `mozaikConnect({ handlesErrors: true })`; the workspace then stays quiet about failed calls. Either
+ * way, an uncaught error or an unhandled rejection in the app is reported to the workspace, which
+ * shows it the same way.
  */
 (function () {
   "use strict";
   var API_VERSION = 1;
+  // Errors of failed calls not to report when left unhandled: the workspace already showed them, or
+  // the viewer declined (their own choice, not a problem).
+  var quiet = typeof WeakSet === "function" ? new WeakSet() : null;
 
-  window.mozaikConnect = function mozaikConnect() {
+  /** Tells the workspace about an error the app left unhandled; only its first line is sent. */
+  function report(message) {
+    if (typeof message !== "string" || !message) return;
+    try {
+      window.parent.postMessage({ type: "mozaik:error", message: message.split("\n")[0].slice(0, 500) }, "*");
+    } catch (ignored) {
+      // Nothing more to do: the error is still in the console.
+    }
+  }
+
+  window.addEventListener("error", function (event) {
+    report(event.message || (event.error && event.error.message));
+  });
+  window.addEventListener("unhandledrejection", function (event) {
+    var reason = event.reason;
+    if (reason && typeof reason === "object" && quiet && quiet.has(reason)) return;
+    report(reason instanceof Error ? reason.message : typeof reason === "string" ? reason : "An operation of the app failed");
+  });
+
+  /** Connects to the workspace: (options?) with options { handlesErrors }. */
+  window.mozaikConnect = function mozaikConnect(options) {
+    var handlesErrors = !!(options && options.handlesErrors === true);
     return new Promise(function (resolve, reject) {
       var port = null;
       var counter = 0;
@@ -47,6 +77,8 @@
           else {
             var error = new Error(reply.error && reply.error.message);
             error.code = reply.error && reply.error.code;
+            // The workspace shows a failed call itself unless the app handles its errors.
+            if (quiet && (!handlesErrors || error.code === "cancelled")) quiet.add(error);
             entry.fail(error);
           }
         };
@@ -173,7 +205,7 @@
         });
       });
 
-      window.parent.postMessage({ type: "mozaik:hello", apiVersion: API_VERSION }, "*");
+      window.parent.postMessage({ type: "mozaik:hello", apiVersion: API_VERSION, handlesErrors: handlesErrors }, "*");
     });
   };
 })();
