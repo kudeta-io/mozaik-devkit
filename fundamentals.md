@@ -48,9 +48,10 @@ default pipeline still indexes documents for full-text search.
 2. **Validate:** `mozaik validate` checks structure and schemas locally, then has the tenant
    validate the configuration (references, composition, processes, generated documents). Only
    the tenant's verdict counts. Run it before and after every change.
-3. **Push:** `mozaik push` stores the project as a new, inactive version on the tenant. Raise
-   `metadata.version` in `package-manifest.json` before each push of changed content: a version
-   label holds one content.
+3. **Push:** `mozaik push` stores the project as a new, inactive version on the tenant. A version
+   label holds one content: without `metadata.version` in `package-manifest.json` the tenant
+   names the version after its content (`sha-…`), so every push of changed content is a new
+   version. With one, raise it before each push of changed content.
 4. **Seed:** `mozaik seed` creates the people and groups the version's organization seeds name
    and the tenant lacks. It never changes what the tenant has.
 5. **Review:** `mozaik review` shows what activating the version would change and what blocks it.

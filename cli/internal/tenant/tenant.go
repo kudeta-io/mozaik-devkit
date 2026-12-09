@@ -872,7 +872,7 @@ func Push(c Client, source []byte, sourceID string) (*ojson.Object, error) {
 		return nil, fail("No source configuration; pass --from <configuration id>")
 	}
 	if _, version := packageIdentity(source); version != "" && version == fmt.Sprint(chosen.Configuration.VersionLabel) {
-		return nil, fail("Version %s of this package is already stored with other content; raise metadata.version in package-manifest.json (for example to the next patch version) and push again", version)
+		return nil, fail("Version %s of this package is already stored with other content; raise metadata.version in package-manifest.json (for example to the next patch version), or remove it to name versions after their content, and push again", version)
 	}
 	snapshot, err := c.Push(chosen.Configuration.ID, chosen.Revision, built)
 	if err != nil {

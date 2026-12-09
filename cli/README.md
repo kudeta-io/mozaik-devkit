@@ -124,8 +124,10 @@ tokens are kept, refreshed, under `~/.config/mozaik/tenants` (`%AppData%\mozaik\
 on Windows; `MOZAIK_CONFIG_HOME` overrides both) readable only by you, never in the
 project. `push` adds a new version of the active configuration (or
 `--from <id>`) and never activates; identical content reports the version already stored.
-Each push of changed content needs a new `metadata.version` in `package-manifest.json`
-(1.0.0, then 1.0.1, ...): the tenant keeps one content per version label.
+The tenant keeps one content per version label. A package without `metadata.version`
+gets a label named after its content (`sha-…`), so changed content is always a new version;
+one with `metadata.version` needs it raised (1.0.0, then 1.0.1, ...) before each push of
+changed content.
 `seed` creates the units, people and relations a version's organization seeds name and
 the tenant lacks; it shows them and asks first (`--dry-run` only shows, `--yes` in scripts)
 and never changes or removes what the tenant has, which owns its organization. A seeded
