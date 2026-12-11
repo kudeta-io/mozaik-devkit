@@ -7,7 +7,7 @@ description: "A document-generation definition joins a structured draft schema, 
 
 A document-generation definition joins a structured draft schema, preparation graphs, review fields, calculations and a rendering workflow. Use it for correspondence, offers or reports that people must inspect and approve before an artifact is produced. Do not use it to fill a fixed layout from a document's existing metadata without review: a [document template](document-templates.md) does that.
 
-The example shows a small draft with an editable body, prepared by an agent graph and rendered with a Typst template seeded by the package. A working installation also needs the referenced BPMN process, the agent graph and the template seed. Review questions use a declared array and an explicit recheck action; approval must be a separate path to rendering.
+The example shows a small draft with an editable body, prepared by an agent graph and rendered with a Typst template the package ships. A working installation also needs the referenced BPMN process, the agent graph and the template and logo files. Review questions use a declared array and an explicit recheck action; approval must be a separate path to rendering.
 
 **Example file:** `src/document-generations/example.json`.
 
@@ -67,11 +67,10 @@ The example shows a small draft with an editable body, prepared by an agent grap
   ],
   "rendering": {
     "engine": "TYPST",
-    "namespace": "office",
-    "templateSeedId": "office.letter-template",
+    "template": "resources/documents/letter.typ",
     "assets": [
       {
-        "seedId": "office.letterhead-logo",
+        "resource": "resources/documents/letterhead-logo.png",
         "path": "assets/logo.png"
       }
     ],
@@ -97,7 +96,6 @@ Full contract: [documentGenerations schema](../../contracts/schema/modules/docum
 - `reviewerRoles`, `workspace.actions[].roles` and `approvalRequirements.override.roles`: who may review, take an action or override its review prerequisites. Each lists membership roles and [business role](business-roles.md) keys; a member qualifies with either.
 - `editorGraphKey`, `feedbackGraphKey`, `feedbackSchema`: optional graphs for editing assistance and feedback.
 - `workspace.proposals`: agent proposals for draft items, optionally selecting records of a [catalog](catalogs.md) through `catalogKey`.
-- `references`: supporting documents selected by `documentTypeKey` and `taxonomyKey`.
 - `findingsPolicy`, `blockingFindingsPath`: whether agent findings block approval.
 
 ## Generating a document for a case
@@ -202,9 +200,11 @@ as unverified agent-generated prose. Keep data ownership and editing rules expli
 ## Rendering with Typst
 
 Configure `rendering` for every customizable PDF. `engine` is `TYPST`;
-`templateSeedId` names a [document seed](document-seeds.md) holding the `.typ`
-template; `namespace` is that seed's namespace; `assets` lists further seeds (fonts,
-logos, images) with the path under `assets/` at which the template reads them.
+`template` is the path of the `.typ` template in the package, relative to the owning
+module; the file must exist and must not be empty. `assets` lists further package files
+(fonts, logos, images), each with `resource`, its package path, and `path`, the path
+under `assets/` at which the template reads it; the template itself is
+`assets/template.typ`. The files are read from the activated package version.
 `documentTypeKey` assigns a declared, active [document type](document-types.md) to the
 generated PDF when it is created; the file keeps its ordinary ownership and access
 rules and does not depend on a later AI classification.
@@ -232,7 +232,7 @@ an `items` array with `title` and `explanation`:
 These strings are data. Do not evaluate request text as Typst source. Prefer
 deterministic Typst loops and formatting over asking an agent to generate another
 prose copy merely to satisfy a layout requirement. The runtime checks access, pins
-the template and asset versions and renders the document. An existing Typst-enabled
+the template and asset files and renders the document. An existing Typst-enabled
 definition is a useful starting point, not permission to copy its business fields or
 approval requirements.
 
@@ -292,9 +292,8 @@ communication, overwriting completed documents or paid agent runs.
 
 - [BPMN definitions](bpmn-definitions.md) — `processKey` names the process that runs the generation.
 - [Agent graphs](agent-graphs.md) — `preparation.steps[].graphKey`, `editorGraphKey` and `feedbackGraphKey` name the graphs that prepare and assist.
-- [Document seeds](document-seeds.md) — `rendering.templateSeedId` and `rendering.assets[].seedId` name the seeded template and assets.
-- [Document types](document-types.md) — `rendering.documentTypeKey` types the generated PDF; `references[].documentTypeKey` selects supporting documents.
-- [Taxonomy](taxonomy.md) — `references[].taxonomyKey` narrows supporting documents by classification.
+- [Module packages](module-packages.md) — `rendering.template` and `rendering.assets[].resource` name files the module ships.
+- [Document types](document-types.md) — `rendering.documentTypeKey` types the generated PDF.
 - [Agents](agents.md) — `workspace.actions[].approvalRequirements.reviews[].agentKeys` names agent reviewers required before approval.
 - [Catalogs](catalogs.md) — `workspace.proposals.targets[].catalogKey` lets agent proposals select active catalog records.
 - [Case types](case-types.md) — `workspace.mainView.generationKey` uses a generation.

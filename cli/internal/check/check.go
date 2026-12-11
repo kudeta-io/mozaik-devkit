@@ -474,6 +474,9 @@ type Dataset struct {
 type Report struct {
 	Issues   []Issue
 	Datasets []Dataset
+	// Keys seeded documents name: document types, dossier types and taxonomy nodes, each as
+	// written and, in a module with a namespace, qualified with it.
+	DocumentTypes, DossierTypes, TaxonomyNodes map[string]bool
 }
 
 // Inspect checks a package folder, as Package does, and lists the datasets it declares.
@@ -536,7 +539,8 @@ func (c *Contracts) Inspect(dir string) (Report, error) {
 	if err := r.stray(folders, settings); err != nil {
 		return Report{}, err
 	}
-	return Report{Issues: r.issues, Datasets: r.datasets}, nil
+	return Report{Issues: r.issues, Datasets: r.datasets,
+		DocumentTypes: r.keys["documentTypes"], DossierTypes: r.keys["dossierTypes"], TaxonomyNodes: r.keys["taxonomy"]}, nil
 }
 
 // checkPins counts a space navigation's personal-shortcuts nodes: the tenant needs exactly one,
@@ -661,6 +665,8 @@ type run struct {
 	outbound          []outboundRef
 	taskDefinitions   []definitionRef
 	routed, fallbacks map[string]bool
+	// Keys of documentTypes, dossierTypes and taxonomy definitions, for seeded documents.
+	keys map[string]map[string]bool
 }
 
 func (r *run) definition(folder, key, relative string) error {
@@ -720,6 +726,9 @@ func (r *run) definition(folder, key, relative string) error {
 				}
 				if key == "entityTypes" && value != nil {
 					r.collectEntityType(value)
+				}
+				if (key == "documentTypes" || key == "dossierTypes" || key == "taxonomy") && value != nil {
+					r.collectKey(key, value)
 				}
 				if key == "spaces" && value != nil {
 					r.checkPins(item, value)
@@ -1044,3 +1053,22 @@ func validDate(v any) error {
 }
 
 func decode(data []byte) (any, error) { return jsonschema.UnmarshalJSON(bytes.NewReader(data)) }
+
+// collectKey records a definition's key as written and qualified with the module's namespace.
+func (r *run) collectKey(concept string, value any) {
+	d, _ := value.(map[string]any)
+	key, _ := d["key"].(string)
+	if key == "" {
+		return
+	}
+	if r.keys == nil {
+		r.keys = map[string]map[string]bool{}
+	}
+	if r.keys[concept] == nil {
+		r.keys[concept] = map[string]bool{}
+	}
+	r.keys[concept][key] = true
+	if r.namespace != "" && !strings.HasPrefix(key, r.namespace+".") {
+		r.keys[concept][r.namespace+"."+key] = true
+	}
+}

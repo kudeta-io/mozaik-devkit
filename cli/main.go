@@ -93,6 +93,7 @@ Commands:
   push                  Upload this checkout as a new version (never activates)
   seed [VERSION]        Create the organization a version seeds where the tenant lacks it
   dataset <command>     List, query and import the tenant's datasets
+  documents import DIR  Create or update documents from a folder (migrations)
   secret <command>      List the tenant's secrets and set or remove their values
   members [TEXT]        List the tenant's members and their user ids
   sources update        Resolve git module sources again and rewrite mozaik.sources.lock.json
@@ -145,6 +146,8 @@ func (a app) run(args []string) error {
 		return a.seedCommand(rest, config)
 	case "dataset":
 		return a.datasetCommand(rest, config)
+	case "documents":
+		return a.documentsCommand(rest, config)
 	case "secret", "secrets":
 		return a.secretCommand(rest, config)
 	case "members":
@@ -551,7 +554,8 @@ func (a app) validate(p *project, k *kit.Kit, local, verbose bool) error {
 	}
 	// The data the configuration seeds, which is not part of the package.
 	_, _, seedIssues := p.seedCheck(report.Datasets)
-	issues := append(report.Issues, seedIssues...)
+	_, _, documentIssues := p.seedDocumentCheck(&report)
+	issues := append(append(report.Issues, seedIssues...), documentIssues...)
 	for _, issue := range issues {
 		severity := "error"
 		if issue.Severity == check.Warning {
@@ -1207,7 +1211,11 @@ func (a app) seedCommand(args []string, config string) error {
 		"Then load the datasets the configuration's \"seed\" in mozaik.json names, through the\n" +
 		"tenant's dataset imports: mode replace loads a table again when its file changed, mode once\n" +
 		"only fills an empty table. A table that still holds its file is unchanged and nothing is\n" +
-		"sent. It shows what it would do and asks you to confirm."
+		"sent.\n\n" +
+		"Then import the document sets its \"seed\" names (\"documents\"), through the tenant's\n" +
+		"document imports: mode replace imports a set again when it changed (its documents are\n" +
+		"updated in place), mode once only imports a set never imported. A set whose content is\n" +
+		"imported is unchanged. It shows what it would do and asks you to confirm."
 	fs := newFlags("seed", usage, a)
 	asJSON := fs.Bool("json", false, "Print the result as JSON")
 	dryRun := fs.Bool("dry-run", false, "Only show what would be created")
@@ -1223,7 +1231,7 @@ func (a app) seedCommand(args []string, config string) error {
 	if err != nil {
 		return err
 	}
-	datasets, tables, err := a.seededDatasets(p, k)
+	datasets, tables, documentSets, documents, err := a.seededDatasets(p, k)
 	if err != nil {
 		return err
 	}
@@ -1237,6 +1245,13 @@ func (a app) seedCommand(args []string, config string) error {
 		var ok bool
 		if data, ok = client.(tenant.Datasets); !ok {
 			return errors.New("this tenant client cannot reach datasets")
+		}
+	}
+	var imports tenant.DocumentImports
+	if len(documentSets) > 0 {
+		var ok bool
+		if imports, ok = client.(tenant.DocumentImports); !ok {
+			return errors.New("this tenant client cannot reach document imports")
 		}
 	}
 	id := ""
@@ -1263,11 +1278,20 @@ func (a app) seedCommand(args []string, config string) error {
 		}
 		plans = append(plans, plan)
 	}
-	if *dryRun || (len(preview.Created) == 0 && changes(plans) == 0) {
-		return a.printSeed(preview, plans, false, *asJSON)
+	var documentPlans []*documentPlan
+	for _, d := range documentSets {
+		prefix := seedImportPrefix(d.name)
+		plan, err := planDocuments(imports, d, documents[d.name], prefix, prefix+documents[d.name].digest[:40], "seed")
+		if err != nil {
+			return err
+		}
+		documentPlans = append(documentPlans, plan)
+	}
+	if *dryRun || (len(preview.Created) == 0 && changes(plans) == 0 && documentChanges(documentPlans) == 0) {
+		return a.printSeed(preview, plans, documentPlans, false, *asJSON)
 	}
 	if !*asJSON {
-		a.printSeed(preview, plans, false, false)
+		a.printSeed(preview, plans, documentPlans, false, false)
 	}
 	if !*yes {
 		if !a.interactive {
@@ -1291,45 +1315,57 @@ func (a app) seedCommand(args []string, config string) error {
 				continue
 			}
 			if err := a.applySeed(data, d.Dataset, table, *asJSON); err != nil {
-				a.printSeed(result, plans, true, *asJSON)
+				a.printSeed(result, plans, documentPlans, true, *asJSON)
 				return err
 			}
 		}
 	}
-	return a.printSeed(result, plans, true, *asJSON)
+	for _, plan := range documentPlans {
+		if plan.Action == "unchanged" || plan.Action == "skip" {
+			continue
+		}
+		if err := a.applyDocuments(imports, plan, *asJSON); err != nil {
+			a.printSeed(result, plans, documentPlans, true, *asJSON)
+			return err
+		}
+	}
+	return a.printSeed(result, plans, documentPlans, true, *asJSON)
 }
 
 // seededDatasets reads and checks the datasets the configuration seeds, before anything is sent.
-func (a app) seededDatasets(p *project, k *kit.Kit) ([]seedDataset, map[string][]seedTable, error) {
+// It also reads and checks the document sets the configuration seeds.
+func (a app) seededDatasets(p *project, k *kit.Kit) ([]seedDataset, map[string][]seedTable, []documentSet, map[string]loadedSet, error) {
 	if _, present := p.config.Get("seed"); !present {
-		return nil, nil, nil
+		return nil, nil, nil, nil, nil
 	}
 	contracts, err := check.Load(k.Contracts)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	assembled, err := a.assemble(p)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	defer assembled.Close()
 	report, err := contracts.Inspect(assembled.Dir)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	datasets, tables, issues := p.seedCheck(report.Datasets)
+	sets, documents, documentIssues := p.seedDocumentCheck(&report)
+	issues = append(issues, documentIssues...)
 	if len(issues) > 0 {
 		for _, issue := range issues {
 			fmt.Fprintln(a.out, "error: "+issue.File+" "+issue.Path+" "+issue.Message)
 		}
-		return nil, nil, fmt.Errorf("the seed in mozaik.json has %d error(s); nothing was seeded", len(issues))
+		return nil, nil, nil, nil, fmt.Errorf("the seed in mozaik.json has %d error(s); nothing was seeded", len(issues))
 	}
-	return datasets, tables, nil
+	return datasets, tables, sets, documents, nil
 }
 
 // printSeed reports the organization seed and, after it, each seeded dataset's tables: as JSON,
 // the tenant's organization result with "datasets" added.
-func (a app) printSeed(r tenant.SeedResult, plans []seedDatasetPlan, applied, asJSON bool) error {
+func (a app) printSeed(r tenant.SeedResult, plans []seedDatasetPlan, documents []*documentPlan, applied, asJSON bool) error {
 	if asJSON {
 		raw, err := ojson.ParseObject(r.Raw)
 		if err != nil {
@@ -1339,6 +1375,10 @@ func (a app) printSeed(r tenant.SeedResult, plans []seedDatasetPlan, applied, as
 			plans = []seedDatasetPlan{}
 		}
 		raw.Set("datasets", plans)
+		if documents == nil {
+			documents = []*documentPlan{}
+		}
+		raw.Set("documents", documents)
 		data, err := ojson.Indented(raw)
 		if err != nil {
 			return err
@@ -1346,6 +1386,7 @@ func (a app) printSeed(r tenant.SeedResult, plans []seedDatasetPlan, applied, as
 		a.out.Write(data)
 		return nil
 	}
+	defer a.printDocumentPlans(documents, applied)
 	defer a.printSeedDatasets(plans, applied)
 	verb := "created"
 	if r.DryRun {

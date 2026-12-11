@@ -183,7 +183,7 @@ Business documents (an invoice, a contract, a letter) with named, typed fields p
 
 Collections of documents with a business identity, such as a client file or a property file, that people browse and agents fill.
 
-- **Concepts:** [Dossier types](concepts/dossier-types.md), [Document types](concepts/document-types.md), [Document seeds](concepts/document-seeds.md)
+- **Concepts:** [Dossier types](concepts/dossier-types.md), [Document types](concepts/document-types.md)
 - **Agent tools:** `dossiers.create`, `dossiers.create_with_files`, `dossiers.files.add`
 
 ### Saved views
@@ -296,7 +296,7 @@ A catalogue of outcomes people start from their workspace (prepare a letter, sub
 
 Letters, offers and reports drafted from structured data (by people or agents), reviewed field by field, and rendered to PDF from a template.
 
-- **Concepts:** [Document generations](concepts/document-generations.md), [Document templates](concepts/document-templates.md), [Document seeds](concepts/document-seeds.md), [Agent graphs](concepts/agent-graphs.md), [Forms](concepts/forms.md)
+- **Concepts:** [Document generations](concepts/document-generations.md), [Document templates](concepts/document-templates.md), [Agent graphs](concepts/agent-graphs.md), [Forms](concepts/forms.md)
 - **Platform actions:** `platform.documentGeneration.prepare`, `platform.documentGeneration.review`, `platform.documentGeneration.render`, `platform.documentGeneration.createForCase`
 - **Limits:** A rendered PDF is not a business approval; approval stays a separate human step.
 
@@ -304,7 +304,7 @@ Letters, offers and reports drafted from structured data (by people or agents), 
 
 A reusable layout bound to a data schema, producing a document from metadata without an interactive drafting journey.
 
-- **Concepts:** [Document templates](concepts/document-templates.md), [Document seeds](concepts/document-seeds.md)
+- **Concepts:** [Document templates](concepts/document-templates.md)
 
 ### Send letters by post
 
@@ -450,7 +450,6 @@ API keys and passwords declared by name in the configuration and set by an admin
 | [Decisions](concepts/decisions.md) | [Route documents to the right people with rules](#route-documents-to-the-right-people-with-rules), [Durable processes with people and services](#durable-processes-with-people-and-services), [Business rules as decision tables](#business-rules-as-decision-tables) |
 | [Document features](concepts/document-features.md) | [Further processing for a known document type](#further-processing-for-a-known-document-type), [Document types with their metadata](#document-types-with-their-metadata) |
 | [Document generations](concepts/document-generations.md) | [Draft, review and render documents](#draft-review-and-render-documents), [Send letters by post](#send-letters-by-post) |
-| [Document seeds](concepts/document-seeds.md) | [Dossiers](#dossiers), [Draft, review and render documents](#draft-review-and-render-documents), [Documents filled from metadata](#documents-filled-from-metadata) |
 | [Document templates](concepts/document-templates.md) | [Draft, review and render documents](#draft-review-and-render-documents), [Documents filled from metadata](#documents-filled-from-metadata) |
 | [Document types](concepts/document-types.md) | [Classify documents and extract their metadata](#classify-documents-and-extract-their-metadata), [Import from mailboxes and cloud storage](#import-from-mailboxes-and-cloud-storage), [Further processing for a known document type](#further-processing-for-a-known-document-type), [Document types with their metadata](#document-types-with-their-metadata), [Dossiers](#dossiers), [Answers grounded in your documents](#answers-grounded-in-your-documents) |
 | [Dossier types](concepts/dossier-types.md) | [Dossiers](#dossiers), [Case management](#case-management) |

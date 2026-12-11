@@ -96,8 +96,7 @@ tells whether the checkout is already active or stored.
    organization, or apply the package's seeds with `apply_organization_seeds`
    (`configurationId`; `dryRun` defaults to true, pass `false` to create). Seeds only
    create what is missing and never change existing people, units or relations.
-   Apply them before activating: seeded documents are shared with their groups only
-   at activation, so a group created afterwards gets no access to them.
+   Apply them before activating.
 5. `activate_configuration` takes `configurationId`, the reviewed `snapshot.revision`,
    `snapshot.configuration.packageContentHash` as `packageHash`, and
    `snapshot.activeConfigurationId` as `expectedActiveConfigurationId` (explicit null

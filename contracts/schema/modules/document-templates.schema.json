@@ -17,8 +17,7 @@
           "version",
           "name",
           "status",
-          "namespace",
-          "templateSeedId",
+          "template",
           "schema",
           "bindings",
           "locales",
@@ -49,13 +48,11 @@
               "archived"
             ]
           },
-          "namespace": {
+          "template": {
             "type": "string",
-            "minLength": 1
-          },
-          "templateSeedId": {
-            "type": "string",
-            "minLength": 1
+            "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9._/-]*$",
+            "maxLength": 300,
+            "description": "Path of a file in the package, as the module ships it (for example resources/documents/report.typ)."
           },
           "documentTypes": {
             "type": "array",
@@ -145,13 +142,15 @@
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "seedId",
+                "resource",
                 "path"
               ],
               "properties": {
-                "seedId": {
+                "resource": {
                   "type": "string",
-                  "minLength": 1
+                  "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9._/-]*$",
+                  "maxLength": 300,
+                  "description": "Path of a file in the package, as the module ships it (for example resources/documents/report.typ)."
                 },
                 "path": {
                   "type": "string",

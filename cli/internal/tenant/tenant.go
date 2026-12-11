@@ -30,6 +30,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kudeta-io/mozaik-devkit/cli/internal/ojson"
@@ -49,6 +50,18 @@ type Error struct {
 	Message string
 	// Maintenance: the tenant refused because it is in configuration maintenance.
 	Maintenance bool
+	// Status is the HTTP status of a refused call, 0 when there was no response.
+	Status int
+}
+
+// Transient tells whether err may pass by itself: no response at all, or the tenant API (or the
+// gateway in front of it) unavailable for a moment, as while its pods roll.
+func Transient(err error) bool {
+	var e *Error
+	if !errors.As(err, &e) {
+		return true
+	}
+	return !e.Maintenance && (e.Status == 502 || e.Status == 503 || e.Status == 504)
 }
 
 // InMaintenance tells whether err is the tenant's refusal while it is in configuration
@@ -178,7 +191,7 @@ func decoded(r response, what string, target any) error {
 		if detail != "" {
 			detail = ": " + detail
 		}
-		return fail("%s failed (HTTP %d)%s", what, r.status, detail)
+		return &Error{Message: fmt.Sprintf("%s failed (HTTP %d)%s", what, r.status, detail), Status: r.status}
 	}
 	if target == nil || len(r.body) == 0 {
 		return nil
@@ -520,7 +533,13 @@ func Logout(apiURL, tenant string, out io.Writer) error {
 	return nil
 }
 
+// signIn serializes reading and refreshing the saved sign-in: concurrent calls (parallel uploads)
+// would otherwise refresh at once, and a rotated refresh token works only once.
+var signInLock sync.Mutex
+
 func accessToken(apiURL, tenant string) (string, error) {
+	signInLock.Lock()
+	defer signInLock.Unlock()
 	p, err := storePath(apiURL, tenant)
 	if err != nil {
 		return "", err

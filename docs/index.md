@@ -56,7 +56,7 @@ between structural validation and a verified live workflow.
 | Give AI a focused role and evidence | Agents, knowledge bases | Agent graphs, tool policy |
 | Collect structured human input | Forms | Task definitions, case types |
 | Coordinate a durable business journey | Case types or BPMN definitions | Tasks, decisions, schedules |
-| Generate a reviewed PDF | Document generations | Template seeds, graphs, document templates |
+| Generate a reviewed PDF | Document generations | Typst templates, graphs, document templates |
 | Present a focused workspace | Spaces, views | Services, dashboards |
 | Import external files or email | Sources | Secrets, intake profiles |
 | Exchange service requests or correspondence | Integrations or ePost | Secrets, workflows |
@@ -113,10 +113,9 @@ Configure how AI receives evidence, follows business instructions and coordinate
 
 ## Document generation
 
-Turn approved content into a reusable document or rendered artifact. Seeds provide resources, templates define layouts and bindings, and generation definitions describe a drafting and review journey. Combine them with [forms](concepts/forms.md), [agents](concepts/agents.md) and [human tasks](concepts/task-definitions.md) when input or approval is required.
+Turn approved content into a reusable document or rendered artifact. Templates define layouts and bindings over files the package ships, and generation definitions describe a drafting and review journey. Combine them with [forms](concepts/forms.md), [agents](concepts/agents.md) and [human tasks](concepts/task-definitions.md) when input or approval is required.
 
-- [Document seeds](concepts/document-seeds.md) (`documentSeeds`): Document seeds bring package-owned resources into the tenant as managed documents.
-- [Document templates](concepts/document-templates.md) (`documentTemplates`): A document template connects a reusable layout seed to a data schema and bindings.
+- [Document templates](concepts/document-templates.md) (`documentTemplates`): A document template connects a reusable Typst layout to a data schema and bindings.
 - [Document generations](concepts/document-generations.md) (`documentGenerations`): A document-generation definition joins a structured draft schema, preparation graphs, review fields, calculations and a rendering workflow.
 
 ## Workspaces and reporting
@@ -161,7 +160,7 @@ Assemble definitions into reusable modules and complete tenant releases. Place s
 A correspondence capability illustrates the separation of responsibilities:
 
 1. A **module** declares a letter **document type**, its **terms**, **taxonomy**
-   and the template/font/logo **document seeds**.
+   and ships the template, font and logo files.
 2. A **knowledge base** scopes relevant evidence. A **writer agent** drafts
    structured content; a **reviewer agent** checks it in an **agent graph**.
 3. A **document generation** binds the draft, graph, review fields and rendering.
@@ -214,6 +213,7 @@ Procedures that span several concepts.
 - [Admin MCP authoring and diagnostic cycle](how-to/admin-cycle.md): Review, activate, test and diagnose a configuration through the tenant's admin MCP server, after mozaik push.
 - [Engineering patterns: guarantees and authored responsibilities](how-to/engineering-patterns.md): What the platform guarantees (idempotency, concurrency, retries, permissions) and what remains the author's responsibility.
 - [Converting a web artifact into an app](how-to/converting-artifacts.md): A Claude artifact, an exported HTML page or a prototype often becomes a Mozaik app.
+- [Seeding and importing documents](how-to/document-imports.md): Create documents with their type, metadata, text, relations, access and source history: seed a demo tenant with mozaik seed, or migrate from another system with mozaik documents import.
 - [Writing and reviewing agent prompts](how-to/agent-prompts.md): Use this guide when creating, changing or reviewing a tenant agent's prompt.
 - [Authoring structured human questions](how-to/human-questions.md): Read this guide before creating an agent graph that asks a person for clarification.
 - [Configurable action approvals](how-to/approvals.md): An approval belongs to a business action, not to an agent or to the case as a whole.

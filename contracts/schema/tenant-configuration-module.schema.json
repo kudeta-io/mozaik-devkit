@@ -286,11 +286,6 @@
           "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
           "description": "Directory of individual definition JSON objects, relative to this module."
         },
-        "documentSeeds": {
-          "type": "string",
-          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
-          "description": "Directory of individual definition JSON objects, relative to this module."
-        },
         "knowledgeBases": {
           "type": "string",
           "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",

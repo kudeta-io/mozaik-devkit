@@ -210,12 +210,6 @@
       "title": "Document generation",
       "pages": [
         {
-          "file": "concepts/document-seeds.md",
-          "title": "Document seeds",
-          "key": "documentSeeds",
-          "slug": "authoring-document-seeds"
-        },
-        {
           "file": "concepts/document-templates.md",
           "title": "Document templates",
           "key": "documentTemplates",
@@ -400,6 +394,12 @@
       "title": "Converting a web artifact into an app",
       "description": "A Claude artifact, an exported HTML page or a prototype often becomes a Mozaik app.",
       "slug": "how-to-converting-artifacts"
+    },
+    {
+      "file": "how-to/document-imports.md",
+      "title": "Seeding and importing documents",
+      "description": "Create documents with their type, metadata, text, relations, access and source history: seed a demo tenant with mozaik seed, or migrate from another system with mozaik documents import.",
+      "slug": "how-to-document-imports"
     },
     {
       "file": "how-to/agent-prompts.md",

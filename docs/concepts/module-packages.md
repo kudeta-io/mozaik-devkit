@@ -58,9 +58,8 @@ package-manifest.json
 tenant-settings.json
 modules/office/manifest.json
 modules/office/src/document-types/supplier-invoice.json
-modules/office/src/document-seeds/settings.json
-modules/office/src/document-seeds/documents/letter-template.json
-modules/office/resources/office/letter.typ
+modules/office/src/document-templates/standard-letter.json
+modules/office/resources/documents/letter.typ
 ```
 
 Collection paths hold **one JSON object per definition**. `settings.json` holds
@@ -73,10 +72,8 @@ owning module and avoid collisions when composing modules. The exact storage
 rules are in [definition sources](../../contracts/schema/definition-sources.json).
 
 Module source directories are independent: two modules may store the same definition kind at
-different relative paths. Document seed settings provide the default namespace; individual
-documents and dossiers may declare `namespace`. Composition preserves each source namespace, so
-renderer template and asset references continue to resolve to the owning module. Dossier links
-resolve within the document seed namespace.
+different relative paths. Rendering `template` and `assets[].resource` paths are relative to
+the owning module, so they continue to resolve to that module after composition.
 
 ## Modules inside a configuration
 
@@ -188,5 +185,5 @@ floating `latest` dependency.
 - [Configuration packages](configuration-packages.md) — `package-manifest.json` selects each module by `namespace`, `key` and `path` or `source`.
 - [Tenant settings](tenant-settings.md) — owned by the configuration, never by a module.
 - [AI configuration](ai-configuration.md), [Authorization](authorization.md), [Notification policy](notification-policy.md) and [Tool policy](tool-policy.md) — tenant-wide concepts a standalone module cannot contain.
-- [Document seeds](document-seeds.md) — seed namespaces keep a module's resources resolving to that module.
+- [Document templates](document-templates.md) and [Document generations](document-generations.md) — `template` and `assets[].resource` name files the module ships.
 - [Business roles](business-roles.md) — role keys must start with the module's `definitionNamespace`.

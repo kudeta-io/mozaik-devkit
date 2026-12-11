@@ -5,7 +5,7 @@ description: "The tenant owns its organization: its departments, teams and group
 
 **Concept key:** `organizationSeeds`. **Source:** a directory selected by `definitions.organizationSeeds`; collections: `units`, `people`, `relations`.
 
-The tenant owns its organization: its departments, teams and groups, the people in them and how they relate. Configuration refers to that organization by key, for example a task offered to a group, and a package lists the units, people and relations it expects as seeds. `mozaik seed` creates the ones the tenant lacks and never changes or removes what it has; activation does not read the seeds. The activation review warns about a key the configuration names that the tenant does not have yet, which never blocks activation. Apply the seeds before activating (push, `mozaik seed`, review, activate): seeded documents and dossiers are shared with their groups once, at activation, and a group the tenant does not have then gets no access to them.
+The tenant owns its organization: its departments, teams and groups, the people in them and how they relate. Configuration refers to that organization by key, for example a task offered to a group, and a package lists the units, people and relations it expects as seeds. `mozaik seed` creates the ones the tenant lacks and never changes or removes what it has; activation does not read the seeds. The activation review warns about a key the configuration names that the tenant does not have yet, which never blocks activation. Apply the seeds before activating (push, `mozaik seed`, review, activate).
 
 A seeded person whose email matches a tenant member becomes that member and keeps the member's own name (the seed's `name` is used only for a new member); anyone else becomes a new member, without administrator rights, who signs in once invited. Seeds never grant administrator roles and never pin identity ids or provider subjects.
 
@@ -61,7 +61,6 @@ Full contract: [organization seeds schema](../../contracts/schema/modules/organi
 
 - [Task definitions](task-definitions.md) — assignment group keys (such as `candidateGroupKeys`) name organization units.
 - [Intake profiles](intake-profiles.md) — `operatorGroupKeys` and `reviewerGroupKeys` name the groups that handle intake work.
-- [Document seeds](document-seeds.md) — seeded documents and dossiers are shared with groups at activation.
 - [Authorization](authorization.md) — `team` and `department` subjects name units.
 - [Business roles](business-roles.md) — roles are assigned to members and groups on the tenant.
 - [Entity seeds](entity-seeds.md) — business records, not people or groups.

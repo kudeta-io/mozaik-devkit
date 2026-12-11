@@ -39,7 +39,7 @@ The source `kind` selects the scope mechanism, and optional `documentTypeKeys` a
   - `TENANT_DOCUMENTS`: the tenant's documents; refused above 10,000 documents.
   - `CURRENT_DOCUMENT`: the document the agent was started on; fails without one.
   - `CURRENT_CASE_DOSSIER`: the dossier of the case the agent runs in; fails outside a case.
-  - `DOSSIER`: a seeded dossier, by `namespace` and `dossierKey` (or a tenant `dossierId`).
+  - `DOSSIER`: a dossier, by its tenant-unique `dossierKey` (or a tenant `dossierId`).
   - `VIEW`: the documents of a saved view, by `viewKey`.
   - `FILES`: explicit `fileIds`.
   - `CATALOG`: the records of a catalog (`catalogKey`), optionally limited by `entityTypeKeys` and `attributes`.
@@ -58,7 +58,6 @@ Full contract: [knowledgeBases schema](../../contracts/schema/modules/knowledge-
 - [Document types](document-types.md) — `documentTypeKeys` filters by document type.
 - [Taxonomy](taxonomy.md) — `classifications[].nodeKey` filters by taxonomy node.
 - [Views](views.md) — a `VIEW` source reads a saved view by `viewKey`.
-- [Document seeds](document-seeds.md) — a `DOSSIER` source names a seeded dossier by `namespace` and `dossierKey`.
 - [Catalogs](catalogs.md) — a `CATALOG` source reads catalog records by `catalogKey`.
 - [Entity types](entity-types.md) — `source.entityTypeKeys` limits a catalog source to record types.
 - [Case types](case-types.md) — `CURRENT_CASE_DOSSIER` uses the dossier of the running case.

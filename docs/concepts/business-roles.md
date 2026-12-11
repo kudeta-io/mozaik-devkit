@@ -26,7 +26,7 @@ The package declares the role; a tenant administrator assigns it to active membe
 A member holds a role when a tenant administrator assigns it to them, or to a group they belong to (directly or through another unit). The role then counts wherever the package names it:
 
 - **Authorization policies**: a grant whose subject is `{"type": "role", "key": "office.technical-reviewer"}` applies to every holder (see [Authorization](authorization.md)). `mozaik validate` refuses a `role` subject with a namespaced key the package does not declare (`authorization.subject.businessRole.unknown`).
-- **Review lists**: an entity type's `publication.reviewerRoles` and `publisherRoles`, a document generation's `reviewerRoles`, its `workspace.actions[].roles` and `approvalRequirements.override.roles`, and a document seed's `reference.reviewerRoles` accept a holder of a listed business role as well as a member with a listed membership role.
+- **Review lists**: an entity type's `publication.reviewerRoles` and `publisherRoles`, a document generation's `reviewerRoles`, its `workspace.actions[].roles` and and `approvalRequirements.override.roles` accept a holder of a listed business role as well as a member with a listed membership role.
 
 A tenant administrator assigns roles in the workspace or, when testing a package, with the admin MCP tools `list_business_role_assignments` and `set_business_role_assignments`. A change of assignment applies from the member's next request. Only active human members hold business roles: service accounts and agents never do, even in an assigned group, and a role held in one tenant counts in no other.
 

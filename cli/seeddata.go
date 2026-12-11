@@ -101,8 +101,8 @@ func (p *project) seedDatasets() ([]seedDataset, []check.Issue) {
 	}
 	var issues []check.Issue
 	for _, key := range block.Keys {
-		if key != "datasets" {
-			issues = append(issues, seedIssue(base+"/"+key, "unknown seed field "+key+"; seed takes datasets"))
+		if key != "datasets" && key != "documents" {
+			issues = append(issues, seedIssue(base+"/"+key, "unknown seed field "+key+"; seed takes datasets and documents"))
 		}
 	}
 	if _, has := block.Get("datasets"); !has {

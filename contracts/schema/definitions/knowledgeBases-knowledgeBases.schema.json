@@ -58,11 +58,6 @@
           "pattern": "^[a-z0-9][a-z0-9._-]*$",
           "maxLength": 128
         },
-        "namespace": {
-          "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9._-]*$",
-          "maxLength": 128
-        },
         "dossierId": {
           "type": "string",
           "format": "uuid"
@@ -142,8 +137,7 @@
             "oneOf": [
               {
                 "required": [
-                  "dossierKey",
-                  "namespace"
+                  "dossierKey"
                 ]
               },
               {
@@ -198,7 +192,6 @@
               "viewKey": false,
               "viewId": false,
               "dossierKey": false,
-              "namespace": false,
               "dossierId": false,
               "fileIds": false,
               "catalogKey": false,

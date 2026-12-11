@@ -275,32 +275,6 @@
       "minLength": 1,
       "deprecated": true
     },
-    "references": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "key",
-          "documentTypeKey",
-          "taxonomyKey"
-        ],
-        "properties": {
-          "key": {
-            "type": "string",
-            "minLength": 1
-          },
-          "documentTypeKey": {
-            "type": "string",
-            "minLength": 1
-          },
-          "taxonomyKey": {
-            "type": "string",
-            "minLength": 1
-          }
-        }
-      }
-    },
     "editorGraphKey": {
       "type": "string",
       "minLength": 1
@@ -310,21 +284,18 @@
       "additionalProperties": false,
       "required": [
         "engine",
-        "namespace",
-        "templateSeedId",
+        "template",
         "assets"
       ],
       "properties": {
         "engine": {
           "const": "TYPST"
         },
-        "namespace": {
+        "template": {
           "type": "string",
-          "minLength": 1
-        },
-        "templateSeedId": {
-          "type": "string",
-          "minLength": 1
+          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9._/-]*$",
+          "maxLength": 300,
+          "description": "Path of a file in the package, as the module ships it (for example resources/documents/report.typ)."
         },
         "assets": {
           "type": "array",
@@ -333,13 +304,15 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
-              "seedId",
+              "resource",
               "path"
             ],
             "properties": {
-              "seedId": {
+              "resource": {
                 "type": "string",
-                "minLength": 1
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9._/-]*$",
+                "maxLength": 300,
+                "description": "Path of a file in the package, as the module ships it (for example resources/documents/report.typ)."
               },
               "path": {
                 "type": "string",

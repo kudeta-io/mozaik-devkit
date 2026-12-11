@@ -212,10 +212,6 @@
         "services": {
           "$ref": "#/$defs/packagePath"
         },
-        "documentSeeds": {
-          "type": "string",
-          "minLength": 1
-        },
         "knowledgeBases": {
           "type": "string",
           "minLength": 1

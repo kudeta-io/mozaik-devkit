@@ -57,6 +57,13 @@ sent; mode `once` fills only an empty table. Nothing is stored locally: the tena
 file each table last loaded. `--dry-run` and `--json` report each table, and `mozaik validate`
 checks the folder, its manifest checksums and that the package declares the dataset.
 
+New: a configuration can seed documents (`"seed": {"documents": {"library": {"from":
+"data/library"}}}`): a folder of `documents.jsonl` and files, with type, metadata, text, dossiers,
+access and source history. `mozaik seed` imports each set through the tenant's document imports,
+after the datasets; a set whose content was imported is unchanged, and content the tenant holds is
+never sent twice. `mozaik documents import FOLDER --system NAME` imports such a folder from
+another system, keeping its ids. Document seeds in packages (`documentSeeds`) are gone.
+
 Download the executable for your OS and CPU, check it against SHA256SUMS, and place it
 on your PATH as `mozaik` (`mozaik.exe` on Windows). The executables are statically linked
 and unsigned. Each build is reproducible from its source revision.

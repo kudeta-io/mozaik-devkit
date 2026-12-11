@@ -47,9 +47,7 @@ Full contract: [taxonomy schema](../../contracts/schema/modules/taxonomy.schema.
 ## Connects to
 
 - [Document types](document-types.md) — `defaultTaxonomyNodeKeys` and `allowedTaxonomyNodeKeys` reference nodes by key.
-- [Document seeds](document-seeds.md) — seeded documents are classified with `taxonomyKeys`.
 - [Knowledge bases](knowledge-bases.md) — `classifications[].nodeKey` narrows a retrieval scope to a branch.
-- [Document generations](document-generations.md) — `references[].taxonomyKey` selects reference documents by classification.
 - [Views](views.md) — FILE views filter `taxonomy_node_ids` by node key, including descendants.
 - [Decisions](decisions.md) — document-routing decisions match `taxonomyNodeKeys` and `taxonomyKeys`.
 - [Tenant settings](tenant-settings.md) — `dossierBrowsing.byType.*.taxonomyRootKey` roots a dossier classification tree.

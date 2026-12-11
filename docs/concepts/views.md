@@ -135,12 +135,10 @@ TASK views also expose `task_definition_key`, the key of the [task definition](t
 
 ### Classification branches in document search
 
-Use the taxonomy hierarchy to separate business documents from rendering
-resources; these are authored nodes, not platform document categories. Configure
-`documentTypes.defaultTaxonomyNodeKeys` for generated documents and explicit
-`taxonomyKeys` on document seeds for templates, fonts and logos. A seed's
-explicit classification is authoritative, so a document-type default alone does
-not classify seeded assets.
+Use the taxonomy hierarchy to separate kinds of documents, for example business
+documents from reference material; these are authored nodes, not platform
+document categories. Configure `documentTypes.defaultTaxonomyNodeKeys` for
+generated documents.
 
 A FILE view can filter `taxonomy_node_ids` with `eq`, `in` or `not_in` using
 stable taxonomy keys or node IDs. A selection includes descendants according to

@@ -85,7 +85,7 @@ mozaik status          # ACTIVE, STORED or CHANGED, with files changed since act
 mozaik validate        # local check, then the tenant's validation
 mozaik push            # store the checkout as a new inactive version
 mozaik seed            # create the people and groups it seeds that the tenant lacks,
-                       # and load the datasets mozaik.json seeds
+                       # and load the datasets and documents mozaik.json seeds
 mozaik review          # what activating it would change, and whether anything blocks it
 mozaik activate        # activate it, after you type its version label to confirm
 mozaik dataset list    # each dataset table's rows and status
@@ -133,8 +133,8 @@ changed content.
 the tenant lacks; it shows them and asks first (`--dry-run` only shows, `--yes` in scripts)
 and never changes or removes what the tenant has, which owns its organization. A seeded
 person whose email matches a member becomes that member; seeds never grant
-administrator roles. `seed` then loads the datasets the configuration's `seed` names (see
-[Seed data](#seed-data)). `review` and `activate` take a version id, or else act on the version holding this
+administrator roles. `seed` then loads the datasets and imports the document sets the configuration's `seed` names
+(see [Seed data](#seed-data)). `review` and `activate` take a version id, or else act on the version holding this
 checkout's package. `activate` reviews again, asks you to confirm in the terminal
 (`--yes` in scripts), and runs the tenant's durable steps (release preparation, runtime
 preparation, publication) bound to the reviewed revision, package hash and active
@@ -229,6 +229,27 @@ organization result, each with its tables' `action` (`load`, `replace`, `unchang
 the file's `rows`, the table's `tenantRows` and, once applied, the `import` that loaded it.
 `mozaik validate --local` checks the seed: the folder exists, its files match their manifest and
 the package declares the dataset and its tables; an error names the field in `mozaik.json`.
+
+### Seed documents
+
+`seed` also takes `documents`, folders of documents to create through the tenant's document
+imports, with their type, metadata, text, dossiers, access and source history:
+
+```json
+"seed": {
+  "documents": {
+    "library": { "from": "data/library", "mode": "replace", "stages": "fill-gaps" }
+  }
+}
+```
+
+The folder holds `documents.jsonl` (one document per line) and the files it names, and
+optionally `dossiers.json`. `mode` is `replace` (import the set again when it changed; the tenant
+updates the documents that changed) or `once`; `stages` says which ingestion stages run for
+documents that do not say. A set whose content was imported is unchanged and nothing is sent.
+`mozaik documents import FOLDER --system NAME` imports such a folder from another system, keeping
+its ids. The format, the stages and the API are in
+[Seeding and importing documents](../docs/how-to/document-imports.md).
 
 ## Build a release
 

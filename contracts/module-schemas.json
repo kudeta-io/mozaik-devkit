@@ -4,7 +4,6 @@
   "aiConfig": "modules/ai-config.schema.json",
   "documentFeatures": "modules/document-features.schema.json",
   "entityTypes": "modules/entity-types.schema.json",
-  "documentSeeds": "modules/document-seeds.schema.json",
   "entitySeeds": "modules/entity-seeds.schema.json",
   "relationshipTypes": "modules/relationship-types.schema.json",
   "intakeProfiles": "modules/intake-profiles.schema.json",

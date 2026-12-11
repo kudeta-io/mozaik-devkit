@@ -98,38 +98,6 @@
       "icon": "symbol-class"
     }
   },
-  "documentSeeds": {
-    "schema": "modules/document-seeds.schema.json",
-    "collections": {
-      "dossiers": {
-        "directory": "dossiers",
-        "identity": [
-          "key"
-        ],
-        "mode": "array",
-        "required": false,
-        "schema": "definitions/documentSeeds-dossiers.schema.json",
-        "label": "Dossiers"
-      },
-      "documents": {
-        "directory": "documents",
-        "identity": [
-          "seedId"
-        ],
-        "mode": "array",
-        "required": true,
-        "schema": "definitions/documentSeeds-documents.schema.json",
-        "label": "Documents"
-      }
-    },
-    "settingsSchema": "definitions/documentSeeds-settings.schema.json",
-    "authoring": {
-      "label": "Document seeds",
-      "group": "Data & documents",
-      "groupOrder": 2,
-      "icon": "symbol-file"
-    }
-  },
   "entitySeeds": {
     "schema": "modules/entity-seeds.schema.json",
     "collections": {

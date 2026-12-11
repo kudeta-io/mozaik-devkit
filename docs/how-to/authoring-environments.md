@@ -33,8 +33,9 @@ The tools act with that user's tenant role, so their permissions apply unchanged
   `mozaik push`. Pushing never activates. Activation, starting cases and completing
   tasks happen only on the user's explicit request for this tenant.
 - From a checkout, `mozaik seed --dry-run` shows the people and groups the pushed
-  version seeds that the tenant lacks, and the dataset tables the project's `seed` in
-  `mozaik.json` would load or replace; `mozaik seed` asks before applying them, so
+  version seeds that the tenant lacks, and the dataset tables and
+  [document sets](document-imports.md) the project's `seed` in `mozaik.json` would load or
+  replace; `mozaik seed` asks before applying them, so
   suggest the user runs it, and pass `--yes` only when they ask you to seed.
 - From a checkout, `mozaik review` shows what activating the pushed version would
   change. `mozaik activate` asks the user to type the version label in their terminal;

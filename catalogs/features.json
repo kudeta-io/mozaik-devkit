@@ -350,8 +350,7 @@
           "outcome": "Collections of documents with a business identity, such as a client file or a property file, that people browse and agents fill.",
           "concepts": [
             "dossierTypes",
-            "documentTypes",
-            "documentSeeds"
+            "documentTypes"
           ],
           "tools": [
             "dossiers.create",
@@ -607,7 +606,6 @@
           "concepts": [
             "documentGenerations",
             "documentTemplates",
-            "documentSeeds",
             "agentGraphs",
             "forms"
           ],
@@ -624,8 +622,7 @@
           "title": "Documents filled from metadata",
           "outcome": "A reusable layout bound to a data schema, producing a document from metadata without an interactive drafting journey.",
           "concepts": [
-            "documentTemplates",
-            "documentSeeds"
+            "documentTemplates"
           ]
         },
         {
