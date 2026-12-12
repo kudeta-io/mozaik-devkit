@@ -404,6 +404,9 @@ type documentPlan struct {
 	Action string                       `json:"action"`
 	Key    string                       `json:"importKey"`
 	Import *tenant.DocumentImportStatus `json:"import,omitempty"`
+	// Run is what this run did: the import's counts now less those it had when the run began
+	// (a rerun of an unfinished import retries only what failed). Nil when nothing ran.
+	Run    *tenant.DocumentImportCounts `json:"run,omitempty"`
 	system string
 	label  string
 	loaded loadedSet
@@ -464,6 +467,7 @@ func (a app) applyDocuments(client tenant.DocumentImports, p *documentPlan, quie
 	}
 	done, err := a.awaitDocuments(client, started.ID, p.Set, quiet)
 	p.Import = &done
+	p.Run = runCounts(started.Counts, done.Counts)
 	if err != nil {
 		return fmt.Errorf("documents %s: %w", p.Set, err)
 	}
@@ -647,6 +651,17 @@ func (a app) awaitDocuments(client tenant.DocumentImports, importID, set string,
 	}
 }
 
+// runCounts is what one run did to an import that held before when it began. Failures are the
+// import's current ones: an item that failed before and committed now is no longer counted.
+func runCounts(before, after tenant.DocumentImportCounts) *tenant.DocumentImportCounts {
+	return &tenant.DocumentImportCounts{
+		Items:     after.Items,
+		Committed: max(0, after.Committed-before.Committed),
+		Unchanged: max(0, after.Unchanged-before.Unchanged),
+		Failed:    after.Failed,
+	}
+}
+
 // printDocumentPlans writes the plan, or what was done, one line per set.
 func (a app) printDocumentPlans(plans []*documentPlan, applied bool) {
 	for _, p := range plans {
@@ -661,7 +676,15 @@ func (a app) printDocumentPlans(plans []*documentPlan, applied bool) {
 			fmt.Fprintf(a.out, "documents %s (%s, from %s): skipped, imported before (mode once)\n", p.Set, p.Mode, p.From)
 		case applied && p.Import != nil:
 			c := p.Import.Counts
-			fmt.Fprintf(a.out, "documents %s (%s, from %s): imported, %d created or updated, %d unchanged, %d failed\n", p.Set, p.Mode, p.From, c.Committed, c.Unchanged, c.Failed)
+			r := p.Run
+			if r == nil {
+				r = &c
+			}
+			fmt.Fprintf(a.out, "documents %s (%s, from %s): imported, %d created or updated, %d unchanged, %d failed\n", p.Set, p.Mode, p.From, r.Committed, r.Unchanged, r.Failed)
+			// A rerun of the same import: say what the import holds besides what this run did.
+			if r.Committed != c.Committed || r.Unchanged != c.Unchanged {
+				fmt.Fprintf(a.out, "  the import holds %d document(s): %d created or updated, %d unchanged (earlier runs included)\n", c.Committed+c.Unchanged, c.Committed, c.Unchanged)
+			}
 		case p.Action == "load":
 			fmt.Fprintf(a.out, "documents %s (%s, from %s):\n  + would import %d document(s)%s\n", p.Set, p.Mode, p.From, p.Documents, dossiers)
 		case p.Action == "replace":

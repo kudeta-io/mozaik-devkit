@@ -93,6 +93,8 @@ func (d *docTenant) DocumentImportCommit(id string) (tenant.DocumentImportStatus
 			d.imports[i].Status = "COMMITTED"
 			d.imports[i].CommittedAt = &at
 			d.imports[i].Counts.Committed = len(d.declared[len(d.declared)-1].Items)
+			d.imports[i].Counts.Items = d.imports[i].Counts.Committed
+			d.imports[i].Counts.Failed = 0 // a commit retries what failed
 			return d.imports[i], nil
 		}
 	}
@@ -332,5 +334,28 @@ func TestAnUploadIsSentAgainWhileTheTenantAPIIsUnavailableButNotAfterARefusal(t 
 	d.contentErrors = []error{refused}
 	if err := sendOne(d, "u2", []byte("y")); err != refused || d.uploads["u2"] != nil {
 		t.Fatalf("error %v, want the refusal and nothing stored", err)
+	}
+}
+
+// #546: a rerun says what it did, not the import's totals of every run.
+func TestARerunReportsWhatItDidBesideTheImportsTotals(t *testing.T) {
+	a, out, d := docHarness(t, "replace")
+	if err := a.run([]string{"seed", "v2", "--yes"}); err != nil {
+		t.Fatal(err, out.String())
+	}
+	if strings.Contains(out.String(), "the import holds") {
+		t.Fatal("a first run reports only what it did", out.String())
+	}
+	// The import ended with one of its two documents failed.
+	d.imports[0].Status = "FAILED"
+	d.imports[0].Counts = tenant.DocumentImportCounts{Items: 2, Committed: 1, Failed: 1}
+
+	out.Reset()
+	if err := a.run([]string{"seed", "v2", "--yes"}); err != nil {
+		t.Fatal(err, out.String())
+	}
+	if !strings.Contains(out.String(), "imported, 1 created or updated, 0 unchanged, 0 failed\n") ||
+		!strings.Contains(out.String(), "the import holds 2 document(s): 2 created or updated, 0 unchanged (earlier runs included)") {
+		t.Fatal(out.String())
 	}
 }
