@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -28,7 +29,9 @@ type docTenant struct {
 	declared []tenant.DocumentImportDeclare
 	uploads  map[string][]byte
 	held     map[string]bool // sha256 the tenant holds
-	reject   string          // an externalId the tenant refuses
+	// items holds each import's documents and their status, as the tenant keeps them.
+	items  map[string]map[string]string
+	reject string // an externalId the tenant refuses
 }
 
 func (d *docTenant) DocumentImportBegin(r tenant.DocumentImportBegin) (tenant.DocumentImportStatus, error) {
@@ -63,6 +66,15 @@ func (d *docTenant) DocumentImportDeclare(id string, r tenant.DocumentImportDecl
 				Problems: []tenant.DocumentImportProblem{{Path: "/documentTypeKey", Code: "IMPORT_TYPE_UNKNOWN", Message: "no such type"}}})
 			continue
 		}
+		if d.items == nil {
+			d.items = map[string]map[string]string{}
+		}
+		if d.items[id] == nil {
+			d.items[id] = map[string]string{}
+		}
+		if d.items[id][externalID] != "COMMITTED" {
+			d.items[id][externalID] = "DECLARED"
+		}
 		res := tenant.DocumentImportItemResult{ExternalID: externalID, Status: "DECLARED"}
 		for n, v := range item["versions"].([]any) {
 			sha := v.(map[string]any)["sha256"].(string)
@@ -92,9 +104,12 @@ func (d *docTenant) DocumentImportCommit(id string) (tenant.DocumentImportStatus
 			at := "2026-12-09T15:00:00Z"
 			d.imports[i].Status = "COMMITTED"
 			d.imports[i].CommittedAt = &at
-			d.imports[i].Counts.Committed = len(d.declared[len(d.declared)-1].Items)
-			d.imports[i].Counts.Items = d.imports[i].Counts.Committed
-			d.imports[i].Counts.Failed = 0 // a commit retries what failed
+			for externalID := range d.items[id] { // a commit retries what failed
+				d.items[id][externalID] = "COMMITTED"
+			}
+			d.imports[i].Counts.Items = len(d.items[id])
+			d.imports[i].Counts.Committed = len(d.items[id])
+			d.imports[i].Counts.Failed = 0
 			return d.imports[i], nil
 		}
 	}
@@ -115,8 +130,19 @@ func (d *docTenant) DocumentImportStatus(id string) (tenant.DocumentImportStatus
 	return tenant.DocumentImportStatus{}, fmt.Errorf("no import %s", id)
 }
 
-func (d *docTenant) DocumentImportItems(string, string, int) ([]tenant.DocumentImportItem, error) {
-	return nil, nil
+func (d *docTenant) DocumentImportItems(id, status string, offset, limit int) ([]tenant.DocumentImportItem, error) {
+	var ids []string
+	for externalID, s := range d.items[id] {
+		if status == "" || s == status {
+			ids = append(ids, externalID)
+		}
+	}
+	sort.Strings(ids)
+	var out []tenant.DocumentImportItem
+	for i := offset; i < len(ids) && i < offset+limit; i++ {
+		out = append(out, tenant.DocumentImportItem{ExternalID: ids[i], Status: d.items[id][ids[i]]})
+	}
+	return out, nil
 }
 
 // docProject is a project whose package declares document type letter and whose seed names the
@@ -349,6 +375,8 @@ func TestARerunReportsWhatItDidBesideTheImportsTotals(t *testing.T) {
 	// The import ended with one of its two documents failed.
 	d.imports[0].Status = "FAILED"
 	d.imports[0].Counts = tenant.DocumentImportCounts{Items: 2, Committed: 1, Failed: 1}
+	failed := failOne(d)
+	calls := len(d.declared)
 
 	out.Reset()
 	if err := a.run([]string{"seed", "v2", "--yes"}); err != nil {
@@ -357,5 +385,62 @@ func TestARerunReportsWhatItDidBesideTheImportsTotals(t *testing.T) {
 	if !strings.Contains(out.String(), "imported, 1 created or updated, 0 unchanged, 0 failed\n") ||
 		!strings.Contains(out.String(), "the import holds 2 document(s): 2 created or updated, 0 unchanged (earlier runs included)") {
 		t.Fatal(out.String())
+	}
+	// Only the failed document was declared again; the committed one was not sent.
+	if len(d.declared) != calls+1 || len(d.declared[calls].Items) != 1 || d.declared[calls].Items[0]["externalId"] != failed {
+		t.Fatalf("a rerun declared more than the failed document: %+v", d.declared[calls:])
+	}
+}
+
+// failOne marks the first document of the first import FAILED and returns its id.
+func failOne(d *docTenant) string {
+	var ids []string
+	for externalID := range d.items[d.imports[0].ID] {
+		ids = append(ids, externalID)
+	}
+	sort.Strings(ids)
+	d.items[d.imports[0].ID][ids[0]] = "FAILED"
+	return ids[0]
+}
+
+func TestARerunOfAnImportThatDidNotHoldEveryDocumentDeclaresThemAll(t *testing.T) {
+	a, out, d := docHarness(t, "replace")
+	if err := a.run([]string{"seed", "v2", "--yes"}); err != nil {
+		t.Fatal(err, out.String())
+	}
+	// The first run stopped while declaring: the import holds one of the two documents.
+	id := d.imports[0].ID
+	failed := failOne(d)
+	for externalID := range d.items[id] {
+		if externalID != failed {
+			delete(d.items[id], externalID)
+		}
+	}
+	d.imports[0].Status = "OPEN"
+	d.imports[0].Counts = tenant.DocumentImportCounts{Items: 1, Failed: 1}
+	calls := len(d.declared)
+	out.Reset()
+	if err := a.run([]string{"seed", "v2", "--yes"}); err != nil {
+		t.Fatal(err, out.String())
+	}
+	if len(d.declared) != calls+1 || len(d.declared[calls].Items) != 2 {
+		t.Fatalf("an incomplete import was not declared again in full: %+v", d.declared[calls:])
+	}
+}
+
+func TestARerunWithNothingLeftToDeclareOnlyCommits(t *testing.T) {
+	a, out, d := docHarness(t, "replace")
+	if err := a.run([]string{"seed", "v2", "--yes"}); err != nil {
+		t.Fatal(err, out.String())
+	}
+	// Every document committed, but the import itself did not record the end of its commit.
+	d.imports[0].Status = "OPEN"
+	calls := len(d.declared)
+	out.Reset()
+	if err := a.run([]string{"seed", "v2", "--yes"}); err != nil {
+		t.Fatal(err, out.String())
+	}
+	if len(d.declared) != calls || d.imports[0].Status != "COMMITTED" {
+		t.Fatalf("declared %d time(s) again, import %s", len(d.declared)-calls, d.imports[0].Status)
 	}
 }

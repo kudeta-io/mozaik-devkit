@@ -20,8 +20,9 @@ type DocumentImports interface {
 	DocumentImportContent(uploadURL string, body []byte) error
 	DocumentImportCommit(importID string) (DocumentImportStatus, error)
 	DocumentImportStatus(importID string) (DocumentImportStatus, error)
-	// DocumentImportItems lists an import's items, those in status only when it is not empty.
-	DocumentImportItems(importID, status string, limit int) ([]DocumentImportItem, error)
+	// DocumentImportItems lists an import's items from offset (at most 1000 at once), those in
+	// status only when it is not empty.
+	DocumentImportItems(importID, status string, offset, limit int) ([]DocumentImportItem, error)
 }
 
 type DocumentImportBegin struct {
@@ -153,8 +154,11 @@ func (t HTTP) DocumentImportStatus(importID string) (DocumentImportStatus, error
 	return status, decoded(r, "Reading the document import", &status)
 }
 
-func (t HTTP) DocumentImportItems(importID, status string, limit int) ([]DocumentImportItem, error) {
+func (t HTTP) DocumentImportItems(importID, status string, offset, limit int) ([]DocumentImportItem, error) {
 	path := "/document-imports/" + url.PathEscape(importID) + "/items?limit=" + strconv.Itoa(limit)
+	if offset > 0 {
+		path += "&offset=" + strconv.Itoa(offset)
+	}
 	if status != "" {
 		path += "&status=" + url.QueryEscape(status)
 	}

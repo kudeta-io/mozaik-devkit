@@ -458,7 +458,11 @@ func (a app) applyDocuments(client tenant.DocumentImports, p *documentPlan, quie
 		return fmt.Errorf("documents %s: the import %s was cancelled; change the set or its key to import it again", p.Set, p.Key)
 	}
 	if started.Status != "COMMITTED" && started.Status != "COMMITTING" {
-		if err := a.declareDocuments(client, started.ID, p, quiet); err != nil {
+		pending, err := pendingDocuments(client, started, p.loaded.items)
+		if err != nil {
+			return fmt.Errorf("documents %s: %w", p.Set, err)
+		}
+		if err := a.declareDocuments(client, started.ID, p, pending, quiet); err != nil {
 			return fmt.Errorf("documents %s: %w", p.Set, err)
 		}
 		if _, err := client.DocumentImportCommit(started.ID); err != nil {
@@ -476,7 +480,7 @@ func (a app) applyDocuments(client tenant.DocumentImports, p *documentPlan, quie
 		if done.Error != nil {
 			reason = ": " + *done.Error
 		}
-		failed, _ := client.DocumentImportItems(started.ID, "FAILED", 10)
+		failed, _ := client.DocumentImportItems(started.ID, "FAILED", 0, 10)
 		for _, item := range failed {
 			for _, problem := range item.Problems {
 				reason += fmt.Sprintf("\n  %s: %s %s %s", item.ExternalID, problem.Code, problem.Path, problem.Message)
@@ -487,8 +491,50 @@ func (a app) applyDocuments(client tenant.DocumentImports, p *documentPlan, quie
 	return nil
 }
 
-func (a app) declareDocuments(client tenant.DocumentImports, importID string, p *documentPlan, quiet bool) error {
+// pendingDocuments is what a run declares: every document of the set, unless the import already
+// holds them all. Its key names the set's content, so those it holds are these same manifests;
+// then only the documents it has not committed are declared again, which tells the content they
+// still need, and the commit retries them. A rerun of a large import thus reads a few pages
+// instead of declaring everything. Nil means declare all.
+func pendingDocuments(client tenant.DocumentImports, started tenant.DocumentImportStatus, items []documentItem) ([]documentItem, error) {
+	if started.Counts.Items < len(items) || len(items) == 0 {
+		return nil, nil
+	}
+	byID := map[string]documentItem{}
+	for _, item := range items {
+		byID[item.externalID] = item
+	}
+	pending := []documentItem{}
+	for _, status := range []string{"DECLARED", "FAILED"} {
+		for offset := 0; ; offset += documentsPage {
+			page, err := client.DocumentImportItems(started.ID, status, offset, documentsPage)
+			if err != nil {
+				return nil, err
+			}
+			for _, listed := range page {
+				if item, ok := byID[listed.ExternalID]; ok {
+					pending = append(pending, item)
+				}
+			}
+			if len(page) < documentsPage {
+				break
+			}
+		}
+	}
+	return pending, nil
+}
+
+// documentsPage is how many items one listing call asks for (the tenant gives at most 1000).
+const documentsPage = 1000
+
+func (a app) declareDocuments(client tenant.DocumentImports, importID string, p *documentPlan, pending []documentItem, quiet bool) error {
 	items := p.loaded.items
+	if pending != nil {
+		if len(pending) == 0 {
+			return nil
+		}
+		items = pending
+	}
 	byID := map[string]documentItem{}
 	for _, item := range items {
 		byID[item.externalID] = item
