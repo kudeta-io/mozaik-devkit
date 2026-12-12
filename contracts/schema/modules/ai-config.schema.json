@@ -38,7 +38,8 @@
           "ANTHROPIC",
           "VERTEX",
           "BEDROCK",
-          "LOCAL"
+          "LOCAL",
+          "OPENAI_COMPATIBLE"
         ]
       },
       "additionalProperties": {
@@ -54,7 +55,8 @@
               "ANTHROPIC",
               "VERTEX",
               "BEDROCK",
-              "LOCAL"
+              "LOCAL",
+              "OPENAI_COMPATIBLE"
             ]
           },
           "credentialRef": {
