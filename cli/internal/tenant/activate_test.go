@@ -196,6 +196,25 @@ func TestAStoppedStepReportsItsBlockersAndARunResumes(t *testing.T) {
 	}
 }
 
+func TestAPublicationRefusedForAStaleBasisPreparesTheVersionAgain(t *testing.T) {
+	f := newTenant("old")
+	f.ends["PUBLISH"] = "BLOCKED"
+	f.results["PUBLISH"] = `{}`
+	_, err := Activate(f, "new", yes, nil)
+	if err == nil || f.active != "old" {
+		t.Fatal(err)
+	}
+	f.history[len(f.history)-1].ErrorCode = "PUBLICATION_BASELINE_CHANGED"
+	f.ends["PUBLISH"] = ""
+	f.results["PUBLISH"] = `{"followUpState":"SUCCEEDED"}`
+	if _, err := Activate(f, "new", yes, nil); err != nil || f.active != "new" {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.starts, ","); got != "PREPARE_RELEASE 4 h old,PREPARE_RUNTIME 4 h old,PUBLISH 4 h old,PREPARE_RUNTIME 4 h old,PUBLISH 4 h old" {
+		t.Fatal(got)
+	}
+}
+
 func TestRuntimePreparationMustGrantPublication(t *testing.T) {
 	f := newTenant("old")
 	f.results["PREPARE_RUNTIME"] = `{"publicationReady":false}`

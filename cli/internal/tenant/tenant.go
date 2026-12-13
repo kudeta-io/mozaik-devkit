@@ -1220,6 +1220,8 @@ func Activate(c Activator, id string, confirm func(Review) error, progress func(
 	}
 	if proof.Restoration {
 		history = restorationsUnderway(history)
+	} else {
+		history = withoutStalePreparations(history)
 	}
 	for _, kind := range steps {
 		if _, err := step(c, id, kind, proof, history, progress); err != nil {
@@ -1311,6 +1313,29 @@ func latest(history []Operation, kind string, proof *Proof) *Operation {
 		}
 	}
 	return found
+}
+
+// withoutStalePreparations drops the runtime preparations a later publication refused because
+// shared state changed after them: the tenant renews the basis of the same version when it is
+// prepared again, so the next run prepares it again instead of retrying that publication.
+func withoutStalePreparations(history []Operation) []Operation {
+	stale := -1
+	for i, o := range history {
+		if o.Kind == "PUBLISH" && o.State != "SUCCEEDED" &&
+			(o.ErrorCode == "PUBLICATION_BASELINE_CHANGED" || o.ErrorCode == "SHARED_STATE_CHANGED") {
+			stale = i // the tenant lists them oldest first
+		}
+	}
+	if stale < 0 {
+		return history
+	}
+	var kept []Operation
+	for i, o := range history {
+		if i > stale || o.Kind != "PREPARE_RUNTIME" && o.Kind != "PUBLISH" {
+			kept = append(kept, o)
+		}
+	}
+	return kept
 }
 
 // restorationsUnderway keeps the restorations still running. A finished operation of a
