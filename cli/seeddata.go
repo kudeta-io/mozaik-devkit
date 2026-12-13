@@ -237,9 +237,48 @@ func loadKey(dataset, table, digest string) string {
 	return "seed-" + hex.EncodeToString(sum[:])[:40]
 }
 
-// ofSeed tells whether an import began with this file's key, numbered or not.
-func (t seedTable) ofSeed(key string) bool {
-	return key == t.key || strings.HasPrefix(key, t.key+"-")
+// ofKey tells whether an import began with a file's key, numbered or not.
+func ofKey(used, key string) bool {
+	return used == key || strings.HasPrefix(used, key+"-")
+}
+
+// importHistory reads a table's imports (as the tenant lists them) for a file whose imports begin
+// with key. last is the table's last committed import, whoever made it: the table holds the file
+// only when that one began with the file's key. next is the key to begin with: an import of the
+// file still OPEN or COMMITTING, to resume it, else the file's key, numbered once an import that
+// is over (committed, failed, aborted or expired) used it.
+func importHistory(imports []tenant.ImportStatus, table, key string) (last *tenant.ImportStatus, next string) {
+	var lastAt time.Time
+	used := map[string]bool{}
+	for i, imp := range imports {
+		if imp.Table != "" && imp.Table != table {
+			continue
+		}
+		used[imp.IdempotencyKey] = true
+		if (imp.Status == "OPEN" || imp.Status == "COMMITTING") && ofKey(imp.IdempotencyKey, key) && next == "" {
+			next = imp.IdempotencyKey
+		}
+		if imp.Status == "COMMITTED" && imp.CommittedAt != nil {
+			at, err := time.Parse(time.RFC3339Nano, *imp.CommittedAt)
+			if err == nil && (last == nil || at.After(lastAt)) {
+				last, lastAt = &imports[i], at
+			}
+		}
+	}
+	for n := 1; next == ""; n++ {
+		if numbered := key + "-" + strconv.Itoa(n); !used[key] {
+			next = key
+		} else if !used[numbered] {
+			next = numbered
+		}
+	}
+	return last, next
+}
+
+// resumable tells whether a begun import still takes batches or a commit. Any other status is an
+// import that is over: its key was used before (by an import older than the tenant lists).
+func resumable(s tenant.ImportStatus) bool {
+	return s.Status == "OPEN" || s.Status == "COMMITTING"
 }
 
 // declaredDataset resolves a seeded dataset against the package: by the name the tenant knows it by,
@@ -310,25 +349,9 @@ func planSeed(client tenant.Datasets, d seedDataset, tables []seedTable) (seedDa
 		}
 		p := &seedPlan{Table: t.name, Rows: t.rows, TenantRows: info.RowCount, seed: t}
 		var latest *tenant.ImportStatus
-		var latestAt time.Time
-		used := map[string]bool{}
-		for i, imp := range imports {
-			if imp.Table != "" && imp.Table != t.name {
-				continue
-			}
-			used[imp.IdempotencyKey] = true
-			if (imp.Status == "OPEN" || imp.Status == "COMMITTING") && t.ofSeed(imp.IdempotencyKey) && p.next == "" {
-				p.next = imp.IdempotencyKey
-			}
-			if imp.Status == "COMMITTED" && imp.CommittedAt != nil {
-				at, err := time.Parse(time.RFC3339Nano, *imp.CommittedAt)
-				if err == nil && (latest == nil || at.After(latestAt)) {
-					latest, latestAt = &imports[i], at
-				}
-			}
-		}
+		latest, p.next = importHistory(imports, t.name, t.key)
 		switch {
-		case latest != nil && t.ofSeed(latest.IdempotencyKey) && info.Status == "READY":
+		case latest != nil && ofKey(latest.IdempotencyKey, t.key) && info.Status == "READY":
 			p.Action = "unchanged"
 		case d.mode == seedOnce && info.RowCount > 0:
 			p.Action = "skip"
@@ -336,13 +359,6 @@ func planSeed(client tenant.Datasets, d seedDataset, tables []seedTable) (seedDa
 			p.Action = "load"
 		default:
 			p.Action = "replace"
-		}
-		for n := 1; p.next == ""; n++ {
-			if key := t.key + "-" + strconv.Itoa(n); !used[t.key] {
-				p.next = t.key
-			} else if !used[key] {
-				p.next = key
-			}
 		}
 		plan.Tables = append(plan.Tables, p)
 	}
@@ -357,7 +373,7 @@ func (a app) applySeed(client tenant.Datasets, dataset string, p *seedPlan, quie
 	if err != nil {
 		return err
 	}
-	if started.Status != "OPEN" && started.Status != "COMMITTING" {
+	if !resumable(started) {
 		// The key was used by an import older than the tenant lists: begin a new one.
 		request.IdempotencyKey = p.seed.key + "-" + strconv.FormatInt(time.Now().UnixMilli(), 36)
 		if started, err = client.ImportBegin(dataset, p.Table, request); err != nil {

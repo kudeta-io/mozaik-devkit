@@ -25,6 +25,7 @@ type datasetTenant struct {
 	polls       int
 	commitError string
 	status      string // what ImportBegin returns
+	imports     []tenant.ImportStatus
 	fail        map[int]tenant.RowError
 	sql         string
 	params      map[string]any
@@ -35,7 +36,7 @@ func (d *datasetTenant) DatasetList() ([]tenant.DatasetInfo, error) {
 	return []tenant.DatasetInfo{{Key: "pilotage", Tables: []tenant.TableInfo{{Name: "tasks", RowCount: 12, Status: "READY"}}}}, nil
 }
 func (d *datasetTenant) DatasetTable(dataset, table string) (tenant.TableInfo, error) {
-	return tenant.TableInfo{Dataset: dataset, Name: table, RowCount: 12, Key: []string{"id"}}, nil
+	return tenant.TableInfo{Dataset: dataset, Name: table, RowCount: 12, Key: []string{"id"}, Status: "READY"}, nil
 }
 func (d *datasetTenant) DatasetSQL(sql string, params map[string]any, rowLimit int) (tenant.QueryResult, error) {
 	d.sql, d.params, d.rowLimit = sql, params, rowLimit
@@ -93,7 +94,7 @@ func (d *datasetTenant) ImportAbort(string) (tenant.ImportStatus, error) {
 	return tenant.ImportStatus{}, nil
 }
 func (d *datasetTenant) Imports(string, string, int) ([]tenant.ImportStatus, error) {
-	return nil, nil
+	return d.imports, nil
 }
 
 func datasetHarness(t *testing.T) (app, *strings.Builder, *datasetTenant) {
@@ -147,13 +148,34 @@ func TestDatasetImportAsksThenSendsBatchesAndCommits(t *testing.T) {
 
 func TestDatasetImportRecognisesARerunAndReportsRejectedLines(t *testing.T) {
 	a, out, d := datasetHarness(t)
-	os.WriteFile("tasks.json", []byte(`[{"id":1},{"id":2,"due":"soon"}]`), 0o644)
-	d.status = "COMMITTED"
-	if err := a.run([]string{"dataset", "import", "pilotage", "tasks", "tasks.json", "--yes"}); err != nil ||
-		!strings.Contains(out.String(), "Nothing imported") || strings.Contains(out.String(), "committed") || len(d.batches) != 0 {
-		t.Fatal(err, out.String())
+	os.WriteFile("tasks.json", []byte(`[{"id":1},{"id":2}]`), 0o644)
+	args := []string{"dataset", "import", "pilotage", "tasks", "tasks.json", "--yes"}
+	if err := a.run(args); err != nil {
+		t.Fatal(err)
 	}
-	d.status, d.begun = "", nil
+	key := d.begun[0].IdempotencyKey
+	committed := func(id, key, at string) tenant.ImportStatus {
+		return tenant.ImportStatus{ID: id, Table: "tasks", Status: "COMMITTED", IdempotencyKey: key, CommittedAt: &at, Received: 2, Inserted: 2}
+	}
+
+	// The table's last committed import is this file's: nothing is sent.
+	d.begun, d.batches, d.commits = nil, nil, 0
+	d.imports = []tenant.ImportStatus{committed("i1", key, "2026-12-01T10:00:00Z")}
+	out.Reset()
+	if err := a.run(args); err != nil || !strings.Contains(out.String(), "Nothing imported") ||
+		!strings.Contains(out.String(), "(i1)") || len(d.begun) != 0 || len(d.batches) != 0 {
+		t.Fatal(err, out.String(), d.begun)
+	}
+
+	// Another import replaced the table since: the file is loaded again, as a new import.
+	d.imports = []tenant.ImportStatus{committed("i2", "other", "2026-12-02T10:00:00Z"), committed("i1", key, "2026-12-01T10:00:00Z")}
+	out.Reset()
+	if err := a.run(args); err != nil || strings.Contains(out.String(), "Nothing imported") ||
+		len(d.begun) != 1 || d.begun[0].IdempotencyKey != key+"-1" || len(d.batches) != 1 || d.commits != 1 {
+		t.Fatal(err, out.String(), d.begun)
+	}
+
+	d.imports, d.begun, d.batches, d.commits = nil, nil, nil, 0
 	d.fail = map[int]tenant.RowError{0: {Line: 2, Column: "due", Reason: "not a date"}}
 	err := a.run([]string{"dataset", "import", "pilotage", "tasks", "tasks.json", "--yes", "--mode", "upsert"})
 	if err == nil || !strings.Contains(err.Error(), "nothing was changed") || d.commits != 0 {
@@ -165,6 +187,43 @@ func TestDatasetImportRecognisesARerunAndReportsRejectedLines(t *testing.T) {
 	var body struct{ Rows []map[string]any }
 	if json.Unmarshal(d.batches[0], &body) != nil || len(body.Rows) != 2 {
 		t.Fatal(string(d.batches[0]))
+	}
+}
+
+// An import of the file that is over and was not committed (expired, failed, aborted) is never
+// taken for the file's load: the rerun begins a new import and sends the rows.
+func TestDatasetImportBeginsAgainAfterAnExpiredImport(t *testing.T) {
+	a, out, d := datasetHarness(t)
+	os.WriteFile("tasks.csv", []byte("id\n1\n2\n"), 0o644)
+	args := []string{"dataset", "import", "pilotage", "tasks", "tasks.csv", "--yes"}
+	if err := a.run(args); err != nil {
+		t.Fatal(err)
+	}
+	key := d.begun[0].IdempotencyKey
+
+	// The tenant lists the expired import: the next key is numbered.
+	for _, status := range []string{"EXPIRED", "FAILED", "ABORTED"} {
+		d.begun, d.batches, d.commits = nil, nil, 0
+		d.imports = []tenant.ImportStatus{{ID: "old", Table: "tasks", Status: status, IdempotencyKey: key}}
+		if err := a.run(args); err != nil {
+			t.Fatal(status, err)
+		}
+		if len(d.begun) != 1 || d.begun[0].IdempotencyKey != key+"-1" || len(d.batches) != 1 || d.commits != 1 {
+			t.Fatal(status, d.begun, len(d.batches), d.commits)
+		}
+	}
+
+	// The tenant no longer lists it, and beginning with the key returns the expired import: a
+	// second begin with a fresh key, and the rows are sent to that one.
+	d.imports, d.begun, d.batches, d.commits = nil, nil, nil, 0
+	d.status = "EXPIRED"
+	out.Reset()
+	if err := a.run(args); err != nil {
+		t.Fatal(err)
+	}
+	if len(d.begun) != 2 || d.begun[0].IdempotencyKey != key || !strings.HasPrefix(d.begun[1].IdempotencyKey, key+"-") ||
+		len(d.batches) != 1 || d.commits != 1 || !strings.Contains(out.String(), "committed, 3 received") {
+		t.Fatal(d.begun, len(d.batches), d.commits, out.String())
 	}
 }
 

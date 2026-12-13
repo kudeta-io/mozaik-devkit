@@ -304,6 +304,34 @@ func (a app) datasetImport(args []string, config string) error {
 	if err != nil {
 		return err
 	}
+
+	// The same file, table and mode make the same key: a rerun resumes an import of it that is
+	// still open, and a table whose last committed import was of this file holds it already. An
+	// import of the file that is over (committed and since replaced, failed, aborted or expired)
+	// is not resumed: this run begins a new one, with the key numbered.
+	sum := sha256.New()
+	fmt.Fprintf(sum, "%s\x00%s\x00%s\x00%s\x00", dataset, table, *mode, *delimiter)
+	sum.Write(data)
+	key := "cli-" + hex.EncodeToString(sum.Sum(nil))[:40]
+	imports, err := client.Imports(dataset, table, 100)
+	if err != nil {
+		return err
+	}
+	last, next := importHistory(imports, table, key)
+	if last != nil && ofKey(last.IdempotencyKey, key) && current.Status == "READY" {
+		if *asJSON {
+			full, err := client.ImportStatus(last.ID)
+			if err != nil {
+				return err
+			}
+			return a.printImport(full, true)
+		}
+		fmt.Fprintf(a.out, "Nothing imported: the last import committed into %s.%s was this file with mode %s, so the table is unchanged.\n", dataset, table, *mode)
+		fmt.Fprintf(a.out, "That import (%s): %d received, %d inserted, %d updated, %d unchanged, %d deleted, %d rejected\n",
+			last.ID, last.Received, last.Inserted, last.Updated, last.Unchanged, last.Deleted, last.Rejected)
+		return nil
+	}
+
 	verb := fmt.Sprintf("replace the %d row(s) of %s.%s with %d row(s) from %s", current.RowCount, dataset, table, total, filepath.Base(file))
 	if *mode == "UPSERT" {
 		verb = fmt.Sprintf("merge %d row(s) from %s into %s.%s (%d row(s), key %s)", total, filepath.Base(file), dataset, table, current.RowCount, strings.Join(current.Key, ", "))
@@ -319,12 +347,7 @@ func (a app) datasetImport(args []string, config string) error {
 		}
 	}
 
-	// The same file, table and mode make the same key: a rerun resumes or is recognised.
-	sum := sha256.New()
-	fmt.Fprintf(sum, "%s\x00%s\x00%s\x00%s\x00", dataset, table, *mode, *delimiter)
-	sum.Write(data)
-	key := "cli-" + hex.EncodeToString(sum.Sum(nil))[:40]
-	request := tenant.ImportRequest{Mode: *mode, IdempotencyKey: key, MaxRejected: maxRejected}
+	request := tenant.ImportRequest{Mode: *mode, IdempotencyKey: next, MaxRejected: maxRejected}
 	if !isJSON {
 		request.Csv = &tenant.CsvFormat{Delimiter: *delimiter, Header: true, NullToken: ""}
 	}
@@ -332,21 +355,12 @@ func (a app) datasetImport(args []string, config string) error {
 	if err != nil {
 		return err
 	}
-	if started.Status == "FAILED" || started.Status == "ABORTED" {
-		// That attempt is over; this run is a new one.
-		request.IdempotencyKey = key + "-" + strconv.FormatInt(time.Now().Unix(), 36)
+	if !resumable(started) {
+		// The key was used by an import older than the tenant lists, and that one is over.
+		request.IdempotencyKey = key + "-" + strconv.FormatInt(time.Now().UnixMilli(), 36)
 		if started, err = client.ImportBegin(dataset, table, request); err != nil {
 			return err
 		}
-	}
-	if started.Status == "COMMITTED" {
-		if *asJSON {
-			return a.printImport(started, true)
-		}
-		fmt.Fprintf(a.out, "Nothing imported: this file was already loaded into %s.%s with mode %s, so the table is unchanged.\n", dataset, table, *mode)
-		fmt.Fprintf(a.out, "That earlier import (%s): %d received, %d inserted, %d updated, %d unchanged, %d deleted, %d rejected\n",
-			started.ID, started.Received, started.Inserted, started.Updated, started.Unchanged, started.Deleted, started.Rejected)
-		return nil
 	}
 	done, err := a.sendAndCommit(client, started, batches, isJSON, *asJSON)
 	if err != nil {
