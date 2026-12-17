@@ -505,6 +505,7 @@ func (c *Contracts) Inspect(dir string) (Report, error) {
 		}
 		folders = append(folders, folder)
 		r.namespace, _ = module["namespace"].(string)
+		r.definitionNamespace = ""
 		r.checkProcessActions(folder)
 		r.checkModels(folder)
 		moduleManifest, err := r.validate(filepath.Join(folder, "manifest.json"), "tenant-configuration-module.schema.json")
@@ -516,6 +517,7 @@ func (c *Contracts) Inspect(dir string) (Report, error) {
 		r.checkPin(folder, module, mm)
 		if ns, ok := mm["definitionNamespace"].(string); ok && ns != "" {
 			r.namespace = ns
+			r.definitionNamespace = ns
 		}
 		if _, namespaced := mm["definitionNamespace"].(string); namespaced && definitions["authorization"] != nil {
 			r.add(filepath.Join(folder, "manifest.json"), "/definitions/authorization", "namespace",
@@ -657,9 +659,11 @@ type run struct {
 	// Schedules that run a dataset feed.
 	feedSchedules []feedSchedule
 	// The module being read, and the entity types and seeds checked against each other.
-	namespace   string
-	entityTypes map[string]map[string]entityAttribute
-	entitySeeds []seedRef
+	namespace string
+	// The module manifest's definitionNamespace: the one its identities must be qualified with.
+	definitionNamespace string
+	entityTypes         map[string]map[string]entityAttribute
+	entitySeeds         []seedRef
 	// What the tenant rules that span the package need (tenantrules.go).
 	connectionKeys    map[string]bool
 	outbound          []outboundRef

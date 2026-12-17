@@ -32,7 +32,10 @@ one.
 1. Run `mozaik validate` before and after each change. Fix what it reports and run it again.
 2. `mozaik push` stores a new inactive version. Pushing is not activating.
 3. `mozaik review` shows what activating it would change and what blocks it. A later push
-   makes that review stale.
+   makes that review stale. Each `changes:` line is one concept (dashboards, dashboard
+   metrics, case types, forms, organization units, ...) with its definitions added (`+`),
+   removed (`-`) and changed (`~`), and names them; `--json` lists every key. An app counts
+   as changed when its bundle files change, not only its descriptor.
 4. `mozaik activate` is the user's decision. It reviews again and asks them to confirm.
 
 The `validation_read` MCP tool adds a layered summary and suggested next steps to the

@@ -1419,6 +1419,29 @@ func seedKey(kind, key string) string {
 	return parts[2] + " " + parts[1] + " " + parts[0]
 }
 
+// changedKeys names what a change line counts, a few of each kind; --json lists them all.
+func changedKeys(added, removed, changed []string) string {
+	var parts []string
+	for _, kind := range []struct {
+		sign string
+		keys []string
+	}{{"+", added}, {"-", removed}, {"~", changed}} {
+		if len(kind.keys) == 0 {
+			continue
+		}
+		shown := kind.keys[:min(len(kind.keys), 5)]
+		part := kind.sign + strings.Join(shown, ", "+kind.sign)
+		if more := len(kind.keys) - len(shown); more > 0 {
+			part += fmt.Sprintf(" and %d more", more)
+		}
+		parts = append(parts, part)
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(parts, "; ") + ")"
+}
+
 // label is how a person names a version: its version label, else its id.
 func label(c tenant.Configuration) string {
 	if s, ok := c.VersionLabel.(string); ok && s != "" {
@@ -1453,7 +1476,8 @@ func (a app) printReview(r tenant.Review, tenantID string) {
 	}
 	for _, c := range r.Plan.ChangeSummary {
 		if c.AddedCount+c.RemovedCount+c.ChangedCount > 0 {
-			fmt.Fprintf(a.out, "changes: %s +%d -%d ~%d\n", c.Category, c.AddedCount, c.RemovedCount, c.ChangedCount)
+			fmt.Fprintf(a.out, "changes: %s +%d -%d ~%d%s\n", c.Category, c.AddedCount, c.RemovedCount, c.ChangedCount,
+				changedKeys(c.AddedKeys, c.RemovedKeys, c.ChangedKeys))
 		}
 	}
 	// What stays as it is is counted, not listed.

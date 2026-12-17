@@ -145,7 +145,7 @@ func (d *docTenant) DocumentImportItems(id, status string, offset, limit int) ([
 	return out, nil
 }
 
-// docProject is a project whose package declares document type letter and whose seed names the
+// docProject is a project whose package declares document type base.letter and whose seed names the
 // document set library in data/library: two letters, one with two versions, filed in a dossier
 // the set declares.
 func docProject(t *testing.T, a app, mode string) string {
@@ -160,16 +160,16 @@ func docProject(t *testing.T, a app, mode string) string {
 	doc, _ := ojson.ParseObject(manifest)
 	doc.Object("definitions").Set("documentTypes", "src/document-types")
 	writeJSON(filepath.Join(module, "manifest.json"), doc)
-	writeJSON(filepath.Join(module, "src/document-types/letter.json"), map[string]any{"key": "letter", "label": "Letter", "fields": []any{}})
+	writeJSON(filepath.Join(module, "src/document-types/letter.json"), map[string]any{"key": "base.letter", "label": "Letter", "fields": []any{}})
 	data := filepath.Join(project, "data/library")
 	os.MkdirAll(filepath.Join(data, "files"), 0o755)
 	os.WriteFile(filepath.Join(data, "files/a.md"), []byte("# A\n"), 0o644)
 	os.WriteFile(filepath.Join(data, "files/b-1.md"), []byte("# B, first\n"), 0o644)
 	os.WriteFile(filepath.Join(data, "files/b-2.md"), []byte("# B, second\n"), 0o644)
 	os.WriteFile(filepath.Join(data, "documents.jsonl"), []byte(
-		`{"file": "files/a.md", "documentTypeKey": "letter", "dossierKeys": ["library"], "original": {"createdAt": "2019-03-02T10:00:00Z"}}`+"\n"+
+		`{"file": "files/a.md", "documentTypeKey": "base.letter", "dossierKeys": ["library"], "original": {"createdAt": "2019-03-02T10:00:00Z"}}`+"\n"+
 			"# a comment\n"+
-			`{"externalId": "b", "documentTypeKey": "letter", "versions": [{"file": "files/b-1.md"}, {"file": "files/b-2.md", "text": {"pages": ["B"]}}], "stages": {"mode": "none"}}`+"\n"), 0o644)
+			`{"externalId": "b", "documentTypeKey": "base.letter", "versions": [{"file": "files/b-1.md"}, {"file": "files/b-2.md", "text": {"pages": ["B"]}}], "stages": {"mode": "none"}}`+"\n"), 0o644)
 	writeJSON(filepath.Join(data, "dossiers.json"), []any{map[string]any{"key": "library", "title": "Library"}})
 	p, err := a.loadProject("")
 	if err != nil {

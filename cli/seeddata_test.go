@@ -16,7 +16,7 @@ import (
 
 const clientsCSV = "\xef\xbb\xbfclient_key,name\n1,Alpha\n2,Beta\n"
 
-// seedProject is a project whose package declares dataset bi.gold (named gold) with tables
+// seedProject is a project whose package declares dataset base.gold (named gold) with tables
 // clients and months, and whose data folder ../data/gold sits outside the package.
 func seedProject(t *testing.T, a app, seed any) string {
 	t.Helper()
@@ -35,7 +35,7 @@ func seedProject(t *testing.T, a app, seed any) string {
 			map[string]any{"name": "client_key", "type": "INT"}, map[string]any{"name": "name", "type": "STRING"}}}
 	}
 	writeJSON(filepath.Join(module, "src/datasets/gold.json"), map[string]any{
-		"key": "bi.gold", "name": "gold", "tables": []any{table("clients"), table("months")}})
+		"key": "base.gold", "name": "gold", "tables": []any{table("clients"), table("months")}})
 	data := filepath.Join(project, "data/gold")
 	os.MkdirAll(data, 0o755)
 	os.WriteFile(filepath.Join(data, "clients.csv"), []byte(clientsCSV), 0o644)
@@ -106,7 +106,7 @@ func TestValidateChecksTheSeedAndNamesTheField(t *testing.T) {
 	// A table the dataset does not declare, by its definition key.
 	os.WriteFile(filepath.Join(project, "data/gold/extra.csv"), []byte("a\n1\n"), 0o644)
 	p, _ := a.loadProject("")
-	p.config.Set("seed", map[string]any{"datasets": map[string]any{"bi.gold": map[string]any{"from": "data/gold"}}})
+	p.config.Set("seed", map[string]any{"datasets": map[string]any{"base.gold": map[string]any{"from": "data/gold"}}})
 	p.save()
 	out.Reset()
 	if err := a.run([]string{"validate", "--local"}); err == nil ||

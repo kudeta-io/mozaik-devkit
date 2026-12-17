@@ -568,3 +568,16 @@ func TestAPasswordSignInReadsThePasswordOnlyFromStandardInput(t *testing.T) {
 		}
 	}
 }
+
+func TestAReviewNamesWhatEachChangeLineCounts(t *testing.T) {
+	if got := changedKeys(nil, []string{"starter.document"}, nil); got != " (-starter.document)" {
+		t.Errorf("%q", got)
+	}
+	got := changedKeys([]string{"a", "b", "c", "d", "e", "f", "g"}, nil, []string{"x"})
+	if got != " (+a, +b, +c, +d, +e and 2 more; ~x)" {
+		t.Errorf("%q", got)
+	}
+	if got := changedKeys(nil, nil, nil); got != "" {
+		t.Errorf("%q", got)
+	}
+}

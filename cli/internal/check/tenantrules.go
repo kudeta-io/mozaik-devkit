@@ -20,6 +20,7 @@ func (r *run) tenantRules(key, collection, file string, value any) {
 	if v == nil {
 		return
 	}
+	r.qualified(key, collection, file, v)
 	switch {
 	case key == "lists" && v["mode"] == "JDBC_QUERY":
 		// ListProviderValidation: the list runtime serves STATIC and HTTP_QUERY only.
@@ -33,6 +34,7 @@ func (r *run) tenantRules(key, collection, file string, value any) {
 		if sla, ok := v["sla"].(map[string]any); ok {
 			r.slaTemplates(file, sla)
 		}
+		r.subjectPresentation(file, v)
 		outcomes, _ := member(v, "completion", "outcomes").([]any)
 		for j, item := range outcomes {
 			if outcome, _ := item.(map[string]any); outcome != nil {
@@ -90,6 +92,87 @@ func (r *run) tenantRules(key, collection, file string, value any) {
 				r.requireAt(file, fmt.Sprintf("/bindings/%d", i), binding, "bpmnElementId", "outboundApiKey")
 			}
 		}
+	}
+}
+
+// namespacedIdentities are the identity fields PackageNamespaceValidation qualifies, by concept
+// and collection: its COLLECTIONS plus the indexed collections of IndexedDefinitions
+// (TestNamespacedIdentitiesMatchTheTenant keeps them in sync).
+var namespacedIdentities = map[string]map[string][]string{
+	"agentGraphs":         {"agentGraphs": {"key"}},
+	"agents":              {"agents": {"key"}},
+	"apps":                {"apps": {"key"}},
+	"bpmnDefinitions":     {"definitions": {"key", "processKey"}},
+	"businessCalendars":   {"calendars": {"key"}},
+	"businessRoles":       {"roles": {"key"}},
+	"caseTypes":           {"types": {"key", "cmmn/key"}},
+	"catalogs":            {"catalogs": {"key"}},
+	"chatbots":            {"chatbots": {"key"}},
+	"dashboards":          {"metrics": {"key"}, "dashboards": {"key"}},
+	"datasets":            {"datasets": {"key"}},
+	"decisions":           {"definitions": {"key", "decisionKey"}, "schemas": {"key"}},
+	"documentFeatures":    {"documentFeatures": {"key"}},
+	"documentGenerations": {"definitions": {"key"}},
+	"documentTemplates":   {"templates": {"id"}},
+	"documentTypes":       {"documentTypes": {"key"}},
+	"entitySeeds":         {"entities": {"seedId"}, "groups": {"key"}},
+	"entityTypes":         {"entityTypes": {"key"}},
+	"epost":               {"connections": {"key"}},
+	"forms":               {"forms": {"key"}},
+	"intakeProfiles":      {"intakeProfiles": {"key"}},
+	"integrations": {"schemas": {"key"}, "connections": {"key"}, "inboundApis": {"key"},
+		"outboundApis": {"key"}, "workflowBindings": {"processKey"}},
+	"keyValueStores":     {"keyValueStores": {"id"}},
+	"knowledgeBases":     {"knowledgeBases": {"key"}},
+	"lists":              {"lists": {"id"}},
+	"organizationSeeds":  {"units": {"key"}, "people": {"key"}},
+	"processingProfiles": {"processingProfiles": {"key"}},
+	"relationshipTypes":  {"relationshipTypes": {"key"}},
+	"schedules":          {"schedules": {"id"}},
+	"secrets":            {"secrets": {"key"}},
+	"services":           {"services": {"key"}},
+	"skills":             {"skills": {"key"}},
+	"sources":            {"connections": {"key"}, "definitions": {"key"}},
+	"spaces":             {"spaces": {"key"}},
+	"taskDefinitions":    {"taskDefinitions": {"key"}},
+	"taxonomy":           {"nodes": {"key"}},
+	"terms":              {"terms": {"key"}},
+	"views":              {"views": {"key"}},
+}
+
+// qualified mirrors PackageNamespaceValidation: in a module with a definitionNamespace, every identity
+// starts with "<namespace>." and has a local key after it. A missing identity is left to the
+// schema's required fields.
+func (r *run) qualified(key, collection, file string, v map[string]any) {
+	if r.definitionNamespace == "" {
+		return
+	}
+	prefix := r.definitionNamespace + "."
+	for _, field := range namespacedIdentities[key][collection] {
+		raw := member(v, strings.Split(field, "/")...)
+		if raw == nil {
+			continue
+		}
+		identity := fmt.Sprint(raw)
+		if !strings.HasPrefix(identity, prefix) || identity == prefix {
+			r.add(file, "/"+field, "namespace.definition.unqualified", fmt.Sprintf(
+				"%s %q must start with %s and contain a local key: the module's definitionNamespace is %s", field, identity, prefix, r.definitionNamespace))
+		}
+	}
+}
+
+// subjectPresentation mirrors the tenant's document-viewer rule: a task presented with a
+// document viewer shows its subject file, so it needs subject.objectId.
+func (r *run) subjectPresentation(file string, v map[string]any) {
+	viewer := strings.TrimSpace(javaText(member(v, "presentation", "viewer")))
+	document := strings.HasPrefix(viewer, "document-") || viewer == "workflow-approval" ||
+		viewer == "integration-error-review" || viewer == "payment-confirmation"
+	if !document {
+		return
+	}
+	if id, ok := member(v, "subject", "objectId").(string); !ok || strings.TrimSpace(id) == "" {
+		r.add(file, "/presentation/viewer", "taskDefinitions.presentation.subject.missing", fmt.Sprintf(
+			"task definition %v uses the %s viewer, which shows the task's document: it needs subject.objectId (for example ${variables.fileId})", v["key"], viewer))
 	}
 }
 

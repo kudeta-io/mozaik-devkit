@@ -220,3 +220,99 @@ func TestSlaTaskFieldsMatchTheTenant(t *testing.T) {
 		t.Errorf("slaTaskFields %v, tenant %v", slaTaskFields, fields)
 	}
 }
+
+func TestAnUnqualifiedDecisionKeyIsRefusedAsTheTenantDoes(t *testing.T) {
+	dir, module := invoices(t)
+	edit(t, filepath.Join(module, "src/decisions/definitions/dispatch.json"), func(v map[string]any) {
+		v["decisionKey"] = "dispatch"
+	})
+	edit(t, filepath.Join(module, "src/task-definitions/book-invoice.json"), func(v map[string]any) {
+		v["key"] = "invoices."
+	})
+	found := reported(t, dir)
+	expect(t, found,
+		"decisions/definitions/dispatch.json /decisionKey namespace.definition.unqualified",
+		"task-definitions/book-invoice.json /key namespace.definition.unqualified")
+	for _, f := range found {
+		if strings.HasSuffix(f, "namespace.definition.unqualified") && strings.Contains(f, "intervention") {
+			t.Errorf("a qualified key was refused: %s", f)
+		}
+	}
+}
+
+func TestADocumentViewerWithoutASubjectIsRefusedAsTheTenantDoes(t *testing.T) {
+	dir, module := invoices(t)
+	edit(t, filepath.Join(module, "src/task-definitions/intake-review.json"), func(v map[string]any) {
+		delete(v["subject"].(map[string]any), "objectId")
+		delete(v["subject"].(map[string]any), "required")
+	})
+	expect(t, reported(t, dir),
+		"task-definitions/intake-review.json /presentation/viewer taskDefinitions.presentation.subject.missing")
+}
+
+func TestNamespacedIdentitiesMatchTheTenant(t *testing.T) {
+	_, here, _, _ := runtime.Caller(0)
+	validation := filepath.Join(filepath.Dir(here), "../../../../core/mozaik-modules/mozaik-tenant-package/src/main/java/ch/zebra/mozaik2/tenantpackage")
+	data, err := os.ReadFile(filepath.Join(validation, "validation/PackageNamespaceValidation.java"))
+	if errors.Is(err, fs.ErrNotExist) {
+		t.Skip("tenant source not checked out")
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	tenant := map[string]map[string][]string{}
+	put := func(concept, collection, field string) {
+		if tenant[concept] == nil {
+			tenant[concept] = map[string][]string{}
+		}
+		tenant[concept][collection] = append(tenant[concept][collection], field)
+	}
+	block := regexp.MustCompile(`(?s)COLLECTIONS =\s*Map\.ofEntries\((.*?)\);`).FindSubmatch(data)
+	if block == nil {
+		t.Fatal("COLLECTIONS not found in PackageNamespaceValidation.java")
+	}
+	entry := regexp.MustCompile(`(?s)Map\.entry\(\s*"([^"]+)",\s*List\.of\((.*?)\)\)`)
+	collection := regexp.MustCompile(`(keyed|identified)\("([^"]+)"|new Collection\("([^"]+)", "([^"]+)"`)
+	for _, e := range entry.FindAllSubmatch(block[1], -1) {
+		for _, c := range collection.FindAllSubmatch(e[2], -1) {
+			switch string(c[1]) {
+			case "keyed":
+				put(string(e[1]), string(c[2]), "key")
+			case "identified":
+				put(string(e[1]), string(c[2]), "id")
+			default:
+				put(string(e[1]), string(c[3]), string(c[4]))
+			}
+		}
+	}
+	// Indexed collections are qualified by IndexedDefinitions.identity.
+	indexed, err := os.ReadFile(filepath.Join(validation, "io/IndexedDefinitions.java"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	indexes := regexp.MustCompile(`(?s)COLLECTIONS =\s*Map\.of\((.*?)\);`).FindSubmatch(indexed)
+	if indexes == nil {
+		t.Fatal("COLLECTIONS not found in IndexedDefinitions.java")
+	}
+	for _, e := range regexp.MustCompile(`(?s)"([^"]+)",\s*Set\.of\((.*?)\)`).FindAllSubmatch(indexes[1], -1) {
+		for _, c := range regexp.MustCompile(`"([^"]+)"`).FindAllSubmatch(e[2], -1) {
+			field := "key"
+			if string(e[1]) == "integrations" && string(c[1]) == "workflowBindings" {
+				field = "processKey"
+			}
+			put(string(e[1]), string(c[1]), field)
+		}
+	}
+	if len(tenant) != len(namespacedIdentities) {
+		t.Errorf("namespacedIdentities has %d concepts, the tenant %d", len(namespacedIdentities), len(tenant))
+	}
+	for concept, collections := range tenant {
+		for name, fields := range collections {
+			if !slices.Equal(fields, namespacedIdentities[concept][name]) {
+				t.Errorf("%s/%s: namespacedIdentities %v, tenant %v", concept, name, namespacedIdentities[concept][name], fields)
+			}
+		}
+		if len(collections) != len(namespacedIdentities[concept]) {
+			t.Errorf("%s: namespacedIdentities %v, tenant %v", concept, namespacedIdentities[concept], collections)
+		}
+	}
+}

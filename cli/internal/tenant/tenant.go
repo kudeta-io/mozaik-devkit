@@ -953,6 +953,10 @@ type Review struct {
 			AddedCount   int    `json:"addedCount"`
 			RemovedCount int    `json:"removedCount"`
 			ChangedCount int    `json:"changedCount"`
+			// The definitions added, removed and changed, by key.
+			AddedKeys   []string `json:"addedKeys"`
+			RemovedKeys []string `json:"removedKeys"`
+			ChangedKeys []string `json:"changedKeys"`
 		} `json:"changeSummary"`
 	} `json:"plan"`
 	Raw json.RawMessage `json:"-"`
