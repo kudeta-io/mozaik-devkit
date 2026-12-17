@@ -13,7 +13,7 @@ It is **tenant-wide**: it belongs to the configuration, and a standalone module 
 
 A task definition selects a policy with `notificationPolicyKey` (or `notificationPolicy`, a key or an object with `key`). The policy enables the `created` and `assigned` events and lists the recipients: `assignee`/`assigned-user`, `claimant`/`claimed-by` and `reporter`. `title`, `body` and `priority` (`low`, `normal`, `high`, `urgent`) shape the notification. The example notifies the assignee on assignment and not on creation.
 
-Notifications are delivered in the app. E-mail goes out only through the tenant's own SMTP server (see [E-mail](#e-mail-settingsjson)); there is no platform mail server and no SMS provider yet. Without a server an e-mail or SMS delivery is recorded `SKIPPED` ("No EMAIL provider is configured"), never `SENT`, and `email.enabled` or `sms.enabled` makes `mozaik validate` warn (`notificationPolicy.email.noProvider`, `notificationPolicy.sms.noProvider`). To reach people on a messaging app, use a [chat policy](#chat-policies-chat) on an integration.
+Notifications are delivered in the app. E-mail goes out only through the tenant's own SMTP server, and only in an environment that allows real delivery (see [E-mail](#e-mail-settingsjson)); there is no platform mail server and no SMS provider yet. Without a server an e-mail or SMS delivery is recorded `SKIPPED` ("No EMAIL provider is configured"), never `SENT`, and `email.enabled` or `sms.enabled` makes `mozaik validate` warn (`notificationPolicy.email.noProvider`, `notificationPolicy.sms.noProvider`). To reach people on a messaging app, use a [chat policy](#chat-policies-chat) on an integration.
 
 **Example file:** `src/notification-policy/policies/review-alerts.json`.
 
@@ -43,6 +43,14 @@ The concept's `settings.json` holds `email`, read for every notification of the 
 - `linkBaseUrl` (optional): the tenant's own `https://` workspace address, only when it serves its workspace under an address of its own. An e-mail ends with a link to the notification's route; links use the platform's workspace address unless this is set, and name the tenant (`?tenant=<id>`) so the workspace opens it for a person who belongs to several.
 
 The message goes to the recipient's account e-mail address; a recipient without one is recorded `SKIPPED`. The subject is the notification title and the body its text, as plain text. A delivery is `SENT` once the SMTP server accepted it, which does not prove it reached the inbox.
+
+Whether a message really leaves the platform is decided by the environment the tenant runs in, not by the package:
+
+- `log` (the default): nothing is sent, whatever `smtp` says. The message is logged and its delivery recorded `SKIPPED` ("E-mail delivery is off in this environment").
+- `capture`: every message goes to the environment's capture server (such as Mailpit, which shows it in a web page), without credentials and whatever `smtp` says; the tenant's `from`, `fromName` and `replyTo` are kept. Tenants without `smtp` are captured too, from a placeholder sender, so an e-mail feature can be built and tried end to end. The delivery is `SENT` once the capture server took it.
+- `smtp`: the tenant's own server, as described above. Only an environment that sets this mode sends real mail.
+
+Ask the platform operator which mode an environment runs.
 
 **Example file:** `src/notification-policy/settings.json`.
 
