@@ -60,7 +60,12 @@ and evidence-grounded recommendations. Text questions omit options and recommend
 Do not encode choices in prose, add a fake "Other" option (the UI offers custom text),
 or infer permission from an answer. Invalid output is rejected, not silently repaired.
 The standalone MCP tool requires at least one question. A document draft may have an
-empty questions array when no clarification remains.
+empty questions array when no clarification remains, and a generation that has no draft yet
+(before its first preparation) has no questions; a value at that path that is not an array
+is an error. Validation refuses a `workspace.questions.path` that does not name, in
+`draftSchema`, an array of strict question objects (`id`, `title`, `question`, `kind` as
+strings and `required` as a boolean, all required, no field outside the question contract),
+and a `submitActionKey` that is not a `completeReview` action of `workspace.actions`.
 
 Answers are keyed by question ID, with exactly one answer representation:
 

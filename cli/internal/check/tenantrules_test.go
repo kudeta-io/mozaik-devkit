@@ -1,6 +1,7 @@
 package check
 
 import (
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
@@ -314,5 +315,71 @@ func TestNamespacedIdentitiesMatchTheTenant(t *testing.T) {
 		if len(collections) != len(namespacedIdentities[concept]) {
 			t.Errorf("%s: namespacedIdentities %v, tenant %v", concept, namespacedIdentities[concept], collections)
 		}
+	}
+}
+
+// generation declares a document generation whose draft carries review questions at /questions;
+// change edits its definition first.
+func generation(t *testing.T, change func(v map[string]any)) []string {
+	t.Helper()
+	dir, module := invoices(t)
+	definition := map[string]any{}
+	if err := json.Unmarshal([]byte(`{"key":"invoices.offer","name":"Offer","processKey":"invoices.offer",
+		"inputSchema":{"type":"object"},
+		"draftSchema":{"type":"object","properties":{"body":{"type":"string"},"questions":{"type":"array",
+			"items":{"type":"object","additionalProperties":false,
+				"required":["id","title","question","required","kind"],
+				"properties":{"id":{"type":"string"},"title":{"type":"string"},"question":{"type":"string"},
+					"required":{"type":"boolean"},"kind":{"type":"string","enum":["singleChoice","text"]},
+					"options":{"type":"array","items":{"type":"object"}}}}}}},
+		"template":{"title":"Offer","blocks":[{"label":"Body","path":"/draft/body"}]},
+		"reviewFields":[{"path":"/body","label":"Body"}],
+		"workspace":{"questions":{"path":"/questions","submitActionKey":"recheck"},
+			"actions":[{"key":"recheck","label":"Recheck","command":"completeReview"},
+				{"key":"approve","label":"Approve","command":"approveRevision"}]}}`), &definition); err != nil {
+		t.Fatal(err)
+	}
+	if change != nil {
+		change(definition)
+	}
+	data, _ := json.Marshal(definition)
+	declare(t, module, "documentGenerations", "src/document-generations", map[string]string{"offer.json": string(data)})
+	var found []string
+	for _, issue := range reported(t, dir) {
+		if strings.HasSuffix(issue, " generation.contract.invalid") {
+			found = append(found, issue)
+		}
+	}
+	return found
+}
+
+func TestGenerationQuestionSourcesAreCheckedAsTheTenantDoes(t *testing.T) {
+	if found := generation(t, nil); len(found) > 0 {
+		t.Fatalf("a strict question array is accepted, got %v", found)
+	}
+	questions := func(v map[string]any) map[string]any {
+		return member(v, "draftSchema", "properties", "questions", "items", "properties").(map[string]any)
+	}
+	const path = "document-generations/offer.json /workspace/questions/path generation.contract.invalid"
+	for name, change := range map[string]func(map[string]any){
+		"unknown path": func(v map[string]any) {
+			member(v, "workspace", "questions").(map[string]any)["path"] = "/missing"
+		},
+		"not an array": func(v map[string]any) {
+			member(v, "draftSchema", "properties").(map[string]any)["questions"] = map[string]any{"type": "object"}
+		},
+		"required not boolean": func(v map[string]any) { questions(v)["required"] = map[string]any{"type": "string"} },
+		"unknown field":        func(v map[string]any) { questions(v)["priority"] = map[string]any{"type": "string"} },
+	} {
+		if found := generation(t, change); !slices.Equal(found, []string{path}) {
+			t.Errorf("%s: want %q, got %v", name, path, found)
+		}
+	}
+	found := generation(t, func(v map[string]any) {
+		member(v, "workspace", "questions").(map[string]any)["submitActionKey"] = "approve"
+	})
+	want := "document-generations/offer.json /workspace/questions/submitActionKey generation.contract.invalid"
+	if !slices.Equal(found, []string{want}) {
+		t.Errorf("submit action: want %q, got %v", want, found)
 	}
 }

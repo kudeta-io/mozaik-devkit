@@ -66,6 +66,8 @@ func (r *run) tenantRules(key, collection, file string, value any) {
 		if strategy, ok := provisioning["strategy"]; ok && strategy != nil && strategy != "PLACEHOLDER" && strategy != "MANUAL" {
 			r.add(file, "/valueProvisioning/strategy", "secrets.valueProvisioning.strategy.unsupported", fmt.Sprintf("unsupported valueProvisioning.strategy %v: only PLACEHOLDER and MANUAL are supported; a package declares the secret and its value is set on the tenant (mozaik secret set)", strategy))
 		}
+	case key == "documentGenerations":
+		r.generationQuestions(file, v)
 	case key == "sources" && collection == "connections":
 		r.connectionKey(v)
 	case key == "integrations":
@@ -371,4 +373,99 @@ func scalar(value any) string {
 		return ""
 	}
 	return strings.TrimSpace(fmt.Sprint(value))
+}
+
+// questionFields are the question fields the tenant's question contract (QuestionContract) accepts.
+var questionFields = []string{"evidence", "explanation", "id", "impact", "kind", "options", "question", "recommendedOptionId", "required", "title"}
+
+// generationQuestions mirrors GenerationPackageValidation.validateQuestions: workspace.questions.path
+// names, in draftSchema, a strict array of question objects the question contract reads, and
+// submitActionKey names a completeReview action of workspace.actions.
+func (r *run) generationQuestions(file string, v map[string]any) {
+	spec, _ := member(v, "workspace", "questions").(map[string]any)
+	if spec == nil {
+		return
+	}
+	const code = "generation.contract.invalid"
+	path, _ := spec["path"].(string)
+	shown := path
+	if shown == "" {
+		shown = "(missing)"
+	}
+	where := fmt.Sprintf("document generation %v: workspace.questions.path %s", v["key"], shown)
+	refuse := func(message string) {
+		r.add(file, "/workspace/questions/path", code, where+message)
+	}
+	array := draftField(v["draftSchema"], path)
+	switch {
+	case len(path) < 2 || array == nil:
+		refuse(" does not name a property of draftSchema")
+	default:
+		item, _ := array["items"].(map[string]any)
+		props, _ := item["properties"].(map[string]any)
+		if array["type"] != "array" || item["type"] != "object" || item["additionalProperties"] != false {
+			refuse(" must declare a strict array of question objects (type array, items of type object with additionalProperties false)")
+			break
+		}
+		required, _ := item["required"].([]any)
+		for _, field := range []string{"id", "title", "question", "kind", "required"} {
+			if !slices.Contains(required, any(field)) || props[field] == nil {
+				refuse(": the question schema must require " + field)
+			}
+		}
+		for _, field := range []string{"id", "title", "question", "kind"} {
+			if member(props, field, "type") != "string" {
+				refuse(": question " + field + " must be a string")
+			}
+		}
+		if member(props, "required", "type") != "boolean" {
+			refuse(": question required must be a boolean")
+		}
+		names := make([]string, 0, len(props))
+		for field := range props {
+			names = append(names, field)
+		}
+		sort.Strings(names)
+		for _, field := range names {
+			if !slices.Contains(questionFields, field) {
+				refuse(": question field " + field + " is not part of the question contract " + fmt.Sprint(questionFields))
+			}
+		}
+		if props["options"] != nil && member(props, "options", "items", "type") != "object" {
+			refuse(": question options require stable IDs and labels, not string choices")
+		}
+		kinds, _ := member(props, "kind", "enum").([]any)
+		if len(kinds) == 0 {
+			refuse(": question kind requires an explicit enum")
+		}
+		for _, kind := range kinds {
+			if kind != "singleChoice" && kind != "text" {
+				refuse(fmt.Sprintf(": unsupported question kind %v (singleChoice or text)", kind))
+			}
+		}
+	}
+	submit := scalar(spec["submitActionKey"])
+	actions, _ := member(v, "workspace", "actions").([]any)
+	for _, action := range actions {
+		if submit != "" && scalar(member(action, "key")) == submit && member(action, "command") == "completeReview" {
+			return
+		}
+	}
+	if submit == "" {
+		submit = "(missing)"
+	}
+	r.add(file, "/workspace/questions/submitActionKey", code, fmt.Sprintf("document generation %v: workspace.questions.submitActionKey %s must name a completeReview action of workspace.actions", v["key"], submit))
+}
+
+// draftField walks a JSON pointer through a draft schema's properties; nil when it names none.
+func draftField(schema any, pointer string) map[string]any {
+	if !strings.HasPrefix(pointer, "/") {
+		return nil
+	}
+	for _, token := range strings.Split(pointer[1:], "/") {
+		token = strings.ReplaceAll(strings.ReplaceAll(token, "~1", "/"), "~0", "~")
+		schema = member(schema, "properties", token)
+	}
+	field, _ := schema.(map[string]any)
+	return field
 }
