@@ -34,6 +34,10 @@ catalog.documentTypes.office.supplier-invoice.label=Facture fournisseur
   types, terms, views, task definitions, agents, agent graphs, spaces, lists, taxonomy nodes
   (`catalog.taxonomy.<key>`), schedules and decisions of the configuration, as well as sources,
   integrations and business calendars.
+- The choices of an `ENUM` term are named under `catalog.terms.<key>.values.<VALUE>.label`, for
+  example `catalog.terms.office.review.values.HUMAN_REVIEW.label=Needs a check`. Lists, filters and
+  the metadata form show that name; records, filters in views and the API keep the value. A choice
+  without a name is shown as written in `enumValues`.
 - For every locale in `localization.requiredLocales`, validation warns when the locale has no
   dictionary of its own (the fallback `messages.properties` does not count: with `en` required,
   add `messages_en.properties`) or a dictionary lacks one of those catalog keys. The review tasks a

@@ -8,7 +8,7 @@ Mozaik is a product of kudeta.io.
 
 This repository is generated from the Mozaik platform sources; changes are made there
 and exported here. Its contract schemas are a copy of Mozaik contracts
-0.1.0+3732036ec1c7 (digest `4c64ea79c42c`).
+0.1.0+c2636d8eeb15 (digest `c393a2aefc27`).
 
 ## Install in Claude Code
 

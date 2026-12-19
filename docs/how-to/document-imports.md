@@ -42,7 +42,7 @@ skipped.
 | Field | Meaning |
 | --- | --- |
 | `file` | The document's file, relative to the folder, for a document of one version. |
-| `versions` | Instead of `file`: every version, oldest first, each with its `file` and optionally `mimeType`, `name`, `original` (`createdAt`, `author`, `label`, `comment`) and `text` (`language`, `pages`). Given text means no OCR runs for that version. |
+| `versions` | Instead of `file`: every version, oldest first, each with its `file` and optionally `mimeType`, `name`, `original` (`createdAt`, `author` (`{"id", "name"}`), `label`, `comment`) and `text` (`language`, `pages`). Given text means no OCR runs for that version. |
 | `externalId` | The document's id in its source. Without it, the path of its (first) file. With the source system it finds the document again: a later import updates it, and a new version is added to it. |
 | `name` | Defaults to the last version's file name. |
 | `documentTypeKey`, `metadata`, `taxonomyKeys` | The type and its field values, as the package declares them. Imported values are fixed: automation never overwrites them, and an imported type is never reclassified. |

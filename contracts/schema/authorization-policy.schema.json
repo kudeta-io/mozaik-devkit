@@ -69,7 +69,10 @@
             "secretDefinition",
             "taskDefinition",
             "workflowDefinition",
-            "tenantConfigModule"
+            "tenantConfigModule",
+            "metadataField",
+            "documentType",
+            "taxonomyNode"
           ]
         },
         "key": {

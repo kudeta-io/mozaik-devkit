@@ -75,7 +75,7 @@ still needs its policy files; one with `"grants": []` is enough.
 A policy file holds `grants`. Each grant has an `effect` (`ALLOW` or `DENY`), one or more `subjects`, one or more `resources`, and either explicit `actions` or an `accessLevel`. An optional `id` names the grant and an optional `condition` restricts it.
 
 - **Subjects** have a `type` and a `key`: `tenantRole` (a membership role such as `OWNER`, `TENANT_ADMIN`, `ORG_MANAGER` or `USER`), `role` (a [business role](business-roles.md) key such as `office.accountant`, matching every member assigned that role directly or through a group; a membership role key such as `USER` is also matched against the member's tenant role. A namespaced key the package does not declare as a business role fails `mozaik validate` with `authorization.subject.businessRole.unknown`), `team`, `group` or `department` (an organization unit key, matching the unit's type; members of a unit nested in it count too), `agent`, `chatbot`, `workflow`, `schedule`, `integration`, `system`, or `alias` (a subject alias, expanded when the configuration is composed).
-- **Resources** have a `type` (`document`, `dataset`, `app`, `folder`, `dossier`, `view`, `dashboard`, `list`, `kvStore`, `decision`, `schedule`, `action`, `agent`, `chatbot`, `integration`, `secretDefinition`, `taskDefinition`, `workflowDefinition`, `tenantConfigModule`) and either a `key` or `"scope": "tenant"` for every resource of that type. `appliesToChildren` extends a grant on a container, such as a folder, to the resources below it. Name a `dataset` or an `app` by its definition key (`bi.gold`); composition turns it into the runtime name, which is also accepted. A `dataset` or `app` key that matches no definition in the package fails `mozaik validate` with `authorization.resource.unknown`.
+- **Resources** have a `type` (`document`, `dataset`, `app`, `folder`, `dossier`, `view`, `dashboard`, `list`, `kvStore`, `decision`, `schedule`, `action`, `agent`, `chatbot`, `integration`, `secretDefinition`, `taskDefinition`, `workflowDefinition`, `tenantConfigModule`, `metadataField`, `documentType`, `taxonomyNode`) and either a `key` or `"scope": "tenant"` for every resource of that type. `appliesToChildren` extends a grant on a container, such as a folder, to the resources below it. Name a `dataset` or an `app` by its definition key (`bi.gold`); composition turns it into the runtime name, which is also accepted. A `dataset`, `app`, `metadataField`, `documentType` or `taxonomyNode` key that matches no definition in the package fails `mozaik validate` with `authorization.resource.unknown`. The last three limit parts of a document: see [Metadata fields and classification](#metadata-fields-and-classification).
 - **Actions** are `read`, `list`, `search`, `create`, `write`, `update`, `delete`, `share`, `admin`, `execute`, `approve`, `configure`, `download`, `upload`, `import`, `rotate`, `pause`, `resume` and `refresh`. `import` applies to a `dataset`: it lets the subjects load its tables (see [Datasets](datasets.md#who-may-query-and-import)).
 
 **Example file:** `src/authorization/policies/office-access.json`.
@@ -117,6 +117,96 @@ hide documents from them. `ORG_MANAGER` and other members get only what the poli
 Uploading is `create` on `{"type": "document", "scope": "tenant"}`. So a policy that adds one
 document rule must also grant the document actions every other role still needs. `mozaik validate`
 warns with `authorization.document.policy.exclusive` at the first document grant.
+
+Write the complete set (who uploads, who reads which documents) or leave documents out of the
+policy. An `app` is governed the same way per key: once a grant names an app, only its subjects may
+open it. Dashboards are always deny-by-default.
+
+### Access that follows the classification and metadata
+
+A `condition` on a `document` grant makes access follow what the document is. It can read
+`resource.typeKey` (document type), `resource.metadata.<field key>`, `resource.taxonomyNodeKeys`
+(a list: use `contains` with one node key), `resource.status` and `resource.path`, and compare with `eq`, `neq`, `in`, `notIn`, `contains`,
+`startsWith`, `exists`, `gt`, `gte`, `lt`, `lte` and `between`; combine conditions with `all`,
+`any` and `not`. A document without the value (no type yet, field empty) matches `notIn` and `neq`,
+never `in` or `eq`. Access changes as soon as the document is classified or the value is saved.
+
+```json
+{
+  "grants": [
+    {
+      "id": "members-work-with-ordinary-documents",
+      "effect": "ALLOW",
+      "subjects": [{ "type": "tenantRole", "key": "USER" }],
+      "resources": [{ "type": "document", "scope": "tenant" }],
+      "actions": ["read", "search", "download", "create", "write"],
+      "condition": { "field": "resource.typeKey", "op": "notIn", "value": ["kyc_profile"] }
+    },
+    {
+      "id": "compliance-works-with-kyc-documents",
+      "effect": "ALLOW",
+      "subjects": [{ "type": "group", "key": "office.compliance" }],
+      "resources": [{ "type": "document", "scope": "tenant" }],
+      "actions": ["read", "search", "download", "create", "write", "delete"],
+      "condition": { "field": "resource.typeKey", "op": "eq", "value": "kyc_profile" }
+    }
+  ]
+}
+```
+
+### Metadata fields and classification
+
+Three resource types limit a part of the documents a member can already open. They never give access
+to a document, and they do not switch documents to the policy. Changing metadata, the type or the
+taxonomy always needs write access to the document first.
+
+| Resource | Key | Actions | Decides who may |
+|---|---|---|---|
+| `metadataField` | a [term](terms.md) key | `read`, `write` | see the field's value; change it |
+| `documentType` | a [document type](document-types.md) key | `write` | classify a document as this type, or take the type away |
+| `taxonomyNode` | a [taxonomy](taxonomy.md) node key | `write` | add the node to a document, or remove it |
+
+Each field, type and node stays open to everyone until a grant names it, separately for each action:
+
+- An `ALLOW` grant leaves the action to its subjects: everyone else loses it.
+- A `DENY` grant takes the action from its subjects only, and wins over an `ALLOW`.
+- `"scope": "tenant"` names every field, type or node.
+- Changing a field needs reading it: a hidden field can never be changed.
+- `OWNER` and `TENANT_ADMIN` are never limited.
+
+```json
+{
+  "grants": [
+    {
+      "id": "compliance-sees-the-risk-rating",
+      "effect": "ALLOW",
+      "subjects": [{ "type": "group", "key": "office.compliance" }],
+      "resources": [{ "type": "metadataField", "key": "aml_risk_rating" }],
+      "actions": ["read", "write"]
+    },
+    {
+      "id": "compliance-decides-what-is-a-kyc-profile",
+      "effect": "ALLOW",
+      "subjects": [{ "type": "group", "key": "office.compliance" }],
+      "resources": [{ "type": "documentType", "key": "kyc_profile" }],
+      "actions": ["write"]
+    }
+  ]
+}
+```
+
+A member without `read` on a field does not find it in the document's details, lists, filters,
+groupings, search results or the assistant's answers about metadata, and searching for its value finds nothing
+through the metadata. With `read` but not `write` the field is shown read-only. Saving the other
+fields keeps the protected values, and a required field somebody may not change never blocks them.
+
+Know the limits. The value may still stand in the document itself: hide the document when its content
+is confidential. Dashboards show what they are built to show to everyone who may open them. Dossier
+metadata is not covered. Automatic processing (AI extraction and classification, workflows, imports)
+is not limited by the rights of the person who uploaded the document, while a person's own approval
+of a suggestion and an agent's classification are. The conditions of these grants can use `actor.` and `tenant.` fields, not
+the document's (`authorization.condition.resource.unsupported`), and an action other than those in
+the table is refused with `authorization.action.unsupported`.
 
 ## Access levels and subject aliases
 
@@ -164,15 +254,6 @@ An access level names a reusable set of actions, so grants can say `"accessLevel
   ]
 }
 ```
-
-**A grant on `document` switches every document check to the policy.** Without any grant
-naming the `document` type, documents follow the platform's own ownership and sharing rules.
-As soon as one grant names it (any key or `"scope": "tenant"`), every document action
-(`read`, `search`, `upload`, `download`, ...) for every member, administrators included, needs a
-matching allow: a single "accounting reads invoices" grant takes upload away from everyone
-else (HTTP 403). Write the complete set (who uploads, who reads which documents) or leave
-documents out of the policy. An `app` is governed the same way per key: once a grant names
-an app, only its subjects may open it. Dashboards are always deny-by-default.
 
 **Keep the boundary clear.** A visible space, a menu entry, an agent assignment or a knowledge base does not grant access; only grants and the platform's own ownership rules do. Do not invent subject types, resource types or action names, and do not assume an administrator automatically receives a policy-protected dashboard grant: name the roles explicitly. Test a policy as a user who should and one who should not have access.
 
