@@ -74,6 +74,7 @@ Define what documents mean, which metadata they carry, how they are classified, 
 - [Dossier types](concepts/dossier-types.md) (`dossierTypes`): A dossier type gives a business identity to a collection of documents, such as a service request dossier or a property file.
 - [Intake profiles](concepts/intake-profiles.md) (`intakeProfiles`): An intake profile selects how newly arriving documents are prepared, classified and reviewed.
 - [Processing profiles](concepts/processing-profiles.md) (`processingProfiles`): A processing profile groups the processing steps appropriate to an already understood document.
+- [Retention](concepts/retention.md) (`retention`): Retention keeps documents from being deleted until the period a rule sets has ended.
 
 ## Business data and reference information
 

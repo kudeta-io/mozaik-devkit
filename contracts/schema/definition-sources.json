@@ -76,6 +76,38 @@
       "icon": "symbol-file"
     }
   },
+  "retention": {
+    "schema": "modules/retention.schema.json",
+    "collections": {
+      "rules": {
+        "directory": "rules",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": true,
+        "schema": "definitions/retention-rules.schema.json",
+        "label": "Retention rules"
+      },
+      "events": {
+        "directory": "events",
+        "identity": [
+          "key"
+        ],
+        "mode": "array",
+        "required": false,
+        "schema": "definitions/retention-events.schema.json",
+        "label": "Retention events"
+      }
+    },
+    "settingsSchema": "definitions/retention-settings.schema.json",
+    "authoring": {
+      "label": "Retention",
+      "group": "Data & documents",
+      "groupOrder": 2,
+      "icon": "symbol-file"
+    }
+  },
   "entityTypes": {
     "schema": "modules/entity-types.schema.json",
     "collections": {

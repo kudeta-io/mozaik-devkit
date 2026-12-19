@@ -170,6 +170,13 @@ Once a document's type is known, run the steps that type needs: data extraction,
 - **Concepts:** [Processing profiles](concepts/processing-profiles.md), [Document types](concepts/document-types.md), [Document features](concepts/document-features.md), [BPMN definitions](concepts/bpmn-definitions.md)
 - **Platform actions:** `platform.document.extractData`, `platform.document.extractFinancialRows`, `platform.file.resolveSecondaryWorkflow`, `platform.file.updateMetadata`
 
+### Retention periods and legal holds
+
+Documents that cannot be deleted before the period set by law or contract has ended, starting from a date, a closed dossier or a recorded event, and a legal hold that freezes any document.
+
+- **Concepts:** [Retention](concepts/retention.md), [Document types](concepts/document-types.md), [Authorization](concepts/authorization.md)
+- **Limits:** A document whose period has ended is listed for review and stays protected: destruction with approval is not available yet.
+
 ## Organize and find documents
 
 ### Document types with their metadata
@@ -438,7 +445,7 @@ API keys and passwords declared by name in the configuration and set by an admin
 | [Agents](concepts/agents.md) | [AI assistants with tools and knowledge](#ai-assistants-with-tools-and-knowledge), [Specialist agents working together](#specialist-agents-working-together), [Answers grounded in your documents](#answers-grounded-in-your-documents), [Reusable procedures for agents](#reusable-procedures-for-agents), [Tools from external MCP servers](#tools-from-external-mcp-servers) |
 | [AI configuration](concepts/ai-configuration.md) | [Classify documents and extract their metadata](#classify-documents-and-extract-their-metadata), [AI assistants with tools and knowledge](#ai-assistants-with-tools-and-knowledge) |
 | [Apps](concepts/apps.md) | [Reporting over large tabular data](#reporting-over-large-tabular-data), [Custom web apps](#custom-web-apps) |
-| [Authorization](concepts/authorization.md) | [Who may see and do what](#who-may-see-and-do-what) |
+| [Authorization](concepts/authorization.md) | [Retention periods and legal holds](#retention-periods-and-legal-holds), [Who may see and do what](#who-may-see-and-do-what) |
 | [BPMN definitions](concepts/bpmn-definitions.md) | [Further processing for a known document type](#further-processing-for-a-known-document-type), [Durable processes with people and services](#durable-processes-with-people-and-services), [Approvals and questions to people](#approvals-and-questions-to-people), [Business rules as decision tables](#business-rules-as-decision-tables), [Services people can start](#services-people-can-start), [Call and receive external APIs](#call-and-receive-external-apis) |
 | [Business calendars](concepts/business-calendars.md) | [Recurring work and deadlines](#recurring-work-and-deadlines) |
 | [Business roles](concepts/business-roles.md) | [Case management](#case-management), [The organization the configuration expects](#the-organization-the-configuration-expects) |
@@ -451,7 +458,7 @@ API keys and passwords declared by name in the configuration and set by an admin
 | [Document features](concepts/document-features.md) | [Further processing for a known document type](#further-processing-for-a-known-document-type), [Document types with their metadata](#document-types-with-their-metadata) |
 | [Document generations](concepts/document-generations.md) | [Draft, review and render documents](#draft-review-and-render-documents), [Send letters by post](#send-letters-by-post) |
 | [Document templates](concepts/document-templates.md) | [Draft, review and render documents](#draft-review-and-render-documents), [Documents filled from metadata](#documents-filled-from-metadata) |
-| [Document types](concepts/document-types.md) | [Classify documents and extract their metadata](#classify-documents-and-extract-their-metadata), [Import from mailboxes and cloud storage](#import-from-mailboxes-and-cloud-storage), [Further processing for a known document type](#further-processing-for-a-known-document-type), [Document types with their metadata](#document-types-with-their-metadata), [Dossiers](#dossiers), [Answers grounded in your documents](#answers-grounded-in-your-documents) |
+| [Document types](concepts/document-types.md) | [Classify documents and extract their metadata](#classify-documents-and-extract-their-metadata), [Import from mailboxes and cloud storage](#import-from-mailboxes-and-cloud-storage), [Further processing for a known document type](#further-processing-for-a-known-document-type), [Retention periods and legal holds](#retention-periods-and-legal-holds), [Document types with their metadata](#document-types-with-their-metadata), [Dossiers](#dossiers), [Answers grounded in your documents](#answers-grounded-in-your-documents) |
 | [Dossier types](concepts/dossier-types.md) | [Dossiers](#dossiers), [Case management](#case-management) |
 | [Entity seeds](concepts/entity-seeds.md) | [Business records and their relationships](#business-records-and-their-relationships) |
 | [Entity types](concepts/entity-types.md) | [Business records and their relationships](#business-records-and-their-relationships), [Reference data to choose from and look up](#reference-data-to-choose-from-and-look-up) |
@@ -466,6 +473,7 @@ API keys and passwords declared by name in the configuration and set by an admin
 | [Organization seeds](concepts/organization-seeds.md) | [The organization the configuration expects](#the-organization-the-configuration-expects) |
 | [Processing profiles](concepts/processing-profiles.md) | [Further processing for a known document type](#further-processing-for-a-known-document-type) |
 | [Relationship types](concepts/relationship-types.md) | [Business records and their relationships](#business-records-and-their-relationships) |
+| [Retention](concepts/retention.md) | [Retention periods and legal holds](#retention-periods-and-legal-holds) |
 | [Schedules](concepts/schedules.md) | [Reporting over large tabular data](#reporting-over-large-tabular-data), [Recurring work and deadlines](#recurring-work-and-deadlines), [Notifications](#notifications) |
 | [Secrets](concepts/secrets.md) | [Classify documents and extract their metadata](#classify-documents-and-extract-their-metadata), [Import from mailboxes and cloud storage](#import-from-mailboxes-and-cloud-storage), [Reporting over large tabular data](#reporting-over-large-tabular-data), [Send letters by post](#send-letters-by-post), [AI assistants with tools and knowledge](#ai-assistants-with-tools-and-knowledge), [Call and receive external APIs](#call-and-receive-external-apis), [Tools from external MCP servers](#tools-from-external-mcp-servers), [Credentials kept out of the configuration](#credentials-kept-out-of-the-configuration) |
 | [Services](concepts/services.md) | [Structured input forms](#structured-input-forms), [Services people can start](#services-people-can-start), [Workspaces per business area](#workspaces-per-business-area) |

@@ -190,6 +190,9 @@
         "epost": {
           "$ref": "#/$defs/packagePath"
         },
+        "retention": {
+          "$ref": "#/$defs/packagePath"
+        },
         "toolPolicy": {
           "$ref": "#/$defs/packagePath"
         },

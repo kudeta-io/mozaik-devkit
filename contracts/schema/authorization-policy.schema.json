@@ -72,7 +72,8 @@
             "tenantConfigModule",
             "metadataField",
             "documentType",
-            "taxonomyNode"
+            "taxonomyNode",
+            "retention"
           ]
         },
         "key": {

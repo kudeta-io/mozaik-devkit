@@ -62,6 +62,12 @@
           "title": "Processing profiles",
           "key": "processingProfiles",
           "slug": "authoring-processing-profiles"
+        },
+        {
+          "file": "concepts/retention.md",
+          "title": "Retention",
+          "key": "retention",
+          "slug": "authoring-retention"
         }
       ]
     },

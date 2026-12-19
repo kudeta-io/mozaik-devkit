@@ -130,6 +130,7 @@ var namespacedIdentities = map[string]map[string][]string{
 	"organizationSeeds":  {"units": {"key"}, "people": {"key"}},
 	"processingProfiles": {"processingProfiles": {"key"}},
 	"relationshipTypes":  {"relationshipTypes": {"key"}},
+	"retention":          {"rules": {"key"}, "events": {"key"}},
 	"schedules":          {"schedules": {"id"}},
 	"secrets":            {"secrets": {"key"}},
 	"services":           {"services": {"key"}},

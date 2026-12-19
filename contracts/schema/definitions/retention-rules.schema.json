@@ -1,0 +1,243 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "label",
+    "documentTypes",
+    "trigger",
+    "endAction"
+  ],
+  "description": "How long documents of some types are kept. They cannot be deleted from the moment the rule applies, nor changed once their period has started.",
+  "properties": {
+    "key": {
+      "$ref": "#/$defs/key"
+    },
+    "label": {
+      "$ref": "#/$defs/label"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "documentTypes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/key"
+      }
+    },
+    "trigger": {
+      "$ref": "#/$defs/trigger"
+    },
+    "start": {
+      "type": "string",
+      "enum": [
+        "TRIGGER",
+        "FINANCIAL_YEAR_END"
+      ],
+      "default": "TRIGGER",
+      "description": "When the period starts: on the trigger's date, or at the end of the financial year the date falls in."
+    },
+    "period": {
+      "type": "string",
+      "pattern": "^P(?=[0-9])([0-9]{1,3}Y)?([0-9]{1,4}M)?([0-9]{1,5}D)?$",
+      "description": "ISO-8601 period such as P10Y. Required unless endAction is KEEP."
+    },
+    "endAction": {
+      "type": "string",
+      "enum": [
+        "REVIEW",
+        "KEEP"
+      ],
+      "description": "REVIEW: the document is due for review when the period ends. KEEP: it is kept permanently."
+    },
+    "$order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+    }
+  },
+  "if": {
+    "properties": {
+      "endAction": {
+        "const": "REVIEW"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "period"
+    ]
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "label"
+      ],
+      "description": "Something a retention manager records on a dossier or a document, such as a client leaving, that starts the retention period of the rules waiting for it.",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "label",
+        "documentTypes",
+        "trigger",
+        "endAction"
+      ],
+      "description": "How long documents of some types are kept. They cannot be deleted from the moment the rule applies, nor changed once their period has started.",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "documentTypes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/key"
+          }
+        },
+        "trigger": {
+          "$ref": "#/$defs/trigger"
+        },
+        "start": {
+          "type": "string",
+          "enum": [
+            "TRIGGER",
+            "FINANCIAL_YEAR_END"
+          ],
+          "default": "TRIGGER",
+          "description": "When the period starts: on the trigger's date, or at the end of the financial year the date falls in."
+        },
+        "period": {
+          "type": "string",
+          "pattern": "^P(?=[0-9])([0-9]{1,3}Y)?([0-9]{1,4}M)?([0-9]{1,5}D)?$",
+          "description": "ISO-8601 period such as P10Y. Required unless endAction is KEEP."
+        },
+        "endAction": {
+          "type": "string",
+          "enum": [
+            "REVIEW",
+            "KEEP"
+          ],
+          "description": "REVIEW: the document is due for review when the period ends. KEEP: it is kept permanently."
+        }
+      },
+      "if": {
+        "properties": {
+          "endAction": {
+            "const": "REVIEW"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "period"
+        ]
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "METADATA_DATE",
+            "DOSSIER_CLOSED",
+            "EVENT"
+          ],
+          "description": "METADATA_DATE: the date in a field of the document. DOSSIER_CLOSED: the day every dossier holding the document was closed. EVENT: an event recorded on the document or on a dossier holding it."
+        },
+        "field": {
+          "$ref": "#/$defs/key"
+        },
+        "event": {
+          "$ref": "#/$defs/key"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "METADATA_DATE"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "field"
+            ]
+          },
+          "else": {
+            "properties": {
+              "field": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "EVENT"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "event"
+            ]
+          },
+          "else": {
+            "properties": {
+              "event": false
+            }
+          }
+        }
+      ]
+    }
+  },
+  "title": "retention definition"
+}

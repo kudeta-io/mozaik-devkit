@@ -34,6 +34,7 @@
   "secrets": "modules/secrets.schema.json",
   "integrations": "modules/integrations.schema.json",
   "epost": "modules/epost.schema.json",
+  "retention": "modules/retention.schema.json",
   "toolPolicy": "modules/tool-policy.schema.json",
   "notificationPolicy": "modules/notification-policy.schema.json",
   "authorization": "modules/authorization.schema.json",

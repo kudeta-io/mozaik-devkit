@@ -251,6 +251,11 @@
           "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
           "description": "Directory of individual definition JSON objects, relative to this module."
         },
+        "retention": {
+          "type": "string",
+          "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
+          "description": "Directory of individual definition JSON objects, relative to this module."
+        },
         "toolPolicy": {
           "type": "string",
           "pattern": "^src/(?!.*\\.\\.)(?!.*\\\\).+",
