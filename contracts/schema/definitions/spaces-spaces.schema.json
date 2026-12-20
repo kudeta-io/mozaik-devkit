@@ -209,7 +209,8 @@
                                                     "agents",
                                                     "epost",
                                                     "process-tasks",
-                                                    "retention"
+                                                    "retention",
+                                                    "privacy"
                                                   ]
                                                 },
                                                 "viewKey": {
@@ -426,7 +427,8 @@
                                           "agents",
                                           "epost",
                                           "process-tasks",
-                                          "retention"
+                                          "retention",
+                                          "privacy"
                                         ]
                                       },
                                       "viewKey": {
@@ -643,7 +645,8 @@
                                 "agents",
                                 "epost",
                                 "process-tasks",
-                                "retention"
+                                "retention",
+                                "privacy"
                               ]
                             },
                             "viewKey": {
@@ -860,7 +863,8 @@
                       "agents",
                       "epost",
                       "process-tasks",
-                      "retention"
+                      "retention",
+                      "privacy"
                     ]
                   },
                   "viewKey": {

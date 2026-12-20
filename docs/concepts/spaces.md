@@ -46,8 +46,9 @@ Exactly one `pins` node designates the insertion point for personal shortcuts.
 
 Registered destinations are `start-work`, `dashboard`, `inbox`, `search`, `views`,
 `favorites`, `documents`, `tasks`, `dossiers`, `cases`, `processes`, `entities`,
-`catalogs`, `agents`, `epost`, `process-tasks` and `retention` (documents due for review, their
-destruction and its register, for members who may approve it). `favorites` is the user's starred
+`catalogs`, `agents`, `epost`, `process-tasks`, `retention` (documents due for review, their
+destruction and its register, for members who may approve it) and `privacy` (privacy requests, for
+members with the `privacy` right). `favorites` is the user's starred
 documents and dossiers, distinct from pinned saved-view shortcuts.
 
 Personal organization is tenant/user/space scoped. Hidden items and positions

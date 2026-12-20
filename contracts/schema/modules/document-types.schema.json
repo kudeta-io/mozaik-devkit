@@ -28,6 +28,14 @@
             "type": "string",
             "maxLength": 1000
           },
+          "personalData": {
+            "type": "string",
+            "enum": [
+              "PERSONAL",
+              "SENSITIVE"
+            ],
+            "description": "PERSONAL: identifies or describes a person. SENSITIVE: personal data that needs special care, such as health, beliefs or a social insurance number. Only needed when the documents hold more than their fields say: a type inherits the strongest marking of its terms."
+          },
           "taxonomyNodeKey": {
             "$ref": "#/$defs/key",
             "deprecated": true,

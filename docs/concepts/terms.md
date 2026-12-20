@@ -34,6 +34,7 @@ Document-type `fields` reference term keys instead of redefining the field. This
 - `filterable`, `sortable`, `groupable`: whether views and search may filter, sort or group by the term.
 - `referenceKind: "entity"` with `referenceEntityTypeKey`: the value refers to a record of that [entity type](entity-types.md); `defaultInputWidget` (`entity-picker` or `text`) chooses the editor.
 - `requiresRefinement`: an extracted value must be resolved to an entity record before it counts; it needs an entity reference. A document type's field can override it.
+- `personalData`: `PERSONAL` when the value identifies or describes a person, `SENSITIVE` when it needs special care (health, beliefs, a social insurance number). The document panel shows it, and every document type that uses the term inherits it. It informs people; to restrict who sees the value, use an [authorization policy](authorization.md).
 
 **Keep the boundary clear.** A term is neither a stored value nor a form field assignment. Defining it does not extract it automatically; extraction and evidence mapping belong to the intake pipeline and document-type configuration. Use `enumValues` for a short fixed vocabulary and a list when labels, translations or an external lookup are needed.
 

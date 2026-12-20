@@ -37,7 +37,7 @@ The example reuses a metadata term and assigns a default taxonomy category. Furt
 
 ## Fields
 
-- `fields`: the metadata of this type. Each entry references a [term](terms.md) by `termKey` and may set `required`, an entity reference (`referenceKind: "entity"`, `referenceEntityTypeKey`, `defaultInputWidget: "entity-picker"`), `requiresRefinement` (the value must be resolved to an entity; needs `referenceEntityTypeKey`), `derivedFromEntityRole`/`derivedFromEntityAttribute` (fill the field from a resolved entity role) and `evidenceMappings` (copy a value from deterministic evidence such as a Swiss QR bill).
+- `fields`: the metadata of this type. Each entry references a [term](terms.md) by `termKey` and may set `required`, an entity reference (`referenceKind: "entity"`, `referenceEntityTypeKey`, `defaultInputWidget: "entity-picker"`), `requiresRefinement` (the value must be resolved to an entity; needs `referenceEntityTypeKey`), `derivedFromEntityRole`/`derivedFromEntityAttribute` (fill the field from a resolved entity role; a name entered by hand or imported links the entity in that role when exactly one active entity has it) and `evidenceMappings` (copy a value from deterministic evidence such as a Swiss QR bill).
 - `entityRoles`: the business parties a document of this type names, such as supplier and recipient. Each role has a `roleKey`, `label`, `entityTypeKey` or `allowedEntityTypeKeys`, `cardinality` (`SINGLE` or `MULTIPLE`), identifier hints (`candidateAttributes`, `strongIdentifierKeys`, `weakIdentifierKeys`), an `extractionHint` for the model, `disallowSameEntityAsRoleKeys`, `autoCreateOnNoMatch`, `manualCreateAllowed` and `requiredForActivation`.
 - `aiExtractionHints`: short instructions given to the model when it classifies or extracts metadata for this type.
 - `routingRules`: deterministic classification from a decoded QR code or barcode, before any model is asked. Each rule has a `key`, a `type` (`QR_JSON_PATH` with `jsonPath`/`equals`, `PREFIX`, `CONTAINS`, `REGISTRY_ID` or `SWISS_QR_BILL`) and an optional `confidence` (0–1).
@@ -46,6 +46,7 @@ The example reuses a metadata term and assigns a default taxonomy category. Furt
 - `processingCapabilities.requiresTableExtraction`: text preparation must produce real table cells for this type.
 - `secondaryWorkflowProcessKey`: a [BPMN](bpmn-definitions.md) process key a custom intake workflow can look up (action `platform.file.resolveSecondaryWorkflow`) to continue after classification; it must be a deployed process. The standard pipelines do not start it.
 - `display`: `iconColor`, `documentNameTemplate` (calculated names from metadata tokens such as `{{document_date}}`), `fallbackMode` (`original_name` or `file_id`) and `metadataLayout`.
+- `personalData`: `PERSONAL` or `SENSITIVE`, for a type whose documents hold more personal data than its fields say. Otherwise leave it out: a type takes the strongest marking of its [terms](terms.md).
 - `icon`, `status`, `description`: appearance, `ACTIVE`/`INACTIVE`, help text.
 
 An entity role and a field derived from it, as an example:

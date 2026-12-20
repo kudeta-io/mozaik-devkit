@@ -46,6 +46,11 @@ below, never as a bucket for arbitrary application flags, credentials or live ru
   hold personal data (the screen context, proposed and final goals and the prompt sent) is kept.
   After that it is cleared; the audit entries, which hold no goal text, stay. Without it the
   platform default (90 days) applies.
+- `personalData.privacyRequestAnswerDays` (1–365): how long there is to answer a privacy request,
+  from the day it was received. Default 30. Whoever opens a request can set another date.
+- `personalData.privacyRequestRetentionDays` (1–3650): how long a closed privacy request still
+  names the person. After that its number, dates and outcome stay; the name, the search terms, the
+  notes and the list of documents are removed. Default 365.
 
 **Example schema:** [Tenant settings](../../contracts/schema/tenant-settings.schema.json).
 

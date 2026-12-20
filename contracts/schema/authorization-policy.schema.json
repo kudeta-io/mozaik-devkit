@@ -73,7 +73,9 @@
             "metadataField",
             "documentType",
             "taxonomyNode",
-            "retention"
+            "retention",
+            "audit",
+            "privacy"
           ]
         },
         "key": {

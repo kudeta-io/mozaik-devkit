@@ -69,6 +69,14 @@
     "requiresRefinement": {
       "type": "boolean"
     },
+    "personalData": {
+      "type": "string",
+      "enum": [
+        "PERSONAL",
+        "SENSITIVE"
+      ],
+      "description": "PERSONAL: identifies or describes a person. SENSITIVE: personal data that needs special care, such as health, beliefs or a social insurance number. Shown with the field, and document types that use the term inherit it."
+    },
     "$order": {
       "type": "integer",
       "minimum": 0,
