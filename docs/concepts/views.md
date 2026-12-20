@@ -147,6 +147,12 @@ searchable after activation. Taxonomy facets present that hierarchy as
 expandable branches, and selecting a branch filters rows and facet counts on the
 server.
 
+Grouping by `taxonomy_node_ids` opens one column per level: the top categories
+first, then the subcategories of the opened one until the branch ends. The next
+`groupBy` entry follows the last level of that branch. A category counts every
+document in its branch once; documents filed directly on a category that also has
+subcategories are listed as "Directly in" that category.
+
 For example, author a `business-documents` root and a separate
 `technical-resources` root, then expose two saved views and point ordinary menu
 search at the business view. The unrestricted search still searches all
