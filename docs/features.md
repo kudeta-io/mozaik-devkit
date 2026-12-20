@@ -172,10 +172,10 @@ Once a document's type is known, run the steps that type needs: data extraction,
 
 ### Retention periods and legal holds
 
-Documents that cannot be deleted before the period set by law or contract has ended, starting from a date, a closed dossier or a recorded event, and a legal hold that freezes any document.
+Documents that cannot be deleted before the period set by law or contract has ended, starting from a date, a closed dossier or a recorded event, a legal hold that freezes any document, and an approved destruction that leaves a proof.
 
 - **Concepts:** [Retention](concepts/retention.md), [Document types](concepts/document-types.md), [Authorization](concepts/authorization.md)
-- **Limits:** A document whose period has ended is listed for review and stays protected: destruction with approval is not available yet.
+- **Limits:** Nothing is destroyed automatically: a member approves each destruction. It does not reach copies outside Mozaik, documents and conversations that quote the document, or backups.
 
 ## Organize and find documents
 

@@ -173,7 +173,8 @@
                                                 "catalogs",
                                                 "agents",
                                                 "epost",
-                                                "process-tasks"
+                                                "process-tasks",
+                                                "retention"
                                               ]
                                             },
                                             "viewKey": {
@@ -402,7 +403,8 @@
                                       "catalogs",
                                       "agents",
                                       "epost",
-                                      "process-tasks"
+                                      "process-tasks",
+                                      "retention"
                                     ]
                                   },
                                   "viewKey": {
@@ -631,7 +633,8 @@
                             "catalogs",
                             "agents",
                             "epost",
-                            "process-tasks"
+                            "process-tasks",
+                            "retention"
                           ]
                         },
                         "viewKey": {
@@ -860,7 +863,8 @@
                   "catalogs",
                   "agents",
                   "epost",
-                  "process-tasks"
+                  "process-tasks",
+                  "retention"
                 ]
               },
               "viewKey": {
