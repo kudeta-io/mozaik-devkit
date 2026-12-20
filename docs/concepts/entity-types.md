@@ -29,9 +29,43 @@ Attributes define field meaning and type; display and identifier roles help the 
 }
 ```
 
+## Abstract types and parents
+
+Use an abstract type when one reference should accept several types: a client is a person or a company.
+
+```json
+{
+  "key": "party",
+  "label": "Party",
+  "abstract": true,
+  "attributes": [
+    { "key": "name", "label": "Name", "valueType": "TEXT", "required": true, "displayRole": "PRIMARY_NAME" }
+  ]
+}
+```
+
+```json
+{
+  "key": "company",
+  "label": "Company",
+  "parentEntityTypeKey": "party",
+  "attributes": [
+    { "key": "vat_number", "label": "VAT number", "valueType": "IDENTIFIER", "identifierRole": "STRONG" }
+  ]
+}
+```
+
+- A type has the attributes of its parent and adds its own. It cannot define an attribute of its parent again. Its display attribute is the parent's unless it sets its own. With a parent, `attributes` may be empty.
+- An abstract type has no records: nobody can create, import or seed one. It sets no `identityAttributes` and no `tableMapping`, and at least one type below it must not be abstract.
+- Only an abstract type can be a parent. It may have a parent itself.
+- Naming an abstract type means every type below it. This applies to document type `entityRoles`, relationship types, catalogs, forms, knowledge bases, document template bindings and the `entity_type` filter of a view. When a detected party could be of several types, the reviewer chooses the type of a new record.
+- Giving an existing type a parent does not change its records or links.
+
 ## Fields
 
-- `attributes` (at least one): each has `key` (lower case, digits, `.`, `_` and `-`: `end-date`, not `endDate`, unlike case data and form fields), `label` and `valueType` (`TEXT`, `TEXTAREA`, `EMAIL`, `PHONE`, `IDENTIFIER`, `NUMBER`, `DECIMAL`, `DATE`, `BOOLEAN` or `SELECT`), and optionally:
+- `abstract`, `parentEntityTypeKey`: see [Abstract types and parents](#abstract-types-and-parents).
+
+- `attributes` (at least one, unless the type has a parent): each has `key` (lower case, digits, `.`, `_` and `-`: `end-date`, not `endDate`, unlike case data and form fields), `label` and `valueType` (`TEXT`, `TEXTAREA`, `EMAIL`, `PHONE`, `IDENTIFIER`, `NUMBER`, `DECIMAL`, `DATE`, `BOOLEAN` or `SELECT`), and optionally:
   - `displayRole`: `PRIMARY_NAME`, `SECONDARY_NAME`, `ALIAS_NAME` or `NONE`.
   - `identifierRole`: `STRONG` (such as a VAT number or IBAN: enough to match a record), `WEAK` (such as an email: supports a match) or `NONE`.
   - `normalizer`: how values are compared: `FREE_TEXT` (default), `PERSON_OR_ORG_NAME`, `EMAIL`, `PHONE`, `IBAN`, `VAT_NUMBER`, `REGISTRATION_NUMBER`, `POSTAL_ADDRESS` or `GENERIC_IDENTIFIER`.

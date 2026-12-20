@@ -37,7 +37,7 @@ The example reuses a metadata term and assigns a default taxonomy category. Furt
 
 ## Fields
 
-- `fields`: the metadata of this type. Each entry references a [term](terms.md) by `termKey` and may set `required`, an entity reference (`referenceKind: "entity"`, `referenceEntityTypeKey`, `defaultInputWidget: "entity-picker"`), `requiresRefinement` (the value must be resolved to an entity; needs `referenceEntityTypeKey`), `derivedFromEntityRole`/`derivedFromEntityAttribute` (fill the field from a resolved entity role; a name entered by hand or imported links the entity in that role when exactly one active entity has it) and `evidenceMappings` (copy a value from deterministic evidence such as a Swiss QR bill).
+- `fields`: the metadata of this type. Each entry references a [term](terms.md) by `termKey` and may set `required`, an entity reference (`referenceKind: "entity"`, `referenceEntityTypeKey`, `defaultInputWidget: "entity-picker"`), `requiresRefinement` (the value must be an entity record, see [below](#values-that-must-be-a-record); needs `referenceEntityTypeKey`), `derivedFromEntityRole`/`derivedFromEntityAttribute` (fill the field from a resolved entity role; a name entered by hand or imported links the entity in that role when exactly one active entity has it) and `evidenceMappings` (copy a value from deterministic evidence such as a Swiss QR bill).
 - `entityRoles`: the business parties a document of this type names, such as supplier and recipient. Each role has a `roleKey`, `label`, `entityTypeKey` or `allowedEntityTypeKeys`, `cardinality` (`SINGLE` or `MULTIPLE`), identifier hints (`candidateAttributes`, `strongIdentifierKeys`, `weakIdentifierKeys`), an `extractionHint` for the model, `disallowSameEntityAsRoleKeys`, `autoCreateOnNoMatch`, `manualCreateAllowed` and `requiredForActivation`.
 - `aiExtractionHints`: short instructions given to the model when it classifies or extracts metadata for this type.
 - `routingRules`: deterministic classification from a decoded QR code or barcode, before any model is asked. Each rule has a `key`, a `type` (`QR_JSON_PATH` with `jsonPath`/`equals`, `PREFIX`, `CONTAINS`, `REGISTRY_ID` or `SWISS_QR_BILL`) and an optional `confidence` (0–1).
@@ -75,6 +75,18 @@ An entity role and a field derived from it, as an example:
   ]
 }
 ```
+
+### Values that must be a record
+
+A field with `requiresRefinement` and a `derivedFromEntityRole` that shows the entity's name holds the name of a record, not free text:
+
+- People choose the record in a picker that searches the types of the role, and create one there unless the role sets `manualCreateAllowed: false` (creating needs the right to manage entities). A type that requires more than its name is created under Entities instead.
+- A name a person sends that no record has is refused (`METADATA_ENTITY_UNKNOWN`), as is one that several records share until one is chosen (`METADATA_ENTITY_AMBIGUOUS`; the API takes the record in `entities`, by field key). A value the document already has never blocks another change.
+- A name from extraction, an import or a workflow is kept, and waits in entity review when it does not match. This review does not stop the workflow.
+- The choice replaces the entity linked in a `SINGLE` role, and emptying the field removes the link. The field follows the record: renaming or merging the entity renames the value, also one an import or a source supplied, as long as it still carries the former name.
+- A value with no record behind it is shown as not linked.
+
+Without `derivedFromEntityRole` there is no role to link the record in, so the value stays plain text.
 
 ## Appearance
 

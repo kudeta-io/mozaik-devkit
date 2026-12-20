@@ -20,6 +20,12 @@ type entityAttribute struct {
 	scale     *int
 }
 
+type entityType struct {
+	attributes        map[string]entityAttribute
+	parent, namespace string
+	abstract          bool
+}
+
 type seedRef struct {
 	file, typeKey, namespace string
 	attributes               map[string]any
@@ -53,11 +59,43 @@ func (r *run) collectEntityType(value any) {
 		attributes[name] = attribute
 	}
 	if r.entityTypes == nil {
-		r.entityTypes = map[string]map[string]entityAttribute{}
+		r.entityTypes = map[string]entityType{}
 	}
-	r.entityTypes[key] = attributes
+	collected := entityType{attributes: attributes, namespace: r.namespace}
+	collected.parent, _ = t["parentEntityTypeKey"].(string)
+	collected.abstract, _ = t["abstract"].(bool)
+	r.entityTypes[key] = collected
 	if r.namespace != "" && !strings.HasPrefix(key, r.namespace+".") {
-		r.entityTypes[r.namespace+"."+key] = attributes
+		r.entityTypes[r.namespace+"."+key] = collected
+	}
+}
+
+func (r *run) entityType(key, namespace string) (entityType, bool) {
+	found, ok := r.entityTypes[key]
+	if !ok && namespace != "" {
+		found, ok = r.entityTypes[namespace+"."+key]
+	}
+	return found, ok
+}
+
+// entityAttributes adds the attributes of the type's parents. It reports false when a parent is
+// not in this package: the attributes are then not all known.
+func (r *run) entityAttributes(t entityType) (map[string]entityAttribute, bool) {
+	all := map[string]entityAttribute{}
+	seen := map[string]bool{}
+	for {
+		for name, attribute := range t.attributes {
+			all[name] = attribute
+		}
+		if t.parent == "" || seen[t.parent] {
+			return all, true
+		}
+		seen[t.parent] = true
+		parent, ok := r.entityType(t.parent, t.namespace)
+		if !ok {
+			return nil, false
+		}
+		t = parent
 	}
 }
 
@@ -75,12 +113,17 @@ var emailText = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
 func (r *run) checkEntitySeeds() {
 	const stops = "; activation would stop halfway and leave the tenant in maintenance"
 	for _, seed := range r.entitySeeds {
-		attributes, ok := r.entityTypes[seed.typeKey]
-		if !ok && seed.namespace != "" {
-			attributes, ok = r.entityTypes[seed.namespace+"."+seed.typeKey]
-		}
+		seeded, ok := r.entityType(seed.typeKey, seed.namespace)
 		if !ok {
 			continue // a type of the tenant or of a module this package does not carry
+		}
+		if seeded.abstract {
+			r.add(seed.file, "/entityTypeKey", "entitySeed", "entity type "+seed.typeKey+" is abstract: name one of its concrete types"+stops)
+			continue
+		}
+		attributes, ok := r.entityAttributes(seeded)
+		if !ok {
+			continue
 		}
 		for name, value := range seed.attributes {
 			at := "/attributes/" + name

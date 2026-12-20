@@ -387,6 +387,27 @@ func TestEntitySeedValuesAreCheckedAgainstTheirType(t *testing.T) {
 	}
 }
 
+func TestEntitySeedsUseTheAttributesOfParentTypes(t *testing.T) {
+	r := &run{namespace: "base"}
+	r.collectEntityType(map[string]any{"key": "party", "abstract": true, "attributes": []any{
+		map[string]any{"key": "name", "valueType": "TEXT", "required": true}}})
+	r.collectEntityType(map[string]any{"key": "company", "parentEntityTypeKey": "party", "attributes": []any{
+		map[string]any{"key": "vat", "valueType": "IDENTIFIER"}}})
+	r.collectEntityType(map[string]any{"key": "other", "parentEntityTypeKey": "elsewhere.type", "attributes": []any{}})
+	r.collectEntitySeed("good.json", map[string]any{"entityTypeKey": "base.company", "attributes": map[string]any{"name": "A", "vat": "1"}})
+	r.collectEntitySeed("unnamed.json", map[string]any{"entityTypeKey": "company", "attributes": map[string]any{"vat": "1"}})
+	r.collectEntitySeed("abstract.json", map[string]any{"entityTypeKey": "party", "attributes": map[string]any{"name": "A"}})
+	r.collectEntitySeed("unknown-parent.json", map[string]any{"entityTypeKey": "other", "attributes": map[string]any{"name": "A"}})
+	r.checkEntitySeeds()
+	var got []string
+	for _, i := range r.issues {
+		got = append(got, i.File+i.Path)
+	}
+	if want := []string{"unnamed.json/attributes", "abstract.json/entityTypeKey"}; !reflect.DeepEqual(got, want) {
+		t.Fatal(got)
+	}
+}
+
 func TestADecisionTaskWithoutMappingsIsAWarning(t *testing.T) {
 	plan := func(mappings string) []byte {
 		return []byte(`<definitions xmlns="http://www.omg.org/spec/CMMN/20151109/MODEL" xmlns:flowable="http://flowable.org/cmmn">

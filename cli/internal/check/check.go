@@ -662,7 +662,7 @@ type run struct {
 	namespace string
 	// The module manifest's definitionNamespace: the one its identities must be qualified with.
 	definitionNamespace string
-	entityTypes         map[string]map[string]entityAttribute
+	entityTypes         map[string]entityType
 	entitySeeds         []seedRef
 	// What the tenant rules that span the package need (tenantrules.go).
 	connectionKeys    map[string]bool

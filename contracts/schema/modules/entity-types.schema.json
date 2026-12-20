@@ -12,9 +12,19 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["key", "label", "attributes"],
+        "if": {"required": ["parentEntityTypeKey"]},
+        "else": {"properties": {"attributes": {"minItems": 1}}},
         "properties": {
           "key": {"$ref": "#/$defs/key"},
           "label": {"$ref": "#/$defs/label"},
+          "abstract": {
+            "type": "boolean",
+            "description": "Groups the types that name it as their parent. It has no records of its own; a reference to it accepts every type below it."
+          },
+          "parentEntityTypeKey": {
+            "$ref": "#/$defs/key",
+            "description": "The abstract type this type belongs to. The type has the attributes of its parent and adds its own."
+          },
           "status": {"type": "string", "enum": ["ACTIVE", "INACTIVE"]},
           "aliasesSupported": {"type": "boolean"},
           "documentLinksSupported": {"type": "boolean"},
@@ -126,7 +136,6 @@
           },
           "attributes": {
             "type": "array",
-            "minItems": 1,
             "items": {
               "type": "object",
               "additionalProperties": false,
