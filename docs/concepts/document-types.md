@@ -88,6 +88,10 @@ A field with `requiresRefinement` and a `derivedFromEntityRole` that shows the e
 
 Without `derivedFromEntityRole` there is no role to link the record in, so the value stays plain text.
 
+### Choosing a record without requiring one
+
+A field with `referenceKind: "entity"`, a `referenceEntityTypeKey` and `defaultInputWidget: "entity-picker"` that does not need a record still gets the record picker: it searches the records of `referenceEntityTypeKey` (of the role's types when the field shows the name of a `derivedFromEntityRole`) and creates one there unless that role sets `manualCreateAllowed: false` (creating needs the right to manage entities). The field stores the chosen record's name, as text; no record is required, and a name from extraction, an import or a workflow is kept as it is. With `derivedFromEntityRole`, the name links the entity in that role when exactly one active entity has it. `defaultInputWidget: "text"` keeps a plain text box. A picker on a field derived from another attribute of the role (`derivedFromEntityAttribute` other than the name) is ignored.
+
 ## Appearance
 
 A document type has its own visual identity, independent of taxonomy nodes and workflow status. Set the top-level `icon` to a key from the [icon catalog](../../catalogs/icons.json) and `display.iconColor` to a hexadecimal color (`#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`). Omit either for the application fallback; malformed colors are rejected. Do not put SVG or CSS in these fields. When editing appearance, keep the other `display` settings. Use a coherent palette across related types; color identifies the type and must not suggest approval, error or lifecycle state.

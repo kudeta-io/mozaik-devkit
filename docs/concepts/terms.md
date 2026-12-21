@@ -32,7 +32,7 @@ Document-type `fields` reference term keys instead of redefining the field. This
 - `enumValues`: the allowed values of an `ENUM` term; any other value is rejected.
 - `listId`: the `id` of a [list](lists.md); the list must exist in the configuration. Today it does not supply the choices of document metadata (the document's field keeps `enumValues` only), so an `ENUM` term for documents needs its values in `enumValues`.
 - `filterable`, `sortable`, `groupable`: whether views and search may filter, sort or group by the term.
-- `referenceKind: "entity"` with `referenceEntityTypeKey`: the value refers to a record of that [entity type](entity-types.md); `defaultInputWidget` (`entity-picker` or `text`) chooses the editor.
+- `referenceKind: "entity"` with `referenceEntityTypeKey`: the value refers to a record of that [entity type](entity-types.md); `defaultInputWidget` (`entity-picker` or `text`) chooses the editor: `entity-picker` offers the records of that type, and the value stores the chosen record's name (see [document types](document-types.md#choosing-a-record-without-requiring-one)).
 - `requiresRefinement`: the value must be an entity record; it needs an entity reference. It takes effect on a document type's field that shows the name of an entity role (`derivedFromEntityRole`), see [document types](document-types.md#values-that-must-be-a-record). A document type's field can override it.
 - `personalData`: `PERSONAL` when the value identifies or describes a person, `SENSITIVE` when it needs special care (health, beliefs, a social insurance number). The document panel shows it, and every document type that uses the term inherits it. It informs people; to restrict who sees the value, use an [authorization policy](authorization.md).
 
