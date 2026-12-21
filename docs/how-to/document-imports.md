@@ -49,12 +49,20 @@ skipped.
 | `dossierKeys` | Dossiers to file the document in, by key: one `dossiers.json` declares or one the tenant has. Short for `relations.dossierKeys`; `relations` also takes `dossierIds` and `caseIds`. |
 | `entities` | `[{"entityId", "role"}]`: entities the document is linked to. |
 | `access` | `[{"groupKey", "permission"}]`, permission `READ`, `WRITE`, `DELETE` or `SHARE`: replaces the document's grants. |
-| `original` | `createdAt`, `createdBy`, `modifiedAt`, `modifiedBy` (`{"id", "name"}` of the source) and `url`. |
-| `history` | Events from the source: `at`, `actor`, `action`, `detail`. Kept beside the tenant's own audit, which records the import. |
+| `original` | `createdAt`, `createdBy`, `modifiedAt`, `modifiedBy` (each an actor, below) and `url`. |
+| `history` | Events from the source: `at`, `actor` (an actor, below), `action`, `detail`. Kept beside the tenant's own audit, which records the import. |
 | `stages` | Which ingestion stages run (below). Defaults to the set's `stages`. |
 
+An **actor** (a version's `author`, `createdBy`, `modifiedBy`, a history event's `actor`) is the
+user or system of the source as an object, `{"id": "u-17", "name": "A. Muster"}`, never a plain
+text: `"author": "A. Muster"` is refused. Dates (`createdAt`, `modifiedAt`, `at`) are ISO 8601
+texts with an offset, such as `"2019-03-02T10:00:00Z"`.
+
 The CLI computes each version's checksum, size and media type (from the extension, or
-`mimeType`). Every other field goes to the tenant as written; the tenant checks it.
+`mimeType`). Every other field goes to the tenant as written; the tenant checks it. A field of the
+wrong shape makes the tenant refuse the whole call with HTTP 400 `INVALID_REQUEST_BODY`, naming
+the field by its place in the request (`items[3].versions[0].original.author`); `mozaik seed` and
+`mozaik documents import` add the document's id and line.
 
 `dossiers.json` lists dossiers the import creates when the tenant has none with that key; one it
 already has is left as it is:
@@ -112,7 +120,8 @@ sent. Content the tenant already holds is never sent again, so an interrupted ru
 `mozaik seed --dry-run` prints one line per set: `+` import, `~` import again (changed), `>`
 finish an interrupted import, `unchanged`, or `skipped` (mode `once`). `--json` adds `documents`,
 each with its `action`, `importKey` and, once applied, the `import`. `mozaik validate --local`
-checks every set offline: the folder and its files, the fields, unique ids, and that the package
+checks every set offline: the folder and its files, the fields and their shapes (an actor is an
+object, a list is a list), unique ids, and that the package
 declares each document type, dossier type and taxonomy node it names.
 
 ## Migrate documents

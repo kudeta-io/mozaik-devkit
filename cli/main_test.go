@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -248,6 +249,37 @@ func TestValidateChecksLocallyAndAsksTheTenantOnlyWhenConnected(t *testing.T) {
 	os.WriteFile("configurations/default/package-manifest.json", []byte("{}"), 0o644)
 	if err := a.run([]string{"validate"}); err == nil || !strings.Contains(err.Error(), "local check found") || r.validated != 3 {
 		t.Fatal("the tenant is not asked when the local check fails", err, r.validated)
+	}
+}
+
+func TestCommandsWithoutArgumentsRefuseAPathInsteadOfIgnoringIt(t *testing.T) {
+	a, out, _, r := harness(t)
+	project := filepath.Join(t.TempDir(), "example")
+	a.run([]string{"init", project})
+	testkit.Copy(t, filepath.Join(testkit.Devkit(), "examples/scheduled-maintenance-package"), filepath.Join(project, "configurations/default"))
+	in(t, project)
+	for _, c := range []struct {
+		args []string
+		says string
+	}{
+		{[]string{"validate", "--local", "some/other/package"}, "validate takes no path"},
+		{[]string{"validate", "some/other/package", "--local"}, "--config NAME validate"},
+		{[]string{"status", "extra"}, "status takes no arguments"},
+		{[]string{"push", "extra"}, "push takes no arguments"},
+		{[]string{"tenant", "login", "acme"}, "name the tenant with --tenant"},
+		{[]string{"kit", "install", "elsewhere"}, "kit install takes no arguments"},
+	} {
+		err := a.run(c.args)
+		var usage usageError
+		if !errors.As(err, &usage) || !strings.Contains(err.Error(), c.says) {
+			t.Fatal(c.args, err)
+		}
+	}
+	if r.validated != 0 || strings.Contains(out.String(), "passed") {
+		t.Fatal("a refused command checked nothing", r.validated, out.String())
+	}
+	if err := a.run([]string{"validate", "--local"}); err != nil {
+		t.Fatal(err)
 	}
 }
 

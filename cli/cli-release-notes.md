@@ -64,6 +64,11 @@ after the datasets; a set whose content was imported is unchanged, and content t
 never sent twice. `mozaik documents import FOLDER --system NAME` imports such a folder from
 another system, keeping its ids. Document seeds in packages (`documentSeeds`) are gone.
 
+Fixed: `mozaik validate`, `status`, `push`, `tenant login|logout` and `kit install` refuse an
+argument they do not take instead of ignoring it. `mozaik validate some/other/package` used to
+check the package of `mozaik.json` and report it as passed; choose another configuration with
+`mozaik --config NAME validate`.
+
 Download the executable for your OS and CPU, check it against SHA256SUMS, and place it
 on your PATH as `mozaik` (`mozaik.exe` on Windows). The executables are statically linked
 and unsigned. Each build is reproducible from its source revision.

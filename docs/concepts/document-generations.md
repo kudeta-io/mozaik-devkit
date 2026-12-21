@@ -171,10 +171,12 @@ needs a working AI provider: there is no draft without one, and people cannot ty
 draft themselves (without a preparation run the generation stays `QUEUED` with an empty draft
 and every workspace action is disabled). A letter where "AI may help" but must also work
 without it is not a generation today: use a [document template](document-templates.md) filled
-from a form. The agent in a preparation graph must set `model` (or the node a
-`modelOverride`): `defaultAgentModel` does not apply to graph runs, and the run fails with
-`"model": "null"`. Without the provider key it fails with `GRAPH_EXECUTION_FAILED` and the
-provider's bare `Error code: 400`.
+from a form. The agent in a preparation graph uses the node's `modelOverride`, else its own
+`model`, else the tenant's `defaultAgentModel`, as in [agent graphs](agent-graphs.md); with
+none of them the run is refused before it starts with `AGENT_AI_CONFIGURATION_INVALID`. Without the tenant's own AI key (no `credentialRef`, or a secret it names
+that has no value) the preparation is refused before the graph starts with
+`AI_TENANT_CREDENTIAL_MISSING`; a key that goes missing while the graph runs fails the run with
+the same code, not `GRAPH_EXECUTION_FAILED`.
 
 **Who reviews.** Each `review` step creates one task, always assigned to the generation's owner
 (the person the generation was created for, `actorUserId` of `createForCase`). It cannot be

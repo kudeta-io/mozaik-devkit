@@ -32,6 +32,8 @@ type docTenant struct {
 	// items holds each import's documents and their status, as the tenant keeps them.
 	items  map[string]map[string]string
 	reject string // an externalId the tenant refuses
+	// declareError is returned by the next declaration instead of its result.
+	declareError error
 }
 
 func (d *docTenant) DocumentImportBegin(r tenant.DocumentImportBegin) (tenant.DocumentImportStatus, error) {
@@ -57,6 +59,10 @@ func (d *docTenant) DocumentImports(prefix string, _ int) ([]tenant.DocumentImpo
 }
 
 func (d *docTenant) DocumentImportDeclare(id string, r tenant.DocumentImportDeclare) (tenant.DocumentImportDeclared, error) {
+	if err := d.declareError; err != nil {
+		d.declareError = nil
+		return tenant.DocumentImportDeclared{}, err
+	}
 	d.declared = append(d.declared, r)
 	var result tenant.DocumentImportDeclared
 	for _, item := range r.Items {
@@ -281,6 +287,44 @@ func TestSeedReportsDocumentsTheTenantRefuses(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "library/b (documents.jsonl line 3): IMPORT_TYPE_UNKNOWN /documentTypeKey no such type") ||
 		d.imports[0].Status != "OPEN" {
 		t.Fatal("a refused document stops the import before its commit", err, out.String())
+	}
+}
+
+func TestSeedNamesTheDocumentOfABatchTheTenantRefuses(t *testing.T) {
+	a, out, d := docHarness(t, "replace")
+	d.declareError = &tenant.Error{Status: 400, Message: "Declaring documents failed (HTTP 400): " +
+		"Field items[1].versions[0].original.author must be an object."}
+	err := a.run([]string{"seed", "v2", "--yes"})
+	if err == nil || !strings.Contains(err.Error(), "items[1].versions[0].original.author must be an object.\n"+
+		"  the document is library/b (documents.jsonl line 3)") {
+		t.Fatal("the refusal names the document by its id and line", err, out.String())
+	}
+}
+
+func TestValidateChecksTheShapeOfDocumentFields(t *testing.T) {
+	a, out, _ := docHarness(t, "replace")
+	os.WriteFile("data/library/documents.jsonl", []byte(
+		`{"file": "files/a.md", "original": {"createdBy": "Ana", "modifiedBy": {"id": "u-1", "mail": "x"}}, "metadata": []}`+"\n"+
+			`{"versions": [{"file": "files/b-1.md", "original": {"author": "Ana Muster", "label": 2}, "text": {"pages": [1]}}]}`+"\n"+
+			`{"file": "files/b-2.md", "history": [{"at": "2019-03-05T08:00:00Z", "actor": "B. Beispiel"}], "taxonomyKeys": "a"}`+"\n"+
+			`{"versions": [{"file": "files/b-1.md", "original": {"author": {"id": "u-1", "name": "Ana Muster"}}}], "original": {"createdBy": {"id": "u-1", "name": null}}}`+"\n"), 0o644)
+	err := a.run([]string{"validate", "--local"})
+	for _, want := range []string{
+		`line 1: metadata must be an object`,
+		`line 1: original.createdBy must be an object {"id", "name"}`,
+		`line 1: original.modifiedBy: unknown field mail (an actor has id, name)`,
+		`line 2: versions[0].original.author must be an object {"id", "name"}`,
+		`line 2: versions[0].original.label must be a text`,
+		`line 2: versions[0].text.pages[0] must be a text`,
+		`line 3: taxonomyKeys must be a list`,
+		`line 3: history[0].actor must be an object {"id", "name"}`,
+	} {
+		if err == nil || !strings.Contains(out.String(), want) {
+			t.Fatal(want, err, out.String())
+		}
+	}
+	if strings.Contains(out.String(), "line 4") {
+		t.Fatal("an author given as {id, name} is valid", out.String())
 	}
 }
 

@@ -11,7 +11,9 @@ import (
 	"mime"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -254,6 +256,7 @@ func (d documentSet) item(raw map[string]any, idPrefix string, known *check.Repo
 			problems = append(problems, "unknown field "+k)
 		}
 	}
+	problems = append(problems, itemShapeProblems(raw)...)
 	var versions []map[string]any
 	if file, ok := raw["file"].(string); ok {
 		if _, both := raw["versions"]; both {
@@ -291,6 +294,7 @@ func (d documentSet) item(raw map[string]any, idPrefix string, known *check.Repo
 				problems = append(problems, fmt.Sprintf("versions[%d]: unknown field %s", i, k))
 			}
 		}
+		problems = append(problems, versionShapeProblems(fmt.Sprintf("versions[%d].", i), v)...)
 		file, _ := v["file"].(string)
 		if file == "" || filepath.IsAbs(file) || strings.HasPrefix(file, "/") || strings.Contains(file, "..") {
 			problems = append(problems, fmt.Sprintf("versions[%d]: file must name a file inside the folder", i))
@@ -362,6 +366,128 @@ func (d documentSet) item(raw map[string]any, idPrefix string, known *check.Repo
 		}
 	}
 	return out, problems
+}
+
+// The JSON kinds of a document line's fields, as the tenant reads them; a field of the wrong kind
+// would make the tenant refuse the whole batch of documents it is declared in.
+const (
+	kindText    = "a text"
+	kindObject  = "an object"
+	kindList    = "a list"
+	kindActor   = `an object {"id", "name"}`
+	actorFields = "id, name"
+)
+
+var itemFieldKinds = map[string]string{"externalId": kindText, "file": kindText, "versions": kindList,
+	"name": kindText, "mimeType": kindText, "folderId": kindText, "documentTypeKey": kindText,
+	"metadata": kindObject, "taxonomyKeys": kindList, "dossierKeys": kindList, "original": kindObject,
+	"history": kindList, "entities": kindList, "relations": kindObject, "access": kindList, "stages": kindObject}
+
+// itemShapeProblems checks the kinds of a document's fields, its original and its history.
+func itemShapeProblems(raw map[string]any) []string {
+	var problems []string
+	for _, k := range sortedKeys(raw) {
+		if kind, known := itemFieldKinds[k]; known && !isKind(raw[k], kind) {
+			problems = append(problems, k+" must be "+kind)
+		}
+	}
+	if original, ok := raw["original"].(map[string]any); ok {
+		problems = append(problems, fieldKinds("original.", original, map[string]string{
+			"createdAt": kindText, "createdBy": kindActor, "modifiedAt": kindText, "modifiedBy": kindActor, "url": kindText})...)
+	}
+	if history, ok := raw["history"].([]any); ok {
+		for i, e := range history {
+			event, ok := e.(map[string]any)
+			if !ok {
+				problems = append(problems, fmt.Sprintf("history[%d] must be an object", i))
+				continue
+			}
+			problems = append(problems, fieldKinds(fmt.Sprintf("history[%d].", i), event, map[string]string{
+				"at": kindText, "actor": kindActor, "action": kindText, "detail": kindText})...)
+		}
+	}
+	for _, list := range []string{"entities", "access"} {
+		if entries, ok := raw[list].([]any); ok {
+			for i, e := range entries {
+				if _, ok := e.(map[string]any); !ok {
+					problems = append(problems, fmt.Sprintf("%s[%d] must be an object", list, i))
+				}
+			}
+		}
+	}
+	return problems
+}
+
+// versionShapeProblems checks a version's original and text.
+func versionShapeProblems(at string, v map[string]any) []string {
+	problems := fieldKinds(at, v, map[string]string{"file": kindText, "mimeType": kindText, "name": kindText,
+		"original": kindObject, "text": kindObject})
+	if original, ok := v["original"].(map[string]any); ok {
+		problems = append(problems, fieldKinds(at+"original.", original, map[string]string{
+			"createdAt": kindText, "author": kindActor, "label": kindText, "comment": kindText})...)
+	}
+	if text, ok := v["text"].(map[string]any); ok {
+		problems = append(problems, fieldKinds(at+"text.", text, map[string]string{"language": kindText, "pages": kindList})...)
+		if pages, ok := text["pages"].([]any); ok {
+			for i, page := range pages {
+				if _, ok := page.(string); !ok {
+					problems = append(problems, fmt.Sprintf("%stext.pages[%d] must be a text", at, i))
+				}
+			}
+		}
+	}
+	return problems
+}
+
+// fieldKinds checks the fields of an object that kinds names; null stands for a missing field.
+func fieldKinds(at string, object map[string]any, kinds map[string]string) []string {
+	var problems []string
+	for _, k := range sortedKeys(object) {
+		kind, known := kinds[k]
+		if !known {
+			continue
+		}
+		if !isKind(object[k], kind) {
+			problems = append(problems, at+k+" must be "+kind)
+			continue
+		}
+		if actor, ok := object[k].(map[string]any); ok && kind == kindActor {
+			for _, f := range sortedKeys(actor) {
+				if f != "id" && f != "name" {
+					problems = append(problems, fmt.Sprintf("%s%s: unknown field %s (an actor has %s)", at, k, f, actorFields))
+				} else if !isKind(actor[f], kindText) {
+					problems = append(problems, at+k+"."+f+" must be a text")
+				}
+			}
+		}
+	}
+	return problems
+}
+
+func isKind(value any, kind string) bool {
+	if value == nil {
+		return true
+	}
+	switch kind {
+	case kindText:
+		_, ok := value.(string)
+		return ok
+	case kindList:
+		_, ok := value.([]any)
+		return ok
+	default:
+		_, ok := value.(map[string]any)
+		return ok
+	}
+}
+
+func sortedKeys(object map[string]any) []string {
+	keys := make([]string, 0, len(object))
+	for k := range object {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 // mediaType guesses a file's media type from its extension.
@@ -554,7 +680,7 @@ func (a app) declareDocuments(client tenant.DocumentImports, importID string, p 
 		var uploads []upload
 		result, err := client.DocumentImportDeclare(importID, request)
 		if err != nil {
-			return err
+			return namedDeclareError(err, items[start:end])
 		}
 		for _, r := range result.Items {
 			if r.Status == "REJECTED" {
@@ -593,6 +719,29 @@ func (a app) declareDocuments(client tenant.DocumentImports, importID string, p 
 		fmt.Fprintf(a.err, "documents %s: sent %d file(s)\n", p.Set, sent)
 	}
 	return nil
+}
+
+// declaredItemIndex finds the item a refusal names by its place in the batch: "items[3].name".
+var declaredItemIndex = regexp.MustCompile(`\bitems\[(\d+)\]`)
+
+// namedDeclareError adds the document and its line to a refusal that names an item of the batch
+// by its index, as the tenant does for an item of the wrong shape.
+func namedDeclareError(err error, batch []documentItem) error {
+	var refused *tenant.Error
+	if !errors.As(err, &refused) {
+		return err
+	}
+	m := declaredItemIndex.FindStringSubmatch(refused.Message)
+	if m == nil {
+		return err
+	}
+	i, convErr := strconv.Atoi(m[1])
+	if convErr != nil || i >= len(batch) {
+		return err
+	}
+	named := *refused
+	named.Message = fmt.Sprintf("%s\n  the document is %s (%s line %d)", refused.Message, batch[i].externalID, documentsFile, batch[i].line)
+	return &named
 }
 
 type upload struct {

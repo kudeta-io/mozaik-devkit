@@ -185,6 +185,19 @@ func flags(fs *flag.FlagSet, args []string) ([]string, error) {
 	}
 }
 
+// optionsOnly parses the options of a command that takes no positional argument: an argument is
+// refused, never ignored, so a path typed after the command cannot pass for the one checked.
+func optionsOnly(fs *flag.FlagSet, args []string, refusal string) error {
+	positional, err := flags(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(positional) > 0 {
+		return usageError{refusal + " (got " + strings.Join(positional, " ") + ")"}
+	}
+	return nil
+}
+
 func newFlags(name, usage string, a app) *flag.FlagSet {
 	fs := flag.NewFlagSet("mozaik "+name, flag.ContinueOnError)
 	fs.SetOutput(a.err)
@@ -510,7 +523,7 @@ func (a app) validateCommand(args []string, config string) error {
 	local := fs.Bool("local", false, "Run only the local check")
 	// Before 0.2.0 the tenant's validation needed --server; it is the default now.
 	fs.Bool("server", false, "")
-	if _, err := flags(fs, args); err != nil {
+	if err := optionsOnly(fs, args, "validate takes no path: it checks the package of the configuration in mozaik.json; choose another configuration with mozaik --config NAME validate"); err != nil {
 		return err
 	}
 	p, k, err := a.prepare(config)
@@ -772,7 +785,7 @@ func (a app) tenantCommand(args []string, config string) error {
 		fs.BoolVar(&passwordStdin, "password-stdin", false, "Read the password of --username from standard input")
 		fs.StringVar(&clientID, "client-id", tenant.AutomationClientID, "Identity provider client of a --username sign-in")
 	}
-	if _, err := flags(fs, args[1:]); err != nil {
+	if err := optionsOnly(fs, args[1:], "tenant "+sub+" takes no arguments; name the tenant with --tenant"); err != nil {
 		return err
 	}
 	if (username != "") != passwordStdin {
@@ -881,7 +894,7 @@ func (a app) statusOrPush(command string, args []string, config string) error {
 	if command == "push" {
 		fs.StringVar(&from, "from", "", "Source configuration id")
 	}
-	if _, err := flags(fs, args); err != nil {
+	if err := optionsOnly(fs, args, command+" takes no arguments; choose another configuration with mozaik --config NAME "+command); err != nil {
 		return err
 	}
 	p, _, err := a.prepare(config)
@@ -1025,7 +1038,7 @@ func (a app) kitCommand(args []string, config string) error {
 	from := fs.String("contracts", "", "")
 	authoring := fs.String("authoring", "", "")
 	workspace := fs.String("workspace", "", "")
-	if _, err := flags(fs, args[1:]); err != nil {
+	if err := optionsOnly(fs, args[1:], "kit install takes no arguments; run it inside the project folder"); err != nil {
 		return err
 	}
 	if *workspace != "" || *from != "" {
