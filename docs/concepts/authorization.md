@@ -74,8 +74,8 @@ still needs its policy files; one with `"grants": []` is enough.
 
 A policy file holds `grants`. Each grant has an `effect` (`ALLOW` or `DENY`), one or more `subjects`, one or more `resources`, and either explicit `actions` or an `accessLevel`. An optional `id` names the grant and an optional `condition` restricts it.
 
-- **Subjects** have a `type` and a `key`: `tenantRole` (a membership role such as `OWNER`, `TENANT_ADMIN`, `ORG_MANAGER` or `USER`), `role` (a [business role](business-roles.md) key such as `office.accountant`, matching every member assigned that role directly or through a group; a membership role key such as `USER` is also matched against the member's tenant role. A namespaced key the package does not declare as a business role fails `mozaik validate` with `authorization.subject.businessRole.unknown`), `team`, `group` or `department` (an organization unit key, matching the unit's type; members of a unit nested in it count too), `agent`, `chatbot`, `workflow`, `schedule`, `integration`, `system`, or `alias` (a subject alias, expanded when the configuration is composed).
-- **Resources** have a `type` (`document`, `dataset`, `app`, `folder`, `dossier`, `view`, `dashboard`, `list`, `kvStore`, `decision`, `schedule`, `action`, `agent`, `chatbot`, `integration`, `secretDefinition`, `taskDefinition`, `workflowDefinition`, `tenantConfigModule`, `metadataField`, `documentType`, `taxonomyNode`, `retention`, `audit`, `privacy`) and either a `key` or `"scope": "tenant"` for every resource of that type. `appliesToChildren` extends a grant on a container, such as a folder, to the resources below it. Name a `dataset` or an `app` by its definition key (`bi.gold`); composition turns it into the runtime name, which is also accepted. A `dataset`, `app`, `metadataField`, `documentType` or `taxonomyNode` key that matches no definition in the package fails `mozaik validate` with `authorization.resource.unknown`. `metadataField`, `documentType` and `taxonomyNode` limit parts of a document: see [Metadata fields and classification](#metadata-fields-and-classification). `retention` decides who manages [retention](retention.md#who-manages-retention); it takes only `"scope": "tenant"`. `audit` with the action `read` decides who reads and exports the audit log; it takes only `"scope": "tenant"` too, and nobody may until a grant says so, tenant administrators included. `privacy` decides who works on privacy requests (`update`) and who approves an erasure (`approve`); it is tenant-wide and closed by default in the same way.
+- **Subjects** have a `type` and a `key`: `user` (an [organization](organization-seeds.md) person key), `tenantRole` (a membership role such as `OWNER`, `TENANT_ADMIN`, `ORG_MANAGER` or `USER`), `role` (a [business role](business-roles.md) key such as `office.accountant`, matching every member assigned that role directly or through a group; a membership role key such as `USER` is also matched against the member's tenant role. A namespaced key the package does not declare as a business role fails `mozaik validate` with `authorization.subject.businessRole.unknown`), `team`, `group` or `department` (an organization unit key, matching the unit's type; members of a unit nested in it count too), `agent`, `chatbot`, `workflow`, `schedule`, `integration`, `system`, or `alias` (a subject alias, expanded when the configuration is composed).
+- **Resources** have a `type` (`document`, `dataset`, `app`, `space`, `navigationItem`, `folder`, `dossier`, `view`, `dashboard`, `list`, `kvStore`, `decision`, `schedule`, `action`, `agent`, `chatbot`, `integration`, `secretDefinition`, `taskDefinition`, `workflowDefinition`, `tenantConfigModule`, `metadataField`, `documentType`, `taxonomyNode`, `retention`, `audit`, `privacy`) and either a `key` or `"scope": "tenant"` for every resource of that type. `appliesToChildren` extends a grant on a container, such as a folder, to the resources below it. Name a `dataset` or an `app` by its definition key (`bi.gold`); composition turns it into the runtime name, which is also accepted. A `dataset`, `app`, `metadataField`, `documentType` or `taxonomyNode` key that matches no definition in the package fails `mozaik validate` with `authorization.resource.unknown`. `metadataField`, `documentType` and `taxonomyNode` limit parts of a document: see [Metadata fields and classification](#metadata-fields-and-classification). `space` (a space key) and `navigationItem` (`<spaceKey>/<itemId>`, an item of that space's menu) decide who sees a space or a menu item: see [Access lists on spaces, menu items and apps](#access-lists-on-spaces-menu-items-and-apps); a key that matches no space or item of the package fails `mozaik validate` with `authorization.resource.unknown`. `retention` decides who manages [retention](retention.md#who-manages-retention); it takes only `"scope": "tenant"`. `audit` with the action `read` decides who reads and exports the audit log; it takes only `"scope": "tenant"` too, and nobody may until a grant says so, tenant administrators included. `privacy` decides who works on privacy requests (`update`) and who approves an erasure (`approve`); it is tenant-wide and closed by default in the same way.
 - **Actions** are `read`, `list`, `search`, `create`, `write`, `update`, `delete`, `share`, `admin`, `execute`, `approve`, `configure`, `download`, `upload`, `import`, `rotate`, `pause`, `resume` and `refresh`. `import` applies to a `dataset`: it lets the subjects load its tables (see [Datasets](datasets.md#who-may-query-and-import)).
 
 **Example file:** `src/authorization/policies/office-access.json`.
@@ -208,6 +208,38 @@ of a suggestion and an agent's classification are. The conditions of these grant
 the document's (`authorization.condition.resource.unsupported`), and an action other than those in
 the table is refused with `authorization.action.unsupported`.
 
+## Access lists on spaces, menu items and apps
+
+A space, any item of its navigation and an app can carry an inline `access` list of subjects
+(`user`, `team`, `group`, `department`, `role`, `tenantRole`, `alias`) instead of a grant in a
+policy file: see [Spaces](spaces.md#who-sees-a-space-and-its-menu) and [Apps](apps.md). Composition
+compiles each list into one grant of this policy, so one evaluator decides both:
+
+```json
+{
+  "id": "inline-access:navigationItem:finance/reports",
+  "effect": "ALLOW",
+  "subjects": [{ "type": "group", "key": "office.management" }],
+  "resources": [{ "type": "navigationItem", "key": "finance/reports" }],
+  "actions": ["read"]
+}
+```
+
+- A space becomes `space:<key>`, a menu item `navigationItem:<spaceKey>/<itemId>` and an app
+  `app:<key>`. Aliases are expanded as in policy files. A package without an authorization module
+  gets one from its lists.
+- Grant ids starting with `inline-access:` are reserved for these grants; a policy file that uses
+  one fails `mozaik validate` with `authorization.grant.id.reserved`. A list's subjects are checked
+  like a grant's: only member subject types, declared business roles and known aliases.
+- Once a list or a grant names a space, menu item or app, only the allowed subjects see it; a
+  `DENY` grant still wins, so a policy file can take one person or unit out of a list. Without
+  either, nothing changes. `OWNER` and `TENANT_ADMIN` always see every space, menu item and app;
+  `ORG_MANAGER` follows the lists.
+- Activation fails with `access.organizationKey.unknown`, listing the keys, when a list names a
+  person, team, group or department the tenant lacks and the package does not seed.
+- Hiding a space or a menu item protects nothing behind it: the target keeps its own grant
+  (`app`, `dashboard`, `dataset`, view visibility, documents).
+
 ## Access levels and subject aliases
 
 An access level names a reusable set of actions, so grants can say `"accessLevel": "viewer"` instead of repeating the list. A subject alias names a reusable set of subjects.
@@ -255,13 +287,14 @@ An access level names a reusable set of actions, so grants can say `"accessLevel
 }
 ```
 
-**Keep the boundary clear.** A visible space, a menu entry, an agent assignment or a knowledge base does not grant access; only grants and the platform's own ownership rules do. Do not invent subject types, resource types or action names, and do not assume an administrator automatically receives a policy-protected dashboard grant: name the roles explicitly. Test a policy as a user who should and one who should not have access.
+**Keep the boundary clear.** A visible space, a menu entry, an agent assignment or a knowledge base does not grant access; only grants and the platform's own ownership rules do. Restricting who sees a space or a menu entry does not protect what it opens either. Do not invent subject types, resource types or action names, and do not assume an administrator automatically receives a policy-protected dashboard grant: name the roles explicitly. Test a policy as a user who should and one who should not have access.
 
 Full contract: [authorization schema](../../contracts/schema/modules/authorization.schema.json).
 
 ## Connects to
 
-- [Organization seeds](organization-seeds.md) — `team` and `department` subjects name organization unit keys.
+- [Organization seeds](organization-seeds.md) — `team`, `group` and `department` subjects name organization unit keys, `user` subjects person keys.
+- [Spaces](spaces.md) and [Apps](apps.md) — inline `access` lists compile to `space`, `navigationItem` and `app` grants.
 - [Business roles](business-roles.md) — `role` subjects name business role keys; holders are assigned on the tenant.
 - [Dashboards](dashboards.md), [Views](views.md), [Agents](agents.md), [Task definitions](task-definitions.md) and [BPMN definitions](bpmn-definitions.md) — resources of type `dashboard`, `view`, `agent`, `taskDefinition` and `workflowDefinition` name these definitions by key.
 - [Decisions](decisions.md), [Lists](lists.md), [Key-value stores](key-value-stores.md), [Schedules](schedules.md), [Chatbots](chatbots.md), [Integrations](integrations.md) and [Secrets](secrets.md) — further resource types (`decision`, `list`, `kvStore`, `schedule`, `chatbot`, `integration`, `secretDefinition`).

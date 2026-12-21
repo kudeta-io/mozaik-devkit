@@ -44,9 +44,25 @@ has an app, `monthly_intake`, over a dataset's named query: its files under
 package (a space menu's `appKey`, an `app` grant) refer to the app by its definition `key`;
 composition turns it into the name.
 
-Every member sees an app until the [authorization](authorization.md) policy names it in an `app`
-grant (`read`); from then on only administrators and the granted subjects do. The data an app shows
-is protected separately by its datasets' `dataset` grants, so grant both. `files` lists
+Every member sees an app until it is restricted, either by an `access` list in its definition or
+by an `app` grant (`read`) in the [authorization](authorization.md) policy; from then on only
+owners, tenant administrators and the allowed subjects see and open it. The two are the same rule:
+composition turns the list into an `ALLOW read` grant on the app, and a `DENY` grant still wins.
+
+```json
+"access": [
+  { "type": "role", "key": "bi.controller" },
+  { "type": "department", "key": "office.finance" }
+]
+```
+
+Subjects are `user` (an organization person key), `team`, `group`, `department`, `role` (a
+business role), `tenantRole` or `alias`, as in a [space's list](spaces.md#who-sees-a-space-and-its-menu);
+activation fails with `access.organizationKey.unknown` when a person or unit key is neither on the
+tenant nor seeded by the package. The app's own grant is what counts: a space menu item that places
+the app can be hidden from more people, but it never lets anyone open the app, and opening the app
+from a space needs no access to that space. The data an app shows is protected separately by its
+datasets' `dataset` grants, so grant both. `files` lists
 every file, relative to `apps/<name>/`. Allowed types are html, js, mjs, css, json, svg, png, jpg,
 webp and woff2, at most 2 MB per file, 5 MB and 100 files in total. Markup and styles cannot refer
 to other origins: bundle every script, font and image. `apiVersion` is the host bridge the app was
@@ -282,8 +298,8 @@ the local check or its queries alone: say which screens nobody has seen yet.
 ## What activation does
 
 Activating the package replaces the tenant's apps with the ones in it: an app removed from the
-package disappears. Apps hold no tenant data. Who sees the app follows its `app` grant (every
-member when the policy names none); what the app shows is decided by the viewer's access to the
+package disappears. Apps hold no tenant data. Who sees the app follows its `access` list and its
+`app` grants (every member when neither names it); what the app shows is decided by the viewer's access to the
 datasets it queries.
 
 **Keep the boundary clear.** An app is presentation over data the viewer may already read. It is

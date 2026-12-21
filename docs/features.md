@@ -365,7 +365,7 @@ Portable procedures following the Agent Skills standard that several agents load
 
 ### Workspaces per business area
 
-A coherent area for the documents, cases, tasks, agents, views and services of one business area, with its own navigation.
+A coherent area for the documents, cases, tasks, agents, views and services of one business area, with its own navigation; the space and each menu item can be shown only to chosen people, units or roles.
 
 - **Concepts:** [Spaces](concepts/spaces.md), [Views](concepts/views.md), [Services](concepts/services.md), [Dashboards](concepts/dashboards.md)
 
@@ -426,7 +426,7 @@ Departments, teams, groups and people that tasks, queues and permissions refer t
 
 ### Who may see and do what
 
-Access levels and policies for the configuration's resources, and which agent tools are available and which need approval.
+Access levels and policies for the configuration's resources, access lists that show a space, a menu item or an app only to chosen people, units or roles, and which agent tools are available and which need approval.
 
 - **Concepts:** [Authorization](concepts/authorization.md), [Tool policy](concepts/tool-policy.md)
 - **Limits:** There is no grant for writing entities or catalog records; editors are tenant administrators.

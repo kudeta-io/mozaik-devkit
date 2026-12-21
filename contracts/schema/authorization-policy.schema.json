@@ -23,6 +23,7 @@
       "properties": {
         "type": {
           "enum": [
+            "user",
             "team",
             "group",
             "department",
@@ -54,6 +55,8 @@
             "document",
             "dataset",
             "app",
+            "space",
+            "navigationItem",
             "folder",
             "dossier",
             "view",

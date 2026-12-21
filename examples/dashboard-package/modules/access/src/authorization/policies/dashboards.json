@@ -1,12 +1,16 @@
 {
   "grants": [
     {
-      "id": "admins-read-dashboards",
+      "id": "managers-read-dashboards",
       "effect": "ALLOW",
       "subjects": [
         {
           "type": "tenantRole",
           "key": "TENANT_ADMIN"
+        },
+        {
+          "type": "tenantRole",
+          "key": "ORG_MANAGER"
         }
       ],
       "resources": [

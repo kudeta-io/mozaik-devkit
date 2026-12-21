@@ -8,6 +8,12 @@
         "id": "reports",
         "kind": "group",
         "label": "Reports",
+        "access": [
+          {
+            "type": "tenantRole",
+            "key": "ORG_MANAGER"
+          }
+        ],
         "children": [
           {
             "id": "overview",

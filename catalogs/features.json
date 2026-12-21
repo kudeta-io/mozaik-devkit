@@ -749,7 +749,7 @@
         {
           "id": "spaces",
           "title": "Workspaces per business area",
-          "outcome": "A coherent area for the documents, cases, tasks, agents, views and services of one business area, with its own navigation.",
+          "outcome": "A coherent area for the documents, cases, tasks, agents, views and services of one business area, with its own navigation; the space and each menu item can be shown only to chosen people, units or roles.",
           "concepts": [
             "spaces",
             "views",
@@ -860,7 +860,7 @@
         {
           "id": "permissions",
           "title": "Who may see and do what",
-          "outcome": "Access levels and policies for the configuration's resources, and which agent tools are available and which need approval.",
+          "outcome": "Access levels and policies for the configuration's resources, access lists that show a space, a menu item or an app only to chosen people, units or roles, and which agent tools are available and which need approval.",
           "concepts": [
             "authorization",
             "toolPolicy"
