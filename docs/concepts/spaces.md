@@ -46,7 +46,8 @@ Exactly one `pins` node designates the insertion point for personal shortcuts.
 
 Registered destinations are `start-work`, `dashboard`, `inbox`, `search`, `views`,
 `favorites`, `documents`, `tasks`, `dossiers`, `cases`, `processes`, `entities`,
-`catalogs`, `agents`, `epost`, `process-tasks`, `retention` (documents due for review, their
+`catalogs`, `agents`, `live-work` (cases, processes and agents at work and replays of past work, for
+owners and tenant administrators), `epost`, `process-tasks`, `retention` (documents due for review, their
 destruction and its register, for members who may approve it), `privacy` (privacy requests, for
 members with the `privacy` right) and `audit` (the audit log by document, member and period, with
 a CSV export, for members with the `audit` right). `favorites` is the user's starred
