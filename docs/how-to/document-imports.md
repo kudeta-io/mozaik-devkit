@@ -89,6 +89,9 @@ Stages: `split`, `thumbnail`, `language`, `text`, `classification`, `metadata`, 
 Override single stages next to the mode: `{"mode": "none", "rag": "run"}`. The tenant refuses a
 plan that cannot work, such as `classification: provided` without a type.
 
+The plan covers the ingestion of the document. A case that later runs one of these steps on the
+document, such as reading its entities, runs it whatever the plan says.
+
 ## Seed documents
 
 ```json

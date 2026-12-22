@@ -4084,6 +4084,13 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 10000
+                    },
+                    "path": {
+                      "type": "string",
+                      "pattern": "^/",
+                      "minLength": 2,
+                      "maxLength": 1000,
+                      "description": "JSON pointer to the part of the reviewed document this question is about. The review marks that place."
                     }
                   },
                   "allOf": [
@@ -4318,6 +4325,13 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 10000
+                    },
+                    "path": {
+                      "type": "string",
+                      "pattern": "^/",
+                      "minLength": 2,
+                      "maxLength": 1000,
+                      "description": "JSON pointer to the part of the reviewed document this question is about. The review marks that place."
                     }
                   },
                   "allOf": [

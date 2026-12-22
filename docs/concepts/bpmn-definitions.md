@@ -361,7 +361,9 @@ Question sets use `schemaVersion` 1 and a `questions` array. Each question has `
 options have a stable `id` and `label`, with optional `description`.
 `recommendedOptionId` must match an option. The UI offers custom text and never
 preselects the recommendation. Optional `explanation`, `evidence` (`label`, `text`,
-`fileId`), and `impact` provide context. The format is
+`fileId`), and `impact` provide context. An optional `path` (a JSON pointer such as
+`/customer`) names the part of the reviewed document the question is about; the review
+marks that place. The format is
 [questions.schema.json](../../contracts/schema/questions.schema.json).
 Duplicate IDs and unknown fields/options are rejected. Never encode selectable answers
 in prose.

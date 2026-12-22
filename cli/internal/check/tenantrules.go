@@ -377,7 +377,7 @@ func scalar(value any) string {
 }
 
 // questionFields are the question fields the tenant's question contract (QuestionContract) accepts.
-var questionFields = []string{"evidence", "explanation", "id", "impact", "kind", "options", "question", "recommendedOptionId", "required", "title"}
+var questionFields = []string{"evidence", "explanation", "id", "impact", "kind", "options", "path", "question", "recommendedOptionId", "required", "title"}
 
 // generationQuestions mirrors GenerationPackageValidation.validateQuestions: workspace.questions.path
 // names, in draftSchema, a strict array of question objects the question contract reads, and

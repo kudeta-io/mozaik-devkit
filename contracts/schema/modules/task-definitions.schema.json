@@ -105,6 +105,39 @@
               },
               "required": {
                 "type": "boolean"
+              },
+              "relatedObjects": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "objectId"
+                  ],
+                  "properties": {
+                    "objectType": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "objectId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "objectLabel": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "relation": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  }
+                }
               }
             }
           },
@@ -116,6 +149,7 @@
                 "type": "string",
                 "enum": [
                   "generic-task",
+                  "agent-request",
                   "document-task",
                   "document-type-assignment",
                   "document-metadata-review",
