@@ -30,7 +30,8 @@ below, never as a bucket for arbitrary application flags, credentials or live ru
 
 - `localization`: `defaultLocale`, `supportedLocales` and `requiredLocales`. Validation warns
   when a required locale lacks [translations](translations.md). A default language does not
-  translate content.
+  translate content. `defaultCurrency` (an ISO 4217 code such as `CHF`) is the currency of an
+  amount entered without one in a `MONEY` [term](terms.md) that names no currency of its own.
 - `branding`: `logoUrl` (https or an absolute path) and `logoAlt`. The logo is not a
   document-template asset.
 - `instantSearch.categories`: per result category (`FILE`, `DOSSIER`, `TASK`, `CASE`, or
@@ -42,6 +43,11 @@ below, never as a bucket for arbitrary application flags, credentials or live ru
   without a required competency is refused. User IDs differ per tenant: never copy them from
   another tenant.
 - `dossierBrowsing.byType`: dossier presentation per [dossier type](dossier-types.md) (see below).
+- `documents.deletedRetentionDays` (1–3650): how long a deleted document keeps its content, so
+  that it can still be recovered. After that its stored files, text, previews, metadata values
+  and search entries are erased; its record, the date it was deleted and the audit log stay. A
+  document on legal hold or retained by a rule keeps its content until the hold or the period
+  ends. Default 30.
 - `personalData.promptRetentionDays` (1–3650): how long the content of agent launches that may
   hold personal data (the screen context, proposed and final goals and the prompt sent) is kept.
   After that it is cleared; the audit entries, which hold no goal text, stay. Without it the

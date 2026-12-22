@@ -27,6 +27,11 @@
         "defaultLocale": {
           "$ref": "#/$defs/localeTag"
         },
+        "defaultCurrency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "description": "The ISO 4217 currency of an amount (a MONEY term) entered without one, such as CHF."
+        },
         "requiredLocales": {
           "type": "array",
           "items": {
@@ -138,6 +143,19 @@
           "additionalProperties": {
             "$ref": "#/$defs/dossierBrowsing"
           }
+        }
+      }
+    },
+    "documents": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Tenant-wide handling of documents.",
+      "properties": {
+        "deletedRetentionDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650,
+          "description": "Days a deleted document keeps its content, so that it can still be recovered. After that its stored files, text, previews, metadata values and search entries are erased; the document's record, its deletion and the audit trail are kept. A document on legal hold or under a retention rule keeps its content until the hold or period ends. Platform default: 30."
         }
       }
     },

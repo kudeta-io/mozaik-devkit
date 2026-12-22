@@ -16,8 +16,23 @@
           "key": {"$ref": "#/$defs/key"},
           "label": {"$ref": "#/$defs/label"},
           "description": {"type": "string", "maxLength": 1000},
-          "valueType": {"type": "string", "enum": ["TEXT", "TEXTAREA", "NUMBER", "DATE", "DATETIME", "BOOLEAN", "ENUM", "PRINCIPAL"]},
+          "valueType": {"type": "string", "enum": ["TEXT", "TEXTAREA", "NUMBER", "DATE", "DATETIME", "YEAR", "MONEY", "BOOLEAN", "ENUM", "PRINCIPAL"], "description": "YEAR: a four-digit year, such as a tax or fiscal year, stored as a number. MONEY: an amount with its ISO 4217 currency, such as CHF 1250.50."},
           "enumValues": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 255}},
+          "currency": {"type": "string", "pattern": "^[A-Z]{3}$", "description": "MONEY only: the ISO 4217 currency an amount entered without one takes. Without it, the tenant's localization.defaultCurrency."},
+          "multi": {"type": "boolean", "description": "ENUM only: the term holds several of its values, a list (topics of a letter, languages spoken). Facets count each value and an 'any of' filter finds each."},
+          "validation": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "description": "Rules a value must keep, checked in the form and on the server: a person's value that breaks one is refused, an imported, extracted or workflow value goes to review.",
+            "properties": {
+              "min": {"oneOf": [{"type": "number"}, {"type": "string", "format": "date"}], "description": "NUMBER, MONEY (its amount), YEAR: the smallest number. DATE: the earliest date, YYYY-MM-DD."},
+              "max": {"oneOf": [{"type": "number"}, {"type": "string", "format": "date"}], "description": "As min, the largest number or the latest date."},
+              "pattern": {"type": "string", "minLength": 1, "maxLength": 500, "description": "TEXT, TEXTAREA: a regular expression the whole value matches, such as R-[0-9]{4}."},
+              "format": {"type": "string", "enum": ["email", "phone", "iban", "ch-vat", "percent"], "description": "email, phone, iban (check digits), ch-vat (CHE-123.456.788, check digit): TEXT. percent (0 to 100): NUMBER."},
+              "message": {"type": "string", "minLength": 1, "maxLength": 255, "description": "What a person reads when the value breaks a rule, instead of the rule's own message."}
+            }
+          },
           "listId": {"$ref": "#/$defs/key"},
           "filterable": {"type": "boolean"},
           "sortable": {"type": "boolean"},

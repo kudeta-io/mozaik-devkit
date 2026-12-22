@@ -57,7 +57,7 @@ Full contract: [views schema](../../contracts/schema/modules/views.schema.json).
 - `display.icon`: a key from the [icon catalog](../../catalogs/icons.json) (for example `clipboard-check`, `file-warning`, `chart-column`) for the view's shortcut and catalog entry; omit it or use null for the record-type icon. Unknown keys fall back to that icon.
 - `display.iconColor`: a theme token: `primary`, `accent`, `info`, `success`, `warning` or `danger`; omit it for the inherited color. It does not express workflow status.
 - `display.explorer`: columns (labels, widths from 60 to 1200 pixels, alignment), facets, group labels and `filterMatch`. `columns`, `facets` and `groups` are objects keyed by field ID, not arrays: `"columns": {"name": {"label": "Title", "width": 320}, "status": {"alignment": "center"}}`.
-- `launch`: settings of an interactive launch view, including its `inputs`.
+- `launch.inputs`: values the view asks for when it opens, for example the client whose documents to list (below).
 
 ## Filter operators
 
@@ -97,6 +97,59 @@ in Explorer queries (`explorer_query`; the query's shape is in [the admin cycle]
 offset it does not know, an offset beyond 10 years, a reversed range of two offsets or a value of
 the wrong shape (`views.filter.invalid`); whether the value suits the field's type (a date field for
 a relative date, a date-time field for a duration) is checked when the view runs.
+
+## Launch inputs
+
+A view can ask for a value before it shows results: "choose the client", then that client's
+documents. Each entry of `launch.inputs` adds a filter on its `termKey` with the value the user
+enters or picks, on top of the view's own filters. One view then serves every client instead of one
+view per client. The picked value stays visible above the results, with a button to change it.
+
+```json
+{
+  "key": "office.client-documents",
+  "label": "Documents of one client",
+  "objectScopes": ["FILE"],
+  "visibility": "TENANT",
+  "launch": {
+    "inputs": [
+      {
+        "key": "client",
+        "label": "Choose the client",
+        "kind": "metadata-term",
+        "termKey": "entity_id",
+        "widget": "entity-picker",
+        "entityTypeKey": "office.client",
+        "required": true
+      }
+    ]
+  },
+  "sort": [{ "field": "updated_at", "dir": "desc" }]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `key` | Required. Names the input in the view's address (`launch_<key>`); letters, digits, `.`, `_`, `-`. |
+| `label` | The prompt the user sees, for example "Choose the client". |
+| `termKey` | Required. The field filtered on: `entity_id` for the documents linked to a picked record, or a metadata term or built-in field of the view's scope (a term must be `filterable`). |
+| `widget` | `text` (the default): a text box; `entity-picker`: a list of records of `entityTypeKey` to choose from. |
+| `entityTypeKey` | The [entity type](entity-types.md) the picker lists. Required with `entity-picker`. |
+| `required` | `true`: the view shows nothing until the value is given. Otherwise it opens with all records. |
+| `multi` | `true`: several values, matched as `in`. |
+| `kind` | Always `metadata-term`, the default. |
+
+A text input suits a value people know by heart, such as a reference number:
+`{"key": "reference", "label": "Reference", "termKey": "office.reference", "widget": "text"}`.
+`mozaik validate` rejects an unknown field, an entity picker without `entityTypeKey`, another
+`kind` or `widget`; whether `termKey` exists in the scope is checked when the view runs. The older
+form `{"mode": "entity-picker", "entityTypeKey": …, "label": …, "required": …}` still works and
+means one entity picker on `entity_id`; write `inputs` instead.
+
+A launch input narrows what the reader may already see; it grants no access. Do not use a view with
+a required launch input as a [dashboard metric](dashboards.md) source: nobody answers its prompt
+there. Tenant authors can also add, change and remove launch inputs in the view editor of the
+tenant app (Selection tab).
 
 ## Fields of a scope
 

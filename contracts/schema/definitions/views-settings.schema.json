@@ -6,6 +6,141 @@
   "required": [],
   "properties": {},
   "$defs": {
+    "launch": {
+      "description": "Values the view asks for before it shows results, for example the client whose documents to list. Each input adds a filter on its termKey with the value the user enters or picks. The mode, entityTypeKey, label and required properties are the older single-picker form; use inputs instead.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inputs": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/launchInput"
+          }
+        },
+        "mode": {
+          "deprecated": true,
+          "description": "Older single-picker form: entity-picker, with entityTypeKey. Use inputs.",
+          "enum": [
+            "entity-picker",
+            null
+          ]
+        },
+        "entityTypeKey": {
+          "deprecated": true,
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 255
+        },
+        "label": {
+          "deprecated": true,
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 255
+        },
+        "required": {
+          "deprecated": true,
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "launchInput": {
+      "description": "One value the view asks for when it opens. A text input filters termKey on the typed value; an entity picker lets the user choose a record of entityTypeKey and filters termKey (entity_id for documents linked to that record) on its ID.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "termKey"
+      ],
+      "properties": {
+        "key": {
+          "description": "Identifies the input within the view; it names the value in the view's address (launch_<key>).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "label": {
+          "description": "The prompt shown to the user, for example \"Choose the client\".",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 255
+        },
+        "kind": {
+          "description": "What the input filters. Only metadata-term (a field of the view's scope); the default.",
+          "const": "metadata-term"
+        },
+        "termKey": {
+          "description": "The field filtered on: a metadata term key or built-in field of the view's scope; entity_id for the documents linked to a picked record.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "examples": [
+            "entity_id",
+            "office.client-number"
+          ]
+        },
+        "widget": {
+          "description": "How the value is asked for: text (the default) or entity-picker (needs entityTypeKey).",
+          "enum": [
+            "text",
+            "entity-picker"
+          ]
+        },
+        "entityTypeKey": {
+          "description": "The entity type the picker lists. Required for the entity-picker widget.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 255
+        },
+        "required": {
+          "description": "The view shows no results until the value is given.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "multi": {
+          "description": "Accept several values; the filter matches any of them.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "if": {
+        "required": [
+          "widget"
+        ],
+        "properties": {
+          "widget": {
+            "const": "entity-picker"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "entityTypeKey"
+        ],
+        "properties": {
+          "entityTypeKey": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
     "filterValue": {
       "description": "One value, a list of values (in, not_in), or a relative date on a date or date-time field.",
       "anyOf": [

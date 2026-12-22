@@ -213,7 +213,8 @@
                                                     "epost",
                                                     "process-tasks",
                                                     "retention",
-                                                    "privacy"
+                                                    "privacy",
+                                                    "audit"
                                                   ]
                                                 },
                                                 "viewKey": {
@@ -452,7 +453,8 @@
                                           "epost",
                                           "process-tasks",
                                           "retention",
-                                          "privacy"
+                                          "privacy",
+                                          "audit"
                                         ]
                                       },
                                       "viewKey": {
@@ -691,7 +693,8 @@
                                 "epost",
                                 "process-tasks",
                                 "retention",
-                                "privacy"
+                                "privacy",
+                                "audit"
                               ]
                             },
                             "viewKey": {
@@ -930,7 +933,8 @@
                       "epost",
                       "process-tasks",
                       "retention",
-                      "privacy"
+                      "privacy",
+                      "audit"
                     ]
                   },
                   "viewKey": {
