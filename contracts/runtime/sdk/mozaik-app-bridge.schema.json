@@ -4,6 +4,45 @@
   "title": "Mozaik app bridge, apiVersion 1",
   "description": "The messages an app sends the workspace over its message channel; mozaik-app-sdk.js sends them and mozaik-app-sdk.d.ts types the methods. Within apiVersion 1 this contract only grows: methods, optional parameters, error codes and result fields can be added, none removed, renamed or given another meaning. A breaking change is apiVersion 2. Absent and null parameters are the same.",
   "x-apiVersion": 1,
+  "x-workspaceMessages": {
+    "mozaik:context": {
+      "description": "Sent by the workspace over the message channel, without an id, when the context of an open app changes (the viewer switched the theme or the language). An SDK that does not know it ignores it, as it ignores any message without the id of a pending call.",
+      "type": "object",
+      "required": [
+        "type",
+        "context"
+      ],
+      "properties": {
+        "type": {
+          "const": "mozaik:context"
+        },
+        "context": {
+          "type": "object",
+          "required": [
+            "locale",
+            "theme"
+          ],
+          "properties": {
+            "locale": {
+              "type": "string"
+            },
+            "theme": {
+              "enum": [
+                "light",
+                "dark"
+              ]
+            },
+            "viewer": {
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
   "x-errorCodes": [
     "invalid_request",
     "unsupported",

@@ -176,6 +176,20 @@ The SDK defines `window.mozaikConnect()`, which resolves to:
 - `context`: the `locale`, the `theme` (`light` or `dark`) and the `viewer`, `{ id, displayName }`.
   Use the viewer for "my items" filters and greetings; queries already run with the viewer's
   access, so the id is not a security check.
+- `onContextChange(listener)`: calls `listener(context)` when the context changes while the app
+  is open, such as when the viewer switches the workspace theme or language, and updates
+  `context`. It returns a function that removes the listener. An app that styles itself from the
+  theme follows it this way instead of keeping the one it opened with:
+
+  ```js
+  document.documentElement.dataset.theme = mozaik.context.theme;
+  mozaik.onContextChange((context) => {
+    document.documentElement.dataset.theme = context.theme;
+  });
+  ```
+
+  The workspace sends the change as a `mozaik:context` message without an id; an app with an
+  older copy of the SDK ignores it and keeps its first theme until it is opened again.
 
 Every call rejects with an `error.code` that apps can rely on: `invalid_request`, `unsupported`,
 `forbidden`, `not_found`, `conflict`, `rate_limited`, `too_large`, `cancelled` or `failed`. The

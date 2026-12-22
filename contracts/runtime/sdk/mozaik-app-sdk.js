@@ -15,6 +15,14 @@
  * `mozaikConnect({ handlesErrors: true })`; the workspace then stays quiet about failed calls. Either
  * way, an uncaught error or an unhandled rejection in the app is reported to the workspace, which
  * shows it the same way.
+ *
+ * Context: `mozaik.context` holds the viewer's locale and theme. When the viewer switches the
+ * workspace theme or language while the app is open, the workspace sends the new context: the SDK
+ * updates `mozaik.context` and calls the listeners registered with `mozaik.onContextChange`.
+ *
+ *   mozaik.onContextChange(function (context) {
+ *     document.documentElement.dataset.theme = context.theme;
+ *   });
  */
 (function () {
   "use strict";
@@ -49,6 +57,8 @@
       var port = null;
       var counter = 0;
       var pending = {};
+      var contextListeners = [];
+      var mozaik = null;
       var timer = setTimeout(function () {
         reject(new Error("The workspace did not answer"));
       }, 10000);
@@ -70,6 +80,20 @@
         port = event.ports[0];
         port.onmessage = function (message) {
           var reply = message.data;
+          // The workspace's context changed (theme or locale): no id, so older SDKs ignore it.
+          if (reply && reply.type === "mozaik:context") {
+            if (mozaik && reply.context && typeof reply.context === "object") {
+              mozaik.context = reply.context;
+              contextListeners.slice().forEach(function (listener) {
+                try {
+                  listener(reply.context);
+                } catch (error) {
+                  report(error instanceof Error ? error.message : String(error));
+                }
+              });
+            }
+            return;
+          }
           var entry = reply && pending[reply.id];
           if (!entry) return;
           delete pending[reply.id];
@@ -82,10 +106,23 @@
             entry.fail(error);
           }
         };
-        resolve({
+        mozaik = {
           apiVersion: data.apiVersion,
           app: data.app,
           context: data.context, // { locale, theme: "light" | "dark", viewer: { id, displayName } | null }
+          /**
+           * Calls listener(context) each time the workspace context changes while the app is open,
+           * such as when the viewer switches the theme. Returns a function that stops it.
+           */
+          onContextChange: function (listener) {
+            if (typeof listener !== "function") throw new TypeError("onContextChange takes a function");
+            contextListeners.push(listener);
+            return function () {
+              contextListeners = contextListeners.filter(function (l) {
+                return l !== listener;
+              });
+            };
+          },
           datasets: {
             /** Runs a named query the package granted: (dataset, name, params?, rowLimit?). */
             query: function (dataset, name, params, rowLimit) {
@@ -202,7 +239,8 @@
               return call("tasks.update", { taskId: taskId, changes: changes, revision: revision });
             },
           },
-        });
+        };
+        resolve(mozaik);
       });
 
       window.parent.postMessage({ type: "mozaik:hello", apiVersion: API_VERSION, handlesErrors: handlesErrors }, "*");

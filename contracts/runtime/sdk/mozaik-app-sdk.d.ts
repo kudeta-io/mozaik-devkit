@@ -134,7 +134,14 @@ export interface TaskChanges {
 export interface Mozaik {
   apiVersion: 1;
   app: { key: string; title: string };
+  /** The context as it is now: replaced when the workspace sends a change. */
   context: MozaikContext;
+  /**
+   * Calls the listener with the new context each time it changes while the app is open, such as
+   * when the viewer switches the workspace theme. Returns a function that removes the listener.
+   * Added within apiVersion 1: an app with an older copy of the SDK keeps the context it opened with.
+   */
+  onContextChange(listener: (context: MozaikContext) => void): () => void;
 
   datasets: {
     /** Runs a named query granted in `permissions.datasets`. rowLimit is 1 to 10000. */

@@ -127,6 +127,10 @@
       return;
     }
     document.documentElement.setAttribute("data-theme", mozaik.context.theme);
+    // Follow the workspace when the viewer switches the theme while the app is open.
+    mozaik.onContextChange(function (context) {
+      document.documentElement.setAttribute("data-theme", context.theme);
+    });
     var current = new Date().getFullYear();
     for (var y = current; y > current - 5; y--) {
       var option = document.createElement("option");
