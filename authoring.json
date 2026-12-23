@@ -1,9 +1,9 @@
 {
   "version": "0.3.1",
-  "contentSha256": "903fe4f16d1f19e03120c3bbadba82c73505b7d61acbc580140c535eeae093e1",
-  "sourceRevision": "bbc9de0a6761e7a3ee2c2cf41ba8357f674722a8",
+  "contentSha256": "9fb0f90d2cfb0f8b548c02dd955742aa257779bcab09285e84c14c65d866a6b9",
+  "sourceRevision": "bb8b7c30a5c77c3bbffc3a383c7bbbce6d30195c",
   "contracts": {
-    "version": "0.1.0+b0132718141a",
-    "contentSha256": "f5043e376777e15448a91e26d1568270b1c64bb660e4d2d39c7c4ff9790ee32e"
+    "version": "0.1.0+582de5b9bf74",
+    "contentSha256": "239318111534eade3b801add47f49eafc8e2aaa051826452e3a905be30dfb9c1"
   }
 }

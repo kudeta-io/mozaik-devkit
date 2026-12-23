@@ -41,7 +41,7 @@ Full contract: [caseTypes schema](../../contracts/schema/modules/case-types.sche
 ## Fields
 
 - `inputSchema` or `inputFormRef`: the case's start input; `inputFormRef` names a [form](forms.md). `initialInput` and `variables` supply defaults.
-- `dossier`: every case creates its own dossier (`create: true`, optional `titleSuffix`). That dossier has no [dossier type](dossier-types.md): there is no field to give it one, so do not define a dossier type for case files.
+- `dossier`: the case's dossier (`create: true`, optional `titleSuffix` for the ones the case creates) and what the case may start from; see [Starting from documents](#starting-from-documents). A dossier the case creates has no [dossier type](dossier-types.md): there is no field to give it one, so do not define a dossier type for case files.
 - `cmmn`: the CMMN plan (`key` and module-local `resource`) with stages, human tasks, milestones and process tasks. A plan item with a `repetitionRule` and no entry criterion repeats as soon as it completes, so a repeating stage without an entry criterion must hold something open: validation refuses an `autoComplete="true"` one whose items are only event listeners or items waiting on an entry criterion (mark the awaited item with a `requiredRule`, or give the stage an entry criterion). A plan that still never comes to rest fails its command with `CASE_PLAN_RUNAWAY` instead of hanging.
   A process task names its process by the `processKey` of a [BPMN definition](bpmn-definitions.md) in the package, as the text of a `processRefExpression` child, and must stay blocking (the default):
   `<processTask id="prepareContract" name="Prepare contract"><processRefExpression>office.prepare-contract</processRefExpression></processTask>`.
@@ -57,6 +57,72 @@ Full contract: [caseTypes schema](../../contracts/schema/modules/case-types.sche
 - `businessData`: public, revisioned summary fields that views can filter (see below).
 - `events`: named events the case can receive, each mapped to a CMMN `eventListener`, with an optional payload schema.
 - `conversation`: binds each case to one address on a messaging channel, read from its input; inbound messages from that address arrive as case events.
+
+## Starting from documents
+
+A case can start from documents people already have: from an existing dossier, or from files
+collected in the Collection panel. `dossier.startFrom` lists what the type accepts; without it a
+case starts empty, as before.
+
+```json
+"dossier": {
+  "create": true,
+  "titleSuffix": " - purchase review",
+  "startFrom": ["dossier", "files"],
+  "dossierTypes": ["property"],
+  "prefill": {
+    "/building": { "documentField": "property_address", "document": "register" },
+    "/price": { "documentField": "purchase_price" }
+  },
+  "documents": [
+    { "key": "register", "label": "Land register extract", "types": ["land-register"], "required": true, "max": 1 },
+    { "key": "others", "label": "Other documents", "types": ["*"] }
+  ]
+}
+```
+
+- `startFrom`: `dossier` (that dossier becomes the case's dossier; the person needs the right to
+  change it, because results are filed there), `files` (a new dossier that links to the collected
+  files), `empty`. Without `empty` the start page asks for documents, and a schedule, an agent or
+  a process cannot start the type. Start buttons appear only where the type accepts the source and
+  the person may start its [service](services.md).
+- `dossierTypes`: only dossiers of these [types](dossier-types.md). Absent: any dossier.
+- `documents`: the documents the case needs, by `key`. Each document goes to the first entry that
+  takes its [document type](document-types.md) (`*` takes any) and has room (`max`); the person can
+  correct that before the start. A `required` entry without a document blocks the start. A
+  document no entry takes is not used. Without `documents`, all are used under the key `documents`.
+- `prefill`: start-form fields (JSON pointers) filled from a document's metadata (`documentField`,
+  a term key; `document` limits it to one key) or from the dossier (`{"dossier": "title"}`). When
+  documents disagree, the person picks.
+
+A case takes at most 30 documents. A document without readable text is left out; one that is still
+processed is accepted, and the workflow waits for it. Access never changes: every reader of the
+dossier keeps seeing exactly what they could.
+
+The process reads the documents with the action `platform.case.documents`. It waits, so its result
+needs a `messageName`; push refuses it without one, and `mozaik validate` does not catch that yet:
+
+```xml
+<serviceTask id="documents" name="Read the documents"><extensionElements>
+  <mozaik:action key="platform.case.documents" completion="async">
+    <mozaik:input>{"caseId": "${variables.caseId}"}</mozaik:input>
+    <mozaik:result messageName="case.documents.ready">{"provided": "${result.provided}", "fileIds": "${result.sourceFileIds}", "registerId": "${result.byKey.register.0.fileId}"}</mozaik:result>
+  </mozaik:action>
+</extensionElements></serviceTask>
+```
+
+It answers when every document is processed and fixes their versions, so a later version never
+changes a running case (the case page says that a document changed). Its output:
+
+- `provided`: `false` when the case started empty; keep a search for that branch if `startFrom`
+  contains `empty`;
+- `sourceFileIds`: the usable documents, for `platform.documentGeneration.createForCase`;
+- `byKey`: the documents by key, every declared key present (an empty list when there is none);
+- `missing`: labels of required documents that turned out to be unusable; `unreadable`: names left
+  out. Decide in the process what to do about them, for example ask a person.
+
+In a dossier that existed before the case, a final decision protects only the documents the case
+used; the rest of the dossier stays open to everybody who may change it.
 
 ## Writing the CMMN plan
 

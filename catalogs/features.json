@@ -474,7 +474,7 @@
         {
           "id": "cases",
           "title": "Case management",
-          "outcome": "Long-lived business matters with their dossier, inputs, participants, tasks, milestones and service levels, started by people, agents or processes.",
+          "outcome": "Long-lived business matters with their dossier, inputs, participants, tasks, milestones and service levels, started by people, agents or processes, empty or from the documents of a dossier or of the Collection panel.",
           "concepts": [
             "caseTypes",
             "taskDefinitions",
@@ -483,6 +483,7 @@
             "businessRoles"
           ],
           "actions": [
+            "platform.case.documents",
             "platform.case.start",
             "platform.case.startForEach",
             "platform.case.updateData"

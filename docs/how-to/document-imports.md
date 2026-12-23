@@ -48,7 +48,7 @@ skipped.
 | `documentTypeKey`, `metadata`, `taxonomyKeys` | The type and its field values, as the package declares them. Imported values are fixed: automation never overwrites them, and an imported type is never reclassified. |
 | `dossierKeys` | Dossiers to file the document in, by key: one `dossiers.json` declares or one the tenant has. Short for `relations.dossierKeys`; `relations` also takes `dossierIds` and `caseIds`. |
 | `entities` | `[{"entityId", "role"}]`: entities the document is linked to. |
-| `access` | `[{"groupKey", "permission"}]`, permission `READ`, `WRITE`, `DELETE` or `SHARE`: replaces the document's grants. |
+| `access` | `[{"groupKey", "permission"}]`, permission `READ`, `WRITE`, `DELETE` or `SHARE`: replaces the document's grants. `WRITE` does not include `READ`: list the group once for each. |
 | `original` | `createdAt`, `createdBy`, `modifiedAt`, `modifiedBy` (each an actor, below) and `url`. |
 | `history` | Events from the source: `at`, `actor` (an actor, below), `action`, `detail`. Kept beside the tenant's own audit, which records the import. |
 | `stages` | Which ingestion stages run (below). Defaults to the set's `stages`. |

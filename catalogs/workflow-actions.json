@@ -155,6 +155,166 @@
       "outputSchemaRef": "case.serviceLevels.check.output.v1"
     },
     {
+      "key": "platform.case.documents",
+      "kind": "WAIT_FOR_EVENT",
+      "capability": "case.manage",
+      "risk": "LOW",
+      "auditCategory": "CASE",
+      "inputSchemaRef": "case.documents.input.v1",
+      "outputSchemaRef": "case.documents.output.v1",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:case.documents.input.v1",
+        "title": "case.documents.input.v1",
+        "description": "Input of platform.case.documents: the documents the case was started from. Only a process of that case may call it (business key case:<caseId>). It waits until every document is processed, then fixes their versions; later calls return the same.",
+        "type": "object",
+        "required": [
+          "caseId"
+        ],
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required. The case, usually ${caseId}."
+          }
+        }
+      },
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "urn:mozaik:workflow-action:case.documents.output.v1",
+        "title": "case.documents.output.v1",
+        "description": "Output of platform.case.documents.",
+        "type": "object",
+        "required": [
+          "provided",
+          "count",
+          "sourceFileIds",
+          "documents",
+          "byKey",
+          "missing",
+          "unreadable"
+        ],
+        "properties": {
+          "provided": {
+            "type": "boolean",
+            "description": "False when the case started empty: it has no documents of its own."
+          },
+          "count": {
+            "type": "integer"
+          },
+          "sourceFileIds": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The usable documents, ready for platform.documentGeneration.createForCase."
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "fileId",
+                "name",
+                "key"
+              ],
+              "properties": {
+                "fileId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "fileVersionId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string",
+                  "description": "The key of the case type's dossier.documents entry."
+                },
+                "documentType": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Document type key."
+                },
+                "metadata": {
+                  "type": "object",
+                  "description": "Recognised values by field key."
+                }
+              }
+            }
+          },
+          "byKey": {
+            "type": "object",
+            "description": "The same documents by key. Every declared key is present, empty when there is none.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "fileId",
+                  "name",
+                  "key"
+                ],
+                "properties": {
+                  "fileId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fileVersionId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "The key of the case type's dossier.documents entry."
+                  },
+                  "documentType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Document type key."
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "description": "Recognised values by field key."
+                  }
+                }
+              }
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Labels of required documents that are not there, for example because one turned out to be unreadable."
+          },
+          "unreadable": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of documents left out because they have no readable text."
+          }
+        }
+      }
+    },
+    {
       "key": "platform.case.resolveCatalogContext",
       "kind": "SYNC",
       "capability": "case.manage",

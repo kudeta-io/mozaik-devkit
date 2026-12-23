@@ -241,10 +241,10 @@ Controlled stores for small auxiliary values that processes and apps read and up
 
 ### Case management
 
-Long-lived business matters with their dossier, inputs, participants, tasks, milestones and service levels, started by people, agents or processes.
+Long-lived business matters with their dossier, inputs, participants, tasks, milestones and service levels, started by people, agents or processes, empty or from the documents of a dossier or of the Collection panel.
 
 - **Concepts:** [Case types](concepts/case-types.md), [Task definitions](concepts/task-definitions.md), [Forms](concepts/forms.md), [Dossier types](concepts/dossier-types.md), [Business roles](concepts/business-roles.md)
-- **Platform actions:** `platform.case.start`, `platform.case.startForEach`, `platform.case.updateData`
+- **Platform actions:** `platform.case.documents`, `platform.case.start`, `platform.case.startForEach`, `platform.case.updateData`
 - **Agent tools:** `cases.start`, `cases.workflow.read`, `cases.workflow.execute`
 - **Start from:** [purchase-request-package](../examples/purchase-request-package/package-manifest.json)
 - **Limits:** Case dates can be computed from entered dates (a reminder 30 days before an expiry) with date bindings. The admin tools cancel a test case with `cancel_case`; it stays on the tenant, cancelled.

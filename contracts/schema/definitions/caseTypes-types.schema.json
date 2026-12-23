@@ -34,6 +34,116 @@
         "titleSuffix": {
           "type": "string",
           "maxLength": 100
+        },
+        "startFrom": {
+          "description": "What a case of this type may start from: an existing dossier, a list of files (the Collection panel), or nothing. Without it a case starts empty.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "dossier",
+              "files",
+              "empty"
+            ]
+          }
+        },
+        "dossierTypes": {
+          "description": "Keys of the dossier types a case may start from. Without it, any dossier. Does not apply to files.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "prefill": {
+          "description": "Form fields filled in from the documents or the dossier, by JSON pointer into the start input. The person checks them.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^/"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "documentField"
+                ],
+                "properties": {
+                  "documentField": {
+                    "description": "Key of a metadata field.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "document": {
+                    "description": "Read it only from the documents under this key.",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "dossier"
+                ],
+                "properties": {
+                  "dossier": {
+                    "const": "title"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "documents": {
+          "description": "The documents a case of this type works on. The workflow receives them under these keys. A document goes to the first entry that takes its type and still has room.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label",
+              "types"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "types": {
+                "description": "Document type keys; * takes any document.",
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": {
+                "description": "The case cannot start from documents without it.",
+                "type": "boolean"
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              }
+            }
+          }
         }
       }
     },
