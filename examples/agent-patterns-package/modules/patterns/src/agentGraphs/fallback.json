@@ -1,0 +1,111 @@
+{
+  "key": "patterns.fallback",
+  "name": "Fallback after a failure",
+  "description": "When the expert fails, a simpler agent answers and says that it stepped in.",
+  "enabled": true,
+  "pattern": "PIPELINE",
+  "entryNode": "expert",
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question"
+      ],
+      "properties": {
+        "question": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "expert",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Answer the question in two precise sentences.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "question": "/input/question"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text",
+              "simple"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "simple": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "onError": "generalist"
+      }
+    },
+    {
+      "key": "generalist",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "The expert is not available. Answer the question simply, in one sentence, and set simple to true.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "question": "/input/question"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text",
+              "simple"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "simple": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "expert"
+    },
+    {
+      "from": "expert",
+      "to": "__end__"
+    },
+    {
+      "from": "expert",
+      "to": "generalist",
+      "condition": "error"
+    },
+    {
+      "from": "generalist",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 30,
+    "maxIterations": 12,
+    "maxConsecutiveNodeVisits": 4
+  }
+}

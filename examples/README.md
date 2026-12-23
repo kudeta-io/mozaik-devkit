@@ -12,6 +12,7 @@ and run `mozaik validate`.
 | [gmail-intake-package](gmail-intake-package/) | Two Gmail mailboxes whose attachments arrive as correspondence, each tagged with its channel and mailbox address | sources, document types, terms |
 | [review-package](review-package/) | A BPMN process with a human review task, and an agent that summarizes the request for the reviewer without approving it | BPMN definitions, task definitions, agents |
 | [scheduled-maintenance-package](scheduled-maintenance-package/) | A service-level check of open cases every five minutes, through the `platform.case.checkServiceLevels` action | schedules |
+| [agent-patterns-package](agent-patterns-package/) | Fourteen agent graphs for the known ways agents work together: chain, routing, voting, planner with workers, writer and critic, supervisor, handoff, teams, debate, planning again, fallback and approval by a person | agent graphs, agents |
 | [structured-drafting-package](structured-drafting-package/) | Two agent graphs that create and rewrite a draft (title, Markdown, answer) with typed output | agents, agent graphs |
 | [invoice-routing-package](invoice-routing-package/) | Supplier invoices classified and extracted by the standard pipeline, then routed by a DMN table on currency and total: above CHF 5000 to partner approval, otherwise to booking, a missing total back to review | intake profiles, decisions, task definitions, terms |
 | [purchase-request-package](purchase-request-package/) | A service that starts a purchase-request case: the start form feeds a CMMN plan, an approver's outcome drives a BPMN gateway, the requester gets the order task, and the decision is saved as searchable case data | services, case types, BPMN definitions, task definitions, views |
@@ -38,6 +39,14 @@ malformed output, fails instead of falling back to raw model text.
 The writer agent names `REPLACE_WITH_CONFIGURED_MODEL`: set a model your tenant's AI provider
 offers (see [AI configuration](../docs/concepts/ai-configuration.md)). The example supplies no
 provider or key; every model call uses the tenant's own provider key.
+
+## Agent patterns
+
+Every graph starts as an agent graph run with the fields of its `options.inputSchema`, for example
+`patterns.writer-critic` with `{"topic": "Why backups matter"}`. `patterns.answer-one` and
+`patterns.team` are child graphs of others. All steps use one agent, `patterns.worker`, with a
+prompt per step; set its model first. [Agent graphs](../docs/concepts/agent-graphs.md#choosing-a-pattern)
+says which pattern fits which need.
 
 ## Invoice routing
 

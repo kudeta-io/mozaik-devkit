@@ -29,7 +29,7 @@ Keep business policy in module-local prompt resources. The example is an interna
 }
 ```
 
-**Complete example package:** [review-package](../../examples/review-package/package-manifest.json), [structured-drafting-package](../../examples/structured-drafting-package/package-manifest.json).
+**Complete example packages:** [review-package](../../examples/review-package/package-manifest.json), [structured-drafting-package](../../examples/structured-drafting-package/package-manifest.json), and [agent-patterns-package](../../examples/agent-patterns-package/package-manifest.json).
 
 ## Fields
 

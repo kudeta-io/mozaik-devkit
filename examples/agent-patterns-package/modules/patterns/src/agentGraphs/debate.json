@@ -1,0 +1,190 @@
+{
+  "key": "patterns.debate",
+  "name": "Debate with a judge",
+  "description": "Two sides argue for two rounds; a judge decides from everything that was said.",
+  "enabled": true,
+  "pattern": "PIPELINE",
+  "entryNode": "pro",
+  "state": {
+    "said": []
+  },
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "motion"
+      ],
+      "properties": {
+        "motion": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "pro",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "You argue for the motion. Return said with every earlier entry unchanged and one new entry at the end: side pro and one new argument in one sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "motion": "/input/motion",
+            "said": "/context/said"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "said"
+            ],
+            "properties": {
+              "said": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "side",
+                    "argument"
+                  ],
+                  "properties": {
+                    "side": {
+                      "type": "string"
+                    },
+                    "argument": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "said": "/output/said"
+        }
+      }
+    },
+    {
+      "key": "contra",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "You argue against the motion. Return said with every earlier entry unchanged and one new entry at the end: side contra and one new argument in one sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "motion": "/input/motion",
+            "said": "/context/said"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "said"
+            ],
+            "properties": {
+              "said": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "side",
+                    "argument"
+                  ],
+                  "properties": {
+                    "side": {
+                      "type": "string"
+                    },
+                    "argument": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "said": "/output/said"
+        },
+        "maxVisits": 2,
+        "onMaxVisits": "judge",
+        "decisionStrategy": "STATIC",
+        "decision": {
+          "nextNode": "pro"
+        }
+      }
+    },
+    {
+      "key": "judge",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Decide which side argued better and say why in one sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "motion": "/input/motion",
+            "said": "/context/said"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "winner",
+              "reason"
+            ],
+            "properties": {
+              "winner": {
+                "type": "string",
+                "enum": [
+                  "pro",
+                  "contra"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "pro"
+    },
+    {
+      "from": "pro",
+      "to": "contra"
+    },
+    {
+      "from": "contra",
+      "to": "pro"
+    },
+    {
+      "from": "contra",
+      "to": "judge"
+    },
+    {
+      "from": "judge",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 30,
+    "maxIterations": 12,
+    "maxConsecutiveNodeVisits": 4
+  }
+}

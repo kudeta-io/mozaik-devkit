@@ -1,0 +1,286 @@
+{
+  "key": "patterns.voting",
+  "name": "Independent votes",
+  "description": "Three reviewers judge the same text at the same time. The platform counts, not an agent: two votes in favour approve it, also when one reviewer fails.",
+  "enabled": true,
+  "pattern": "PARALLEL_FAN_OUT",
+  "entryNode": "ask",
+  "state": {
+    "yes": 0,
+    "reasons": [],
+    "approved": false
+  },
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "contextReducers": {
+      "yes": "sum",
+      "reasons": "append"
+    }
+  },
+  "nodes": [
+    {
+      "key": "ask",
+      "type": "ROUTER",
+      "options": {
+        "decisionStrategy": "NONE",
+        "onBranchError": "continue"
+      }
+    },
+    {
+      "key": "clarity",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Judge only this about the text: is it easy to understand? yes is 1 when it is, else 0. reasons holds one short sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "text": "/input/text"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "yes",
+              "reasons"
+            ],
+            "properties": {
+              "yes": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "yes": "/output/yes",
+          "reasons": "/output/reasons"
+        }
+      }
+    },
+    {
+      "key": "tone",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Judge only this about the text: is it polite? yes is 1 when it is, else 0. reasons holds one short sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "text": "/input/text"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "yes",
+              "reasons"
+            ],
+            "properties": {
+              "yes": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "yes": "/output/yes",
+          "reasons": "/output/reasons"
+        }
+      }
+    },
+    {
+      "key": "risk",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Judge only this about the text: is it free of promises about dates or prices? yes is 1 when it is, else 0. reasons holds one short sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "text": "/input/text"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "yes",
+              "reasons"
+            ],
+            "properties": {
+              "yes": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "yes": "/output/yes",
+          "reasons": "/output/reasons"
+        }
+      }
+    },
+    {
+      "key": "count",
+      "type": "AGGREGATOR",
+      "options": {
+        "decisionStrategy": "RULE_EXPRESSION",
+        "rules": [
+          {
+            "when": {
+              "contextCompare": {
+                "field": "yes",
+                "gte": 2
+              }
+            },
+            "decision": {
+              "nextNode": "result",
+              "contextPatch": {
+                "approved": true
+              }
+            }
+          },
+          {
+            "when": {
+              "otherwise": true
+            },
+            "decision": {
+              "nextNode": "result",
+              "contextPatch": {
+                "approved": false
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "result",
+      "type": "AGGREGATOR",
+      "options": {
+        "contract": {
+          "inputBindings": {
+            "approved": "/context/approved",
+            "yes": "/context/yes",
+            "reasons": "/context/reasons"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "approved",
+              "yes",
+              "reasons"
+            ],
+            "properties": {
+              "approved": {
+                "type": "boolean"
+              },
+              "yes": {
+                "type": "integer"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "ask"
+    },
+    {
+      "from": "ask",
+      "to": "clarity"
+    },
+    {
+      "from": "ask",
+      "to": "tone"
+    },
+    {
+      "from": "ask",
+      "to": "risk"
+    },
+    {
+      "from": "clarity",
+      "to": "count"
+    },
+    {
+      "from": "tone",
+      "to": "count"
+    },
+    {
+      "from": "risk",
+      "to": "count"
+    },
+    {
+      "from": "count",
+      "to": "result"
+    },
+    {
+      "from": "result",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 30,
+    "maxIterations": 12,
+    "maxConsecutiveNodeVisits": 4
+  }
+}

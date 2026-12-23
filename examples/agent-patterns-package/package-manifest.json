@@ -1,0 +1,16 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-package/v2",
+  "kind": "TenantConfigurationPackage",
+  "metadata": {
+    "key": "agent-patterns-example",
+    "name": "Agent patterns example",
+    "version": "1.0.0"
+  },
+  "modules": [
+    {
+      "namespace": "patterns",
+      "key": "agent-patterns",
+      "path": "modules/patterns"
+    }
+  ]
+}

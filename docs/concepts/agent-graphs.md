@@ -62,7 +62,7 @@ Nodes refer to declared agents; edges and an entry node define execution. Explic
 }
 ```
 
-**Complete example package:** [structured-drafting-package](../../examples/structured-drafting-package/package-manifest.json).
+**Complete example packages:** [structured-drafting-package](../../examples/structured-drafting-package/package-manifest.json), and [agent-patterns-package](../../examples/agent-patterns-package/package-manifest.json) with one graph per pattern below.
 
 ## Fields
 
@@ -82,9 +82,48 @@ An `AGENT` node uses its agent's `model`, else the tenant's `defaultAgentModel`.
 
 Full contract: [agentGraphs schema](../../contracts/schema/modules/agent-graphs.schema.json).
 
+## Choosing a pattern
+
+Each row is a graph of [agent-patterns-package](../../examples/agent-patterns-package/package-manifest.json), ready to copy.
+
+| Need | Graph | Built with |
+| --- | --- | --- |
+| Steps that build on each other | `chain` | bindings to earlier `/nodes` |
+| The right specialist for each request | `routing` | `RULE_EXPRESSION` on the triage result, `otherwise` for the rest |
+| Several independent opinions | `voting` | parallel `ROUTER`, `sum` and `append` reducers, a rule that counts |
+| A job whose parts are known only at run time | `planner-workers` | `map` over the planner's list, `onItemError` |
+| Improve until good enough | `writer-critic` | `contextCompare` on the score, `maxVisits` |
+| Decide the next step from the work so far | `supervisor` | `LLM_STRUCTURED_DECISION` with bound context |
+| Colleagues who pass a request on | `handoff` | rules on a `to` field, `maxVisits` |
+| Teams with their own steps | `teams` | `SUBGRAPH` nodes in parallel |
+| Arguments for and against | `debate` | a fixed loop with `maxVisits`, then a judge |
+| Look at the results, then plan again | `plan-and-check` | `map` inside a loop |
+| Carry on when an agent fails | `fallback` | `onError` |
+| A person says yes or asks for changes | `approval` | `WAIT` inside a loop |
+
+Let rules count, compare and choose where they can: a model that counts votes makes mistakes.
+
 ## Routing
 
 Branch on typed input, context or explicit decisions. Edge-condition strings are labels, not business logic the platform recognizes. A `ROUTER` node's `options.decisionStrategy` is `NONE`, `STATIC` (with an explicit `options.decision`), `RULE_EXPRESSION` (for example `contextEquals`), `LLM_STRUCTURED_DECISION` or `DEFAULT_EDGE_ORDER`. Use `STATIC` or a rule for deterministic production routing; `DEFAULT_EDGE_ORDER` selects the first authored edge regardless of its label and is a development fallback. Prefer structured context conditions over keyword classification of a user's prose.
+
+`RULE_EXPRESSION` takes the first of `options.rules` whose `when` holds. All clauses of one `when` must hold:
+
+| Clause | Holds when |
+| --- | --- |
+| `contextEquals` | every named context field has the given value |
+| `contextCompare` | `field` passes each of `gt`, `gte`, `lt`, `lte` (numbers only), `in` and `not`; a list of such objects must all pass. A field that is missing never passes |
+| `requestContains`, `requestEquals` | the run's request text matches |
+| `otherwise: true` | always; put it in the last rule, because a value no rule covers fails the run |
+
+```json
+{"decisionStrategy": "RULE_EXPRESSION", "rules": [
+  {"when": {"contextCompare": {"field": "score", "gte": 8}}, "decision": {"nextNode": "publish"}},
+  {"when": {"otherwise": true}, "decision": {"nextNode": "write"}}
+]}
+```
+
+`LLM_STRUCTURED_DECISION` needs an `agentKey` for its model. The model follows the node's `promptOverride` (else the agent's prompt). An `AGENT` node's decision sees that node's own output; a `ROUTER` sees only what its `contract.inputBindings` select, for example `{"done": "/context/done"}`.
 
 ## Parallel graphs and shared context
 
@@ -169,7 +208,7 @@ Branches receive independent copies of the state at their fork. They see earlier
 
 A join without a contract returns a map from branch-entry node keys to their terminal outputs. A join with a contract projects its output from `inputBindings` and validates `outputSchema`; it does not call a model. For AI synthesis, place an `AGENT` after the aggregator with explicit bindings.
 
-A failed branch fails the run and cancels in-flight siblings. Tool effects already committed stay recorded; they are not rolled back or repeated automatically.
+A failed branch fails the run and cancels in-flight siblings, unless the failure is [handled](#failures-and-loops). Tool effects already committed stay recorded; they are not rolled back or repeated automatically.
 
 ## Child graphs
 
@@ -229,7 +268,18 @@ Add `options.map` to a `SUBGRAPH` node to run the same child graph for each item
 - `items` selects a list from `/input`, `/nodes` or `/context`; `itemKey` selects a unique nonempty string (at most 128 characters) within each item. All items are checked before any child starts; an empty list succeeds without running the child.
 - `map.inputBindings` builds the child input from `/item`, `/itemKey`, `/itemIndex` (zero-based) and selected parent values. Do not also set `contract.inputBindings`.
 - `maxConcurrency` defaults to 4 (1 to 32); `maxItems` defaults to 100 (1 to 256). Each child's nodes count towards `limits.maxSteps`, so raise it to fit the expected list.
-- The node returns `{"items": [{"key": "record-1", "output": {"score": 7}}]}` in input order. Parent `contextUpdates` apply once, after every child succeeds; one failure stops the map.
+- The node returns `{"items": [{"key": "record-1", "output": {"score": 7}}]}` in input order. Parent `contextUpdates` apply once, after the last child. One failure stops the map, unless `onItemError` is `continue`.
+
+## Failures and loops
+
+By default any failure ends the run. A graph can say otherwise in four places:
+
+- `options.onError` on an `AGENT`, `TOOL` or `SUBGRAPH` node names the node that takes over. It needs an edge to that node with `"condition": "error"`, which is never an ordinary choice. The reason is at `/nodes/<key>/error`. The failed node's `contextUpdates` do not apply.
+- `options.onBranchError: "continue"` on a parallel `ROUTER` lets the join run with the branches that succeeded. A failed branch keeps none of its context changes; a join without a contract shows it as `{"error": "..."}`. If every branch fails, the router's graph fails.
+- `map.onItemError: "continue"` keeps the other items. A failed one is `{"key": "...", "error": "..."}` in the result list. If every item fails, the node fails.
+- `options.maxVisits` with `options.onMaxVisits` leaves a loop: once the node has run that often, the named node follows, whatever the node decided. It cannot exceed `limits.maxConsecutiveNodeVisits`, which counts all visits of a node and fails the run.
+
+A child graph that fails or exceeds its own `limits` counts as a failure of its `SUBGRAPH` node, so `onError` there handles everything inside. The run's own limits always end the run. So do a missing AI key, a tool call that waits for approval or was rejected, and a refused permission: no fallback hides these. A `TOOL` that failed may already have had an effect; use `onError` there only when continuing is safe.
 
 ## Tool nodes
 
@@ -257,7 +307,7 @@ A `TOOL` node makes one deterministic tool call without asking a model to choose
 }
 ```
 
-All three contract fields are required, and no others are accepted; an empty `inputBindings` sends an empty object. The tool's output must be an object matching `outputSchema`; it becomes `/nodes/read_folder`. An executed effect is not rolled back if its output fails the schema. A call that waits for approval, is rejected or fails stops the run; it is not retried automatically.
+All three contract fields are required, and no others are accepted; an empty `inputBindings` sends an empty object. The tool's output must be an object matching `outputSchema`; it becomes `/nodes/read_folder`. An executed effect is not rolled back if its output fails the schema. A call that waits for approval or is rejected stops the run; so does a failed one without `onError`. No call is retried automatically.
 
 ## Human waits
 

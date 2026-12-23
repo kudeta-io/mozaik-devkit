@@ -144,7 +144,7 @@
                   ],
                   "properties": {
                     "when": {
-                      "type": "object"
+                      "$ref": "#/$defs/condition"
                     },
                     "decision": {
                       "type": "object"
@@ -162,6 +162,29 @@
                   "fail",
                   "error-route"
                 ]
+              },
+              "onError": {
+                "$ref": "#/$defs/key",
+                "description": "AGENT, TOOL or SUBGRAPH: node that takes over when this one fails. Needs an edge to it with condition error; /nodes/<this>/error holds the reason."
+              },
+              "maxVisits": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "description": "With onMaxVisits: how often this node may run before the loop is left."
+              },
+              "onMaxVisits": {
+                "$ref": "#/$defs/key",
+                "description": "Node that follows once this node has run maxVisits times, whatever its own decision."
+              },
+              "onBranchError": {
+                "type": "string",
+                "enum": [
+                  "fail",
+                  "continue"
+                ],
+                "default": "fail",
+                "description": "Parallel ROUTER only: continue lets the join run with the branches that succeeded."
               },
               "contract": {
                 "type": "object",
@@ -281,6 +304,15 @@
                     "minimum": 1,
                     "maximum": 32,
                     "default": 4
+                  },
+                  "onItemError": {
+                    "type": "string",
+                    "enum": [
+                      "fail",
+                      "continue"
+                    ],
+                    "default": "fail",
+                    "description": "continue reports a failed item as {key, error} and keeps the others."
                   }
                 }
               },
@@ -668,6 +700,87 @@
             }
           }
         }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "description": "All clauses must hold. The first matching rule decides.",
+      "properties": {
+        "contextEquals": {
+          "type": "object",
+          "description": "Every named context field has this value. Without a field it always matches, as otherwise does."
+        },
+        "contextCompare": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/comparison"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/comparison"
+              }
+            }
+          ]
+        },
+        "requestContains": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          ]
+        },
+        "requestEquals": {
+          "type": "string"
+        },
+        "otherwise": {
+          "const": true,
+          "description": "Always matches; use it in the last rule."
+        }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field"
+      ],
+      "minProperties": 2,
+      "properties": {
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Top-level context field."
+        },
+        "gt": {
+          "type": "number"
+        },
+        "gte": {
+          "type": "number"
+        },
+        "lt": {
+          "type": "number"
+        },
+        "lte": {
+          "type": "number"
+        },
+        "in": {
+          "type": "array",
+          "minItems": 1
+        },
+        "not": {}
       }
     }
   },

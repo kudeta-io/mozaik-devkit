@@ -1,0 +1,166 @@
+{
+  "key": "patterns.approval",
+  "name": "A person approves",
+  "description": "The draft waits for a person, who approves it or says what to change.",
+  "enabled": true,
+  "pattern": "PIPELINE",
+  "entryNode": "write",
+  "state": {
+    "text": "",
+    "comment": "",
+    "approved": false
+  },
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "topic"
+      ],
+      "properties": {
+        "topic": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "write",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Write or change a text of at most two sentences on the topic. Follow the comment when there is one.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "topic": "/input/topic",
+            "text": "/context/text",
+            "comment": "/context/comment"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "text": "/output/text"
+        }
+      }
+    },
+    {
+      "key": "approve",
+      "type": "WAIT",
+      "options": {
+        "wait": {
+          "prompt": "Is this text ready to send?"
+        },
+        "contract": {
+          "inputBindings": {
+            "text": "/context/text"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "approved",
+              "comment"
+            ],
+            "properties": {
+              "approved": {
+                "type": "boolean"
+              },
+              "comment": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "approved": "/output/approved",
+          "comment": "/output/comment"
+        },
+        "decisionStrategy": "RULE_EXPRESSION",
+        "rules": [
+          {
+            "when": {
+              "contextEquals": {
+                "approved": true
+              }
+            },
+            "decision": {
+              "nextNode": "result"
+            }
+          },
+          {
+            "when": {
+              "otherwise": true
+            },
+            "decision": {
+              "nextNode": "write"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "result",
+      "type": "AGGREGATOR",
+      "options": {
+        "contract": {
+          "inputBindings": {
+            "text": "/context/text"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "write"
+    },
+    {
+      "from": "write",
+      "to": "approve"
+    },
+    {
+      "from": "approve",
+      "to": "write"
+    },
+    {
+      "from": "approve",
+      "to": "result"
+    },
+    {
+      "from": "result",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 30,
+    "maxIterations": 12,
+    "maxConsecutiveNodeVisits": 4
+  }
+}

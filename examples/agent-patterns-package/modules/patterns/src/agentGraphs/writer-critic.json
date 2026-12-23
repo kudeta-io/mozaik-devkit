@@ -1,0 +1,178 @@
+{
+  "key": "patterns.writer-critic",
+  "name": "Writer and critic",
+  "description": "The critic scores each draft from 0 to 10; the loop ends at 8, or after three rounds with the last draft.",
+  "enabled": true,
+  "pattern": "PIPELINE",
+  "entryNode": "write",
+  "state": {
+    "draft": "",
+    "feedback": "",
+    "score": 0
+  },
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "topic"
+      ],
+      "properties": {
+        "topic": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "write",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Write or improve one paragraph on the topic. Follow the feedback when there is any.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "topic": "/input/topic",
+            "draft": "/context/draft",
+            "feedback": "/context/feedback"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "draft"
+            ],
+            "properties": {
+              "draft": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "draft": "/output/draft"
+        }
+      }
+    },
+    {
+      "key": "critic",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Score the draft from 0 to 10 for clarity and give one sentence of feedback.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "topic": "/input/topic",
+            "draft": "/context/draft"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "score",
+              "feedback"
+            ],
+            "properties": {
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "feedback": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "score": "/output/score",
+          "feedback": "/output/feedback"
+        },
+        "maxVisits": 3,
+        "onMaxVisits": "result",
+        "decisionStrategy": "RULE_EXPRESSION",
+        "rules": [
+          {
+            "when": {
+              "contextCompare": {
+                "field": "score",
+                "gte": 8
+              }
+            },
+            "decision": {
+              "nextNode": "result"
+            }
+          },
+          {
+            "when": {
+              "otherwise": true
+            },
+            "decision": {
+              "nextNode": "write"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "result",
+      "type": "AGGREGATOR",
+      "options": {
+        "contract": {
+          "inputBindings": {
+            "draft": "/context/draft",
+            "score": "/context/score"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "draft",
+              "score"
+            ],
+            "properties": {
+              "draft": {
+                "type": "string"
+              },
+              "score": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "write"
+    },
+    {
+      "from": "write",
+      "to": "critic"
+    },
+    {
+      "from": "critic",
+      "to": "write"
+    },
+    {
+      "from": "critic",
+      "to": "result"
+    },
+    {
+      "from": "result",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 30,
+    "maxIterations": 12,
+    "maxConsecutiveNodeVisits": 4
+  }
+}

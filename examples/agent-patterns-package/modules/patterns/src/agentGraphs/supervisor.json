@@ -1,0 +1,157 @@
+{
+  "key": "patterns.supervisor",
+  "name": "Supervisor",
+  "description": "A supervisor looks at the work done so far and picks who is next, until it calls the result good.",
+  "enabled": true,
+  "pattern": "SUPERVISOR",
+  "entryNode": "supervisor",
+  "state": {
+    "done": {}
+  },
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task"
+      ],
+      "properties": {
+        "task": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "supervisor",
+      "type": "ROUTER",
+      "options": {
+        "decisionStrategy": "LLM_STRUCTURED_DECISION",
+        "maxVisits": 4,
+        "onMaxVisits": "finish",
+        "contract": {
+          "inputBindings": {
+            "task": "/input/task",
+            "done": "/context/done"
+          }
+        }
+      },
+      "agentKey": "patterns.worker",
+      "promptOverride": "You lead a small team. Choose research when no facts are in done yet, write when there are facts but no text, and finish when a text is there."
+    },
+    {
+      "key": "research",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "List two well-known facts that help with the task.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "task": "/input/task"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "facts"
+            ],
+            "properties": {
+              "facts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "done": "/nodes"
+        }
+      }
+    },
+    {
+      "key": "write",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Write two sentences for the task from the work done.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "task": "/input/task",
+            "done": "/context/done"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "done": "/nodes"
+        }
+      }
+    },
+    {
+      "key": "finish",
+      "type": "AGGREGATOR",
+      "options": {
+        "contract": {
+          "inputBindings": {
+            "done": "/context/done"
+          },
+          "outputSchema": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "supervisor"
+    },
+    {
+      "from": "supervisor",
+      "to": "research"
+    },
+    {
+      "from": "supervisor",
+      "to": "write"
+    },
+    {
+      "from": "supervisor",
+      "to": "finish"
+    },
+    {
+      "from": "research",
+      "to": "supervisor"
+    },
+    {
+      "from": "write",
+      "to": "supervisor"
+    },
+    {
+      "from": "finish",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 30,
+    "maxIterations": 12,
+    "maxConsecutiveNodeVisits": 4
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "key": "patterns.plan-and-check",
+  "name": "Plan, do, plan again",
+  "description": "After each round the planner looks at the results and asks only what is still missing.",
+  "enabled": true,
+  "pattern": "PIPELINE",
+  "entryNode": "plan",
+  "state": {
+    "questions": [],
+    "results": []
+  },
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goal"
+      ],
+      "properties": {
+        "goal": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "plan",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Decide what must still be asked to reach the goal. Return at most two questions with ids such as q1. Return an empty list when the results already cover the goal.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "goal": "/input/goal",
+            "results": "/context/results"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "questions"
+            ],
+            "properties": {
+              "questions": {
+                "type": "array",
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "question"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "question": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "questions": "/output/questions"
+        },
+        "maxVisits": 3,
+        "onMaxVisits": "report",
+        "decisionStrategy": "RULE_EXPRESSION",
+        "rules": [
+          {
+            "when": {
+              "contextEquals": {
+                "questions": []
+              }
+            },
+            "decision": {
+              "nextNode": "report"
+            }
+          },
+          {
+            "when": {
+              "otherwise": true
+            },
+            "decision": {
+              "nextNode": "workers"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "workers",
+      "type": "SUBGRAPH",
+      "graphKey": "patterns.answer-one",
+      "options": {
+        "map": {
+          "items": "/context/questions",
+          "itemKey": "/id",
+          "inputBindings": {
+            "question": "/item/question"
+          },
+          "maxItems": 20,
+          "maxConcurrency": 4,
+          "onItemError": "continue"
+        },
+        "contract": {
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "answer"
+            ],
+            "properties": {
+              "answer": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "results": "/nodes/workers/items"
+        }
+      }
+    },
+    {
+      "key": "report",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Write the answer to the goal in at most two sentences from the results.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "goal": "/input/goal",
+            "results": "/context/results"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "plan"
+    },
+    {
+      "from": "plan",
+      "to": "workers"
+    },
+    {
+      "from": "plan",
+      "to": "report"
+    },
+    {
+      "from": "workers",
+      "to": "plan"
+    },
+    {
+      "from": "report",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 60,
+    "maxIterations": 20,
+    "maxConsecutiveNodeVisits": 4
+  }
+}

@@ -1,0 +1,209 @@
+{
+  "key": "patterns.routing",
+  "name": "Routing to a specialist",
+  "description": "One agent recognises the request, one specialist answers it; anything unforeseen goes to the general desk.",
+  "enabled": true,
+  "pattern": "PIPELINE",
+  "entryNode": "triage",
+  "state": {
+    "desk": ""
+  },
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "triage",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Say which desk must answer the message: billing for invoices and payments, technical for faults, other for everything else.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "message": "/input/message"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "desk"
+            ],
+            "properties": {
+              "desk": {
+                "type": "string",
+                "enum": [
+                  "billing",
+                  "technical",
+                  "other"
+                ]
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "desk": "/output/desk"
+        },
+        "decisionStrategy": "RULE_EXPRESSION",
+        "rules": [
+          {
+            "when": {
+              "contextEquals": {
+                "desk": "billing"
+              }
+            },
+            "decision": {
+              "nextNode": "billing"
+            }
+          },
+          {
+            "when": {
+              "contextEquals": {
+                "desk": "technical"
+              }
+            },
+            "decision": {
+              "nextNode": "technical"
+            }
+          },
+          {
+            "when": {
+              "otherwise": true
+            },
+            "decision": {
+              "nextNode": "general"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "billing",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "You are the billing desk. Answer the message in one sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "message": "/input/message"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "technical",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "You are the technical desk. Answer the message in one sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "message": "/input/message"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "general",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "You are the general desk. Answer the message in one sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "message": "/input/message"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "triage"
+    },
+    {
+      "from": "triage",
+      "to": "billing"
+    },
+    {
+      "from": "triage",
+      "to": "technical"
+    },
+    {
+      "from": "triage",
+      "to": "general"
+    },
+    {
+      "from": "billing",
+      "to": "__end__"
+    },
+    {
+      "from": "technical",
+      "to": "__end__"
+    },
+    {
+      "from": "general",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 30,
+    "maxIterations": 12,
+    "maxConsecutiveNodeVisits": 4
+  }
+}

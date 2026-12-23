@@ -1,0 +1,102 @@
+{
+  "key": "patterns.team",
+  "name": "One team",
+  "description": "Child graph of teams: a lead sets the question, a member answers it.",
+  "enabled": true,
+  "pattern": "PIPELINE",
+  "entryNode": "lead",
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goal",
+        "angle"
+      ],
+      "properties": {
+        "goal": {
+          "type": "string"
+        },
+        "angle": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "lead",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Ask your team member one precise question about the goal, from your angle.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "goal": "/input/goal",
+            "angle": "/input/angle"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "question"
+            ],
+            "properties": {
+              "question": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "member",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Answer the question in one sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "question": "/nodes/lead/question"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "finding"
+            ],
+            "properties": {
+              "finding": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "lead"
+    },
+    {
+      "from": "lead",
+      "to": "member"
+    },
+    {
+      "from": "member",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 30,
+    "maxIterations": 12,
+    "maxConsecutiveNodeVisits": 4
+  }
+}

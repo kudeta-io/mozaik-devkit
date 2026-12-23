@@ -1,0 +1,66 @@
+{
+  "key": "patterns.answer-one",
+  "name": "Answer one question",
+  "description": "Child graph of the planner and of plan-and-check: one worker, one question.",
+  "enabled": true,
+  "pattern": "PIPELINE",
+  "entryNode": "work",
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question"
+      ],
+      "properties": {
+        "question": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "work",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Answer the question in one sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "question": "/input/question"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "answer"
+            ],
+            "properties": {
+              "answer": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "work"
+    },
+    {
+      "from": "work",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 3,
+    "maxIterations": 1,
+    "maxConsecutiveNodeVisits": 1
+  }
+}

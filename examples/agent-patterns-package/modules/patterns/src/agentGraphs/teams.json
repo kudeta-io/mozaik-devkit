@@ -1,0 +1,180 @@
+{
+  "key": "patterns.teams",
+  "name": "Teams of teams",
+  "description": "A director sends two teams off at the same time and writes the recommendation from their findings.",
+  "enabled": true,
+  "pattern": "PARALLEL_FAN_OUT",
+  "entryNode": "split",
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goal",
+        "first",
+        "second"
+      ],
+      "properties": {
+        "goal": {
+          "type": "string"
+        },
+        "first": {
+          "type": "string"
+        },
+        "second": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "split",
+      "type": "ROUTER",
+      "options": {
+        "decisionStrategy": "NONE"
+      }
+    },
+    {
+      "key": "market",
+      "type": "SUBGRAPH",
+      "graphKey": "patterns.team",
+      "options": {
+        "contract": {
+          "inputBindings": {
+            "goal": "/input/goal",
+            "angle": "/input/first"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "finding"
+            ],
+            "properties": {
+              "finding": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "cost",
+      "type": "SUBGRAPH",
+      "graphKey": "patterns.team",
+      "options": {
+        "contract": {
+          "inputBindings": {
+            "goal": "/input/goal",
+            "angle": "/input/second"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "finding"
+            ],
+            "properties": {
+              "finding": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "join",
+      "type": "AGGREGATOR",
+      "options": {
+        "contract": {
+          "inputBindings": {
+            "first": "/nodes/market/finding",
+            "second": "/nodes/cost/finding"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "first",
+              "second"
+            ],
+            "properties": {
+              "first": {
+                "type": "string"
+              },
+              "second": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "director",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Write a recommendation of at most two sentences from both findings.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "goal": "/input/goal",
+            "findings": "/nodes/join"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "split"
+    },
+    {
+      "from": "split",
+      "to": "market"
+    },
+    {
+      "from": "split",
+      "to": "cost"
+    },
+    {
+      "from": "market",
+      "to": "join"
+    },
+    {
+      "from": "cost",
+      "to": "join"
+    },
+    {
+      "from": "join",
+      "to": "director"
+    },
+    {
+      "from": "director",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 30,
+    "maxIterations": 12,
+    "maxConsecutiveNodeVisits": 4
+  }
+}

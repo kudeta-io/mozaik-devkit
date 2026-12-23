@@ -1,0 +1,158 @@
+{
+  "key": "patterns.planner-workers",
+  "name": "Planner with workers",
+  "description": "A planner splits the job, one worker answers each part at the same time, one agent combines. A part that fails is named, not hidden.",
+  "enabled": true,
+  "pattern": "PIPELINE",
+  "entryNode": "plan",
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goal"
+      ],
+      "properties": {
+        "goal": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "plan",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Split the goal into two to four independent questions with ids q1, q2 and so on.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "goal": "/input/goal"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "questions"
+            ],
+            "properties": {
+              "questions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "question"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "question": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "workers",
+      "type": "SUBGRAPH",
+      "graphKey": "patterns.answer-one",
+      "options": {
+        "map": {
+          "items": "/nodes/plan/questions",
+          "itemKey": "/id",
+          "inputBindings": {
+            "question": "/item/question"
+          },
+          "maxItems": 20,
+          "maxConcurrency": 4,
+          "onItemError": "continue"
+        },
+        "contract": {
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "answer"
+            ],
+            "properties": {
+              "answer": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "combine",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Write a summary of at most three sentences from the results. In missing, list the key of every result that has an error.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "goal": "/input/goal",
+            "results": "/nodes/workers/items"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "summary",
+              "missing"
+            ],
+            "properties": {
+              "summary": {
+                "type": "string"
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "plan"
+    },
+    {
+      "from": "plan",
+      "to": "workers"
+    },
+    {
+      "from": "workers",
+      "to": "combine"
+    },
+    {
+      "from": "combine",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 60,
+    "maxIterations": 4,
+    "maxConsecutiveNodeVisits": 2
+  }
+}

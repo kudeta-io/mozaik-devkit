@@ -1,0 +1,13 @@
+{
+  "apiVersion": "mozaik.kudeta.io/tenant-configuration-module/v1",
+  "kind": "TenantConfigurationModule",
+  "metadata": {
+    "key": "agent-patterns",
+    "name": "Agent patterns"
+  },
+  "definitionNamespace": "patterns",
+  "definitions": {
+    "agents": "src/agents",
+    "agentGraphs": "src/agentGraphs"
+  }
+}

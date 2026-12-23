@@ -1,0 +1,208 @@
+{
+  "key": "patterns.handoff",
+  "name": "Handing over",
+  "description": "Two specialists pass the request to each other until nothing is open.",
+  "enabled": true,
+  "pattern": "HANDOFF",
+  "entryNode": "sales",
+  "state": {
+    "to": "",
+    "note": ""
+  },
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request"
+      ],
+      "properties": {
+        "request": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "sales",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "You are the sales desk; you know prices, not law. Read the conversation so far. If the open point is yours, answer it. Set to to legal when that colleague must act next, or to done when nothing is open. note is one sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "request": "/input/request",
+            "note": "/context/note"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "to",
+              "note"
+            ],
+            "properties": {
+              "to": {
+                "type": "string",
+                "enum": [
+                  "legal",
+                  "done"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "to": "/output/to",
+          "note": "/output/note"
+        },
+        "maxVisits": 3,
+        "onMaxVisits": "close",
+        "decisionStrategy": "RULE_EXPRESSION",
+        "rules": [
+          {
+            "when": {
+              "contextEquals": {
+                "to": "legal"
+              }
+            },
+            "decision": {
+              "nextNode": "legal"
+            }
+          },
+          {
+            "when": {
+              "otherwise": true
+            },
+            "decision": {
+              "nextNode": "close"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "legal",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "You are the legal desk; you know contracts, not prices. Read the conversation so far. If the open point is yours, answer it. Set to to sales when that colleague must act next, or to done when nothing is open. note is one sentence.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "request": "/input/request",
+            "note": "/context/note"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "to",
+              "note"
+            ],
+            "properties": {
+              "to": {
+                "type": "string",
+                "enum": [
+                  "sales",
+                  "done"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "to": "/output/to",
+          "note": "/output/note"
+        },
+        "maxVisits": 3,
+        "onMaxVisits": "close",
+        "decisionStrategy": "RULE_EXPRESSION",
+        "rules": [
+          {
+            "when": {
+              "contextEquals": {
+                "to": "sales"
+              }
+            },
+            "decision": {
+              "nextNode": "sales"
+            }
+          },
+          {
+            "when": {
+              "otherwise": true
+            },
+            "decision": {
+              "nextNode": "close"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "close",
+      "type": "AGGREGATOR",
+      "options": {
+        "contract": {
+          "inputBindings": {
+            "note": "/context/note"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "note"
+            ],
+            "properties": {
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "sales"
+    },
+    {
+      "from": "sales",
+      "to": "legal"
+    },
+    {
+      "from": "sales",
+      "to": "close"
+    },
+    {
+      "from": "legal",
+      "to": "sales"
+    },
+    {
+      "from": "legal",
+      "to": "close"
+    },
+    {
+      "from": "close",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 30,
+    "maxIterations": 12,
+    "maxConsecutiveNodeVisits": 4
+  }
+}
