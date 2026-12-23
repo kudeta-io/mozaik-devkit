@@ -186,6 +186,19 @@
                 "default": "fail",
                 "description": "Parallel ROUTER only: continue lets the join run with the branches that succeeded."
               },
+              "joinOn": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "first"
+                ],
+                "default": "all",
+                "description": "Parallel ROUTER only: first continues with the first good answer and stops the other branches. Every AGENT, TOOL and SUBGRAPH node in them needs toolMode READ_ONLY."
+              },
+              "acceptWhen": {
+                "$ref": "#/$defs/condition",
+                "description": "With joinOn first: what a branch's context must hold for its answer to be good. Without it any branch that does not fail is good."
+              },
               "contract": {
                 "type": "object",
                 "properties": {
@@ -530,7 +543,7 @@
         "maxSteps": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 200
+          "maximum": 1000
         },
         "maxIterations": {
           "type": "integer",

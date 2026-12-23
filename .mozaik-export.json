@@ -311,6 +311,7 @@
     "examples/agent-patterns-package/modules/patterns/src/agentGraphs/chain.json",
     "examples/agent-patterns-package/modules/patterns/src/agentGraphs/debate.json",
     "examples/agent-patterns-package/modules/patterns/src/agentGraphs/fallback.json",
+    "examples/agent-patterns-package/modules/patterns/src/agentGraphs/first-answer.json",
     "examples/agent-patterns-package/modules/patterns/src/agentGraphs/handoff.json",
     "examples/agent-patterns-package/modules/patterns/src/agentGraphs/plan-and-check.json",
     "examples/agent-patterns-package/modules/patterns/src/agentGraphs/planner-workers.json",

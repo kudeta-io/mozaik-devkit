@@ -1,0 +1,175 @@
+{
+  "key": "patterns.first-answer",
+  "name": "First good answer",
+  "description": "Two agents answer the same question at the same time. The first one that is sure enough wins, the other is stopped.",
+  "enabled": true,
+  "pattern": "PARALLEL_FAN_OUT",
+  "entryNode": "ask",
+  "state": {
+    "answer": "",
+    "sure": 0
+  },
+  "options": {
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question"
+      ],
+      "properties": {
+        "question": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "key": "ask",
+      "type": "ROUTER",
+      "options": {
+        "decisionStrategy": "NONE",
+        "joinOn": "first",
+        "acceptWhen": {
+          "contextCompare": {
+            "field": "sure",
+            "gte": 7
+          }
+        }
+      }
+    },
+    {
+      "key": "short",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Answer the question in one sentence. sure says from 0 to 10 how sure you are.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "question": "/input/question"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text",
+              "sure"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "sure": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "answer": "/output/text",
+          "sure": "/output/sure"
+        }
+      }
+    },
+    {
+      "key": "thorough",
+      "type": "AGENT",
+      "agentKey": "patterns.worker",
+      "toolMode": "READ_ONLY",
+      "promptOverride": "Answer the question in a short paragraph with the reason. sure says from 0 to 10 how sure you are.",
+      "options": {
+        "contract": {
+          "maxToolCalls": 0,
+          "inputBindings": {
+            "question": "/input/question"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text",
+              "sure"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "sure": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              }
+            }
+          }
+        },
+        "contextUpdates": {
+          "answer": "/output/text",
+          "sure": "/output/sure"
+        }
+      }
+    },
+    {
+      "key": "result",
+      "type": "AGGREGATOR",
+      "options": {
+        "contract": {
+          "inputBindings": {
+            "answer": "/context/answer",
+            "sure": "/context/sure"
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "answer",
+              "sure"
+            ],
+            "properties": {
+              "answer": {
+                "type": "string"
+              },
+              "sure": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "__start__",
+      "to": "ask"
+    },
+    {
+      "from": "ask",
+      "to": "short"
+    },
+    {
+      "from": "ask",
+      "to": "thorough"
+    },
+    {
+      "from": "short",
+      "to": "result"
+    },
+    {
+      "from": "thorough",
+      "to": "result"
+    },
+    {
+      "from": "result",
+      "to": "__end__"
+    }
+  ],
+  "limits": {
+    "maxSteps": 30,
+    "maxIterations": 12,
+    "maxConsecutiveNodeVisits": 4
+  }
+}

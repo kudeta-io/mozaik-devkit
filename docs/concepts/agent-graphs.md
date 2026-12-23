@@ -74,7 +74,7 @@ Nodes refer to declared agents; edges and an entry node define execution. Explic
 - `state`, `options.contextSchema`, `options.contextReducers`: shared context (see [Context and bindings](#context-and-bindings)).
 - `options.inputSchema`, `options.outputSchema`: the graph's own input form and result labels, required when an agent runs it as a conversation.
 - `options.documentOutput`: links a document created by the graph to the run's result.
-- `limits`: `maxSteps` (all scheduled node work, including branches and child graphs, at most 200), `maxIterations` and `maxConsecutiveNodeVisits`.
+- `limits`: `maxSteps` (all scheduled node work, including branches and child graphs, at most 1000), `maxIterations` and `maxConsecutiveNodeVisits`.
 
 **Keep the boundary clear.** An edge label does not implement logic or a durable human wait. Use configured document questions or a workflow-owned question task when a person must answer before business work continues. Do not embed platform outcome schemas in business output. Graphs run only while the tenant's [AI configuration](ai-configuration.md) keeps `langGraph` enabled.
 
@@ -91,6 +91,7 @@ Each row is a graph of [agent-patterns-package](../../examples/agent-patterns-pa
 | Steps that build on each other | `chain` | bindings to earlier `/nodes` |
 | The right specialist for each request | `routing` | `RULE_EXPRESSION` on the triage result, `otherwise` for the rest |
 | Several independent opinions | `voting` | parallel `ROUTER`, `sum` and `append` reducers, a rule that counts |
+| The first good answer from several sources | `first-answer` | parallel `ROUTER` with `joinOn: "first"` and `acceptWhen` |
 | A job whose parts are known only at run time | `planner-workers` | `map` over the planner's list, `onItemError` |
 | Improve until good enough | `writer-critic` | `contextCompare` on the score, `maxVisits` |
 | Decide the next step from the work so far | `supervisor` | `LLM_STRUCTURED_DECISION` with bound context |
@@ -267,8 +268,18 @@ Add `options.map` to a `SUBGRAPH` node to run the same child graph for each item
 
 - `items` selects a list from `/input`, `/nodes` or `/context`; `itemKey` selects a unique nonempty string (at most 128 characters) within each item. All items are checked before any child starts; an empty list succeeds without running the child.
 - `map.inputBindings` builds the child input from `/item`, `/itemKey`, `/itemIndex` (zero-based) and selected parent values. Do not also set `contract.inputBindings`.
-- `maxConcurrency` defaults to 4 (1 to 32); `maxItems` defaults to 100 (1 to 256). Each child's nodes count towards `limits.maxSteps`, so raise it to fit the expected list.
+- `maxConcurrency` defaults to 4 (1 to 32); `maxItems` defaults to 100 (1 to 256). Each child's nodes count towards `limits.maxSteps`, so raise it to fit the expected list: 200 items with three agents each need more than 600. One run also ends after 15 minutes, so a long list needs a higher `maxConcurrency`.
 - The node returns `{"items": [{"key": "record-1", "output": {"score": 7}}]}` in input order. Parent `contextUpdates` apply once, after the last child. One failure stops the map, unless `onItemError` is `continue`.
+
+## The first good answer
+
+`options.joinOn: "first"` on a parallel `ROUTER` continues as soon as one branch gives a good answer. The other branches are stopped, with every agent, child graph and question to a person they had started.
+
+- `options.acceptWhen` says what a good answer is. It is written like a rule's `when` and reads the branch's own context. Without it, any branch that does not fail is good.
+- The join gets only the winning branch: its outputs, and its context changes. Let every branch write its answer to the same context field with `contextUpdates`, and bind the join to that field. There is no need to know which branch won.
+- When no answer is good, the join still runs, with the first branch in authored order that did not fail. Check the context after the join when "no good answer" needs its own path. The graph fails only when every branch fails.
+- Every `AGENT`, `TOOL` and `SUBGRAPH` node in the branches needs `"toolMode": "READ_ONLY"`, so that a stopped branch leaves nothing half done. Package validation refuses anything else.
+- A model call that is stopped may still be charged by the provider.
 
 ## Failures and loops
 
