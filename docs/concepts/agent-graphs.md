@@ -285,7 +285,7 @@ Add `options.map` to a `SUBGRAPH` node to run the same child graph for each item
 
 By default any failure ends the run. A graph can say otherwise in four places:
 
-- `options.onError` on an `AGENT`, `TOOL` or `SUBGRAPH` node names the node that takes over. It needs an edge to that node with `"condition": "error"`, which is never an ordinary choice. The reason is at `/nodes/<key>/error`. The failed node's `contextUpdates` do not apply.
+- `options.onError` on an `AGENT`, `TOOL` or `SUBGRAPH` node names the node that takes over. It needs an edge to that node with `"condition": "error"`, which is never an ordinary choice. The reason is at `/nodes/<key>/error`. The failed node's `contextUpdates` do not apply. A result that lacks a field `contextUpdates` reads, such as the first hit of an empty list, counts as a failure too.
 - `options.onBranchError: "continue"` on a parallel `ROUTER` lets the join run with the branches that succeeded. A failed branch keeps none of its context changes; a join without a contract shows it as `{"error": "..."}`. If every branch fails, the router's graph fails.
 - `map.onItemError: "continue"` keeps the other items. A failed one is `{"key": "...", "error": "..."}` in the result list. If every item fails, the node fails.
 - `options.maxVisits` with `options.onMaxVisits` leaves a loop: once the node has run that often, the named node follows, whatever the node decided. It cannot exceed `limits.maxConsecutiveNodeVisits`, which counts all visits of a node and fails the run.

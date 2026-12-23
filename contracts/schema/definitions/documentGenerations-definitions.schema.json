@@ -326,6 +326,16 @@
           "type": "string",
           "minLength": 1,
           "description": "Pinned document type key assigned automatically to the generated PDF."
+        },
+        "readerGroupKeys": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Organization unit keys whose members may read the generated PDF, besides its author. Granted when the PDF is created."
         }
       }
     },
@@ -631,6 +641,115 @@
             "submitActionKey": {
               "type": "string",
               "minLength": 1
+            }
+          }
+        },
+        "decisions": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Entries of a draft list that a person decides one by one. The review task shows each open entry as a numbered request linked to its line in the document.",
+          "required": [
+            "path",
+            "field",
+            "open",
+            "options",
+            "titleField"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^/.+",
+              "description": "The list in the draft. It must also be a table region of visualReview."
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The property that holds the choice."
+            },
+            "open": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The value of an entry that nobody has decided yet. Values that are neither this one nor an option need no decision."
+            },
+            "options": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "description": "The choices offered as buttons, the usual one first.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                }
+              }
+            },
+            "titleField": {
+              "type": "string",
+              "minLength": 1
+            },
+            "numberField": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reasonField": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Why the entry needs a decision."
+            },
+            "warningField": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Something to check before deciding; shown highlighted when it is not empty."
+            },
+            "showFields": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "editFields": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Texts the person may change before choosing."
+            },
+            "detailFields": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Background shown folded."
+            },
+            "checkPath": {
+              "type": "string",
+              "pattern": "^/.+",
+              "description": "The finding that only says that entries are still open; it is not repeated next to them."
             }
           }
         },

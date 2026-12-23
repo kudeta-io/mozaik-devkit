@@ -2210,6 +2210,14 @@
           },
           "hitCount": {
             "type": "integer"
+          },
+          "objectIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The ids of the hits, in the same order: pass it to an action that takes a list, such as sourceFileIds."
           }
         }
       }

@@ -92,7 +92,7 @@ Full contract: [documentGenerations schema](../../contracts/schema/modules/docum
 - `template.blocks` and `reviewFields`: what the editor shows and which draft paths people may edit.
 - `calculation.outputs`: values derived from the draft, read-only in review.
 - `rendering`: the Typst rendering (see [Rendering with Typst](#rendering-with-typst)).
-- `workspace`: review actions (`approveRevision`, `completeReview`), findings, questions, the review viewer and visual-review regions.
+- `workspace`: review actions (`approveRevision`, `completeReview`), findings, questions, decisions, the review viewer and visual-review regions.
 - `reviewerRoles`, `workspace.actions[].roles` and `approvalRequirements.override.roles`: who may review, take an action or override its review prerequisites. Each lists membership roles and [business role](business-roles.md) keys; a member qualifies with either.
 - `editorGraphKey`, `feedbackGraphKey`, `feedbackSchema`: optional graphs for editing assistance and feedback.
 - `workspace.proposals`: agent proposals for draft items, optionally selecting records of a [catalog](catalogs.md) through `catalogKey`.
@@ -210,6 +210,10 @@ under `assets/` at which the template reads it; the template itself is
 `documentTypeKey` assigns a declared, active [document type](document-types.md) to the
 generated PDF when it is created; the file keeps its ordinary ownership and access
 rules and does not depend on a later AI classification.
+`readerGroupKeys` lists the [organization](organization-seeds.md) units whose members may
+read the generated PDF besides its author, for example the group that decides on it in the
+next task. Without it only the author and administrators can open the file. Reading the file
+does not open the case it belongs to.
 
 The package owns the `.typ` template, assets, labels, loops, paragraphs, tables,
 fonts, spacing and pagination. A request to change document layout is a package
@@ -254,6 +258,40 @@ editors and must never be followed as URLs. Save, questions and approval remain
 separate operations; a preview never saves a revision or publishes an artifact.
 A case can open this review as its main view (see
 [Case types](case-types.md#configured-case-main-view)).
+
+## Decisions on the entries of a list
+
+When a person must decide the entries of a list one by one, for example each clause of a
+contract, declare `workspace.decisions`. The review task then shows every open entry as a
+numbered request, linked to its line in the document, instead of one general remark:
+
+```json
+"decisions": {
+  "path": "/clauses",
+  "field": "choice",
+  "open": "To decide",
+  "options": [
+    { "value": "Accept", "label": "Use the new wording" },
+    { "value": "Refuse", "label": "Keep the contract's wording" }
+  ],
+  "numberField": "id",
+  "titleField": "title",
+  "reasonField": "why",
+  "warningField": "rejected",
+  "showFields": ["original"],
+  "editFields": ["proposal"],
+  "detailFields": ["article", "lawText"],
+  "checkPath": "/checks"
+}
+```
+
+- `path` names a list of the draft that is also a `table` region of `visualReview`. Print each
+  entry with `review-row(regionId, index, reference, content)`, or it gets no mark.
+- `field` holds the choice; `open` and every option value are values of its `enum`. An entry
+  with any other value needs no decision and is not listed.
+- The labels of the shown fields are their `title` in the draft schema.
+- Choices are saved together as one new revision. They do not approve the document: keep a
+  blocking finding for open entries, and name it in `checkPath` so that it is not shown twice.
 
 ## Review questions and recheck
 

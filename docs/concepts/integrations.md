@@ -364,6 +364,11 @@ the answer:
   request log, and the binding's `failure` message is sent (`${error.code}` is
   `OUTBOUND_ENDPOINT_NOT_TRUSTED`). Ask the operator to add the origin before activating the
   package; `http://` origins are possible but belong only in development.
+- **MCP servers have their own allow-list.** The host of an `MCP` connection's `baseUrl` must be
+  listed in `mozaik.mcp.allowed-hosts` (the runtime chart's `outbound.mcpHosts`, host names only).
+  Otherwise each call fails with `MCP_HOST_NOT_ALLOWED`. A failed call of a tool that only reads,
+  or that was never sent, is an ordinary tool error: the agent may try again, and `onError` of a
+  `TOOL` node applies.
 - `baseUrl` cannot hold a query string, a fragment, user credentials or `${...}` placeholders.
 
 **Keep the boundary clear.** A schema-valid integration is not proof that the remote system is reachable or that a secret has a value: check the connection on a test tenant. Do not invent trigger types, auth modes or endpoint fields beyond those above, and do not confuse integration APIs with content-source synchronization. Keep secret values out of the package.
