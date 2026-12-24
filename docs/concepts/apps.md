@@ -157,7 +157,9 @@ The SDK defines `window.mozaikConnect()`, which resolves to:
 - `tasks.list(definition, { view, limit })`, `tasks.get(taskId)` and
   `tasks.complete(taskId, outcome, { comment, input, formRevision })`. `view` is `mine` (assigned
   to or claimed by the viewer, the default), `available` (waiting in the viewer's groups and
-  queues) or `all`. A task carries its `outcomes`, `completable` and `form`. A task with a `form`
+  queues), `all` or `finished`. The first three list open tasks only; `finished` lists the
+  completed, rejected and cancelled ones the viewer may see, last changed first, so a page that
+  reports on past work reads both `all` and `finished`. A task carries its `outcomes`, `completable` and `form`. A task with a `form`
   is completed with the viewer's `input` and the `form.revision` it was read with; the input is
   validated against the form. A task a case or another engine owns has `completable: false`: its
   own screen applies the case's rules, so open it with `host.navigate("/tasks/" + task.id)`.

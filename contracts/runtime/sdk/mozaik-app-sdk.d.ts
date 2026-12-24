@@ -200,8 +200,11 @@ export interface Mozaik {
 
   /** Tasks of the task definitions granted in `permissions.tasks`. */
   tasks: {
-    /** "mine" (the default) is assigned to or claimed by the viewer; limit is 1 to 200. */
-    list(definition: string, options?: { view?: "mine" | "available" | "all"; limit?: number }): Promise<Task[]>;
+    /**
+     * "mine" (the default) is assigned to or claimed by the viewer. "mine", "available" and "all"
+     * list open tasks, "finished" the completed, rejected and cancelled ones; limit is 1 to 200.
+     */
+    list(definition: string, options?: { view?: "mine" | "available" | "all" | "finished"; limit?: number }): Promise<Task[]>;
     get(taskId: string): Promise<Task>;
     /**
      * Completes a completable task with one of its outcomes (null when it declares none). A task

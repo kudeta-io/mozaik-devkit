@@ -202,7 +202,7 @@
           },
           /** Tasks of the task definitions the package lists in `permissions.tasks`. */
           tasks: {
-            /** (definition, options?) with options { view: "mine" | "available" | "all", limit }. */
+            /** (definition, options?) with options { view: "mine" | "available" | "all" | "finished", limit }. */
             list: function (definition, options) {
               return call("tasks.list", {
                 definition: definition,

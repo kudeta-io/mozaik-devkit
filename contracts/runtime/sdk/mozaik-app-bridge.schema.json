@@ -558,6 +558,7 @@
             "mine",
             "available",
             "all",
+            "finished",
             null
           ]
         },
