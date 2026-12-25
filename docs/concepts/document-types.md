@@ -109,7 +109,7 @@ Full contract: [documentTypes schema](../../contracts/schema/modules/document-ty
 - [BPMN definitions](bpmn-definitions.md) — `secondaryWorkflowProcessKey` names a deployed process.
 - [Intake profiles](intake-profiles.md) — the selected pipeline classifies documents into these types.
 - [Document features](document-features.md) — `defaultDocumentTypeKey` points a feature at a type.
-- [Sources](sources.md), [ePost](epost.md) — assign a type with `documentTypeKey`/`defaultDocumentTypeKey`.
+- [Sources](sources.md) — assign a type with `documentTypeKey`.
 - [Document templates](document-templates.md) — bindings read entity roles by `roleKey`.
 - [Knowledge bases](knowledge-bases.md) — `documentTypeKeys` filters a scope by type.
 - [Spaces](spaces.md) — `enabledDocumentTypeKeys` lists the types relevant to a space.

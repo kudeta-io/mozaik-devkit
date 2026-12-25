@@ -244,17 +244,16 @@
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "destinationFolderKey": {
-                  "$ref": "#/$defs/key"
-                },
-                "defaultDocumentTypeKey": {
-                  "$ref": "#/$defs/key"
+                "destinationSpaceKey": {
+                  "$ref": "#/$defs/key",
+                  "description": "The space received letters are put into."
                 },
                 "sourceDefinitionKey": {
                   "$ref": "#/$defs/key"
                 },
                 "createdByServiceUserKey": {
-                  "$ref": "#/$defs/key"
+                  "$ref": "#/$defs/key",
+                  "description": "The person of kind SERVICE letters are imported as. Without it, scheduled imports run as the tenant's longest-standing administrator."
                 },
                 "reason": {
                   "type": "string",
