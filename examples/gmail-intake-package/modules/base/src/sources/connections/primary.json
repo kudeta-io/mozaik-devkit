@@ -2,6 +2,5 @@
   "key": "email.primary",
   "providerType": "GMAIL",
   "authMode": "OAUTH2",
-  "name": "Primary mailbox",
-  "mailboxAddress": "intake-one@example.com"
+  "name": "Primary mailbox"
 }

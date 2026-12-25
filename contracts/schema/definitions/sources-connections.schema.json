@@ -95,7 +95,7 @@
       "type": "string",
       "format": "email",
       "maxLength": 320,
-      "description": "Expected Gmail mailbox identity. OAuth must authorize this mailbox; credentials are stored outside the package.",
+      "description": "Deprecated: the mailbox belongs to the tenant, whose administrator names it under Connections. A value here is taken over on activation.",
       "pattern": "^[^\\s@]+@[^\\s@]+$"
     },
     "$order": {
@@ -117,9 +117,6 @@
         ]
       },
       "then": {
-        "required": [
-          "mailboxAddress"
-        ],
         "properties": {
           "authMode": {
             "const": "OAUTH2"

@@ -7,7 +7,7 @@ description: "Sources declare where incoming content is read and where it is pla
 
 Sources declare where incoming content is read and where it is placed. Use them for an authorized Gmail mailbox, a drive folder or a document-management repository whose files should arrive in Mozaik as documents. Do not use them to exchange structured data with a business system's API: that is [Integrations](integrations.md).
 
-A connection declares the provider, its authentication mode and the expected account. A source definition selects the connection, what to import and which intake profile handles the imported files. There may be several connections per tenant and several source definitions per connection. Use stable keys; filenames do not identify the mailbox or determine routing.
+A connection declares the provider, and its authentication mode. The account behind it belongs to the tenant. A source definition selects the connection, what to import and which intake profile handles the imported files. There may be several connections per tenant and several source definitions per connection. Use stable keys; filenames do not identify the mailbox or determine routing.
 
 Declare `"sources": "src/sources"` in the owning module's `definitions`, then put one connection per file under `src/sources/connections/` and one source definition per file under `src/sources/definitions/`.
 
@@ -21,7 +21,6 @@ Declare `"sources": "src/sources"` in the owning module's `definitions`, then pu
   "name": "Office mailbox",
   "providerType": "GMAIL",
   "authMode": "OAUTH2",
-  "mailboxAddress": "office@example.com",
   "status": "PENDING"
 }
 ```
@@ -56,8 +55,9 @@ Full contract: [sources schema](../../contracts/schema/modules/sources.schema.js
 
 ## Gmail connections
 
-`mailboxAddress` is the expected identity checked when the mailbox is authorized on the tenant.
-It is not a credential. Omit `scopes` for the connector's read-only default, or declare only
+The mailbox belongs to the tenant, not to the package: an administrator enters it under
+Connections, signs in to that exact mailbox and switches receiving on. Activating a package never
+starts an import. `mailboxAddress` is deprecated; a value is taken over once, with a warning. Omit `scopes` for the connector's read-only default, or declare only
 `https://www.googleapis.com/auth/gmail.readonly`. Do not put tokens, OAuth sessions, passwords,
 client secrets, history IDs or sync checkpoints in package files. A Gmail connection may declare
 only `PENDING` or `DISABLED` as its initial status, and its optional `config` object must be empty.

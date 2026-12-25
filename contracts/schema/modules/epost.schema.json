@@ -30,7 +30,29 @@
     "connection": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["key", "name", "enabled", "environment", "auth", "tenant"],
+      "required": [
+        "key",
+        "name",
+        "enabled"
+      ],
+      "description": "What the tenant needs and its rules. environment, baseUrl, auth and tenant are deprecated: the account belongs to the tenant, whose administrator enters it under Connections.",
+      "dependentRequired": {
+        "environment": [
+          "auth",
+          "tenant"
+        ],
+        "auth": [
+          "environment",
+          "tenant"
+        ],
+        "tenant": [
+          "environment",
+          "auth"
+        ],
+        "baseUrl": [
+          "environment"
+        ]
+      },
       "properties": {
         "key": { "$ref": "#/$defs/key" },
         "name": { "$ref": "#/$defs/label" },
@@ -113,7 +135,7 @@
                 "sourceDefinitionKey": { "$ref": "#/$defs/key" },
                 "createdByServiceUserKey": {
                   "$ref": "#/$defs/key",
-                  "description": "The person of kind SERVICE letters are imported as. Without it, scheduled imports run as the tenant's longest-standing administrator."
+                  "description": "The person of kind SERVICE letters are imported as. Without it, letters are imported as Mozaik Connectors, the technical member all connectors of the tenant share."
                 },
                 "reason": { "type": "string", "minLength": 1, "maxLength": 128 }
               }
