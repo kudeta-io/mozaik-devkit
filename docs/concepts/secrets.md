@@ -53,5 +53,5 @@ Full contract: [secrets schema](../../contracts/schema/modules/secrets.schema.js
 - [AI configuration](ai-configuration.md) — `providerConnections.*.credentialRef` names the tenant's AI provider key.
 - [Integrations](integrations.md) — `apiKeySecretRef` and `passwordSecretRef` on connections and APIs.
 - [ePost](epost.md) — `auth.apiKeySecretRef` and `auth.bearerTokenSecretRef`.
-- [Sources](sources.md) — a non-Gmail connection's `secretRef`.
+- [Sources](sources.md) — the `secretRef` of a connection other than a mailbox.
 - [Authorization](authorization.md) — declared secrets are the `secretDefinition` resource type.

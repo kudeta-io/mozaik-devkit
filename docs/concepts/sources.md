@@ -5,7 +5,7 @@ description: "Sources declare where incoming content is read and where it is pla
 
 **Concept key:** `sources`. **Source:** a directory selected by `definitions.sources`; collections: `connections`, `definitions`.
 
-Sources declare where incoming content is read and where it is placed. Use them for an authorized Gmail mailbox, a drive folder or a document-management repository whose files should arrive in Mozaik as documents. Do not use them to exchange structured data with a business system's API: that is [Integrations](integrations.md).
+Sources declare where incoming content is read and where it is placed. Use them for a Gmail or Microsoft 365 mailbox, a drive folder or a document-management repository whose files should arrive in Mozaik as documents. Do not use them to exchange structured data with a business system's API: that is [Integrations](integrations.md).
 
 A connection declares the provider, and its authentication mode. The account behind it belongs to the tenant. A source definition selects the connection, what to import and which intake profile handles the imported files. There may be several connections per tenant and several source definitions per connection. Use stable keys; filenames do not identify the mailbox or determine routing.
 
@@ -62,9 +62,24 @@ starts an import. `mailboxAddress` is deprecated; a value is taken over once, wi
 client secrets, history IDs or sync checkpoints in package files. A Gmail connection may declare
 only `PENDING` or `DISABLED` as its initial status, and its optional `config` object must be empty.
 
+## Microsoft 365 connections
+
+```json
+{
+  "key": "office.mailbox",
+  "name": "Office mailbox",
+  "providerType": "MICROSOFT_365",
+  "authMode": "OAUTH2"
+}
+```
+
+An administrator enters the mailbox under Connections, together with the application their
+organization registered in Microsoft Entra and its secret. Nobody signs in. The package names none
+of it: `mailboxAddress`, `scopes`, `secretRef` and values in `config` are refused.
+
 ## Email intake policy
 
-Gmail source definitions require `email`:
+Gmail and Microsoft 365 source definitions require `email`:
 
 ```json
 {
@@ -90,7 +105,10 @@ Gmail source definitions require `email`:
 }
 ```
 
-- `labelIds`: Gmail label IDs, not display names. A message must carry all selected labels. Use
+- `folder`: Microsoft 365 only. The folder to read, as names separated by `/`. `INBOX` is the inbox
+  in every language, for example `INBOX/Invoices`. Omit it for the inbox. Subfolders are not
+  included.
+- `labelIds`: Gmail only, and required there. Label IDs, not display names. A message must carry all selected labels. Use
   separate definitions for independent label policies.
 - `content`: `ATTACHMENTS` imports the attachments and keeps the original email as provenance.
   Deleting an email does not delete imported documents.
@@ -102,8 +120,8 @@ Gmail source definitions require `email`:
   tenant default: the active profile with `isDefault`, otherwise the one keyed
   `default-document-intake`, otherwise the first by key.
 - File-source fields (`rootPath`, `rootRemoteId`, `filter`) do not apply to an email definition.
-- Gmail imports go to the normal unplaced-file location. `destinationSpaceKey` and
-  `destinationFolderKey` are refused for Gmail definitions at runtime
+- Email imports go to the normal unplaced-file location. `destinationSpaceKey` and
+  `destinationFolderKey` are refused for email definitions at runtime
   (`GMAIL_DESTINATION_BINDING_UNAVAILABLE`); do not set them.
 
 When policies overlap, each definition imports its own files with its own metadata; files are
@@ -136,5 +154,5 @@ different metadata values and no credentials.
 
 - [Intake profiles](intake-profiles.md) — `email.intakeProfileKey` selects the intake journey for imported files.
 - [Document types](document-types.md) and [Terms](terms.md) — `metadataAssignments` name a `documentTypeKey` and a `termKey`.
-- [Secrets](secrets.md) — a non-Gmail connection names its credential with `secretRef`.
+- [Secrets](secrets.md) — a connection other than a mailbox names its credential with `secretRef`.
 - [Integrations](integrations.md) — the concept for API exchange rather than content import.

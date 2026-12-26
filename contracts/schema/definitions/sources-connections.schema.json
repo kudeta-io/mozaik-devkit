@@ -20,7 +20,8 @@
         "ONEDRIVE",
         "S3",
         "CUSTOM_DMS",
-        "GMAIL"
+        "GMAIL",
+        "MICROSOFT_365"
       ]
     },
     "authMode": {
@@ -157,6 +158,57 @@
           "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "providerType": {
+            "const": "MICROSOFT_365"
+          }
+        },
+        "required": [
+          "providerType"
+        ]
+      },
+      "then": {
+        "description": "The mailbox, the Entra application and its secret belong to the tenant, whose administrator enters them under Connections.",
+        "properties": {
+          "authMode": {
+            "const": "OAUTH2"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "DISABLED"
+            ]
+          },
+          "config": {
+            "type": "object",
+            "maxProperties": 0
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "scopes"
+              ]
+            },
+            {
+              "required": [
+                "secretRef"
+              ]
+            }
+          ]
+        }
+      },
+      "properties": {
+        "$order": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Explicit authoring order; omitted values sort by definition identity. Not included in runtime configuration."
+        }
+      }
     }
   ],
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -176,11 +228,10 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "labelIds",
         "initialImport",
         "content"
       ],
-      "description": "Declarative email intake policy. OAuth credentials, Gmail history cursors and processing state are runtime data, never package fields.",
+      "description": "Declarative email intake policy for a Gmail or Microsoft 365 mailbox. Credentials, provider cursors and processing state are runtime data, never package fields.",
       "properties": {
         "labelIds": {
           "type": "array",
@@ -192,7 +243,13 @@
             "minLength": 1,
             "maxLength": 255
           },
-          "description": "Gmail label IDs. A message must carry all selected labels. Use INBOX for the inbox."
+          "description": "Gmail only, and required there: label IDs. A message must carry all selected labels. Use INBOX for the inbox."
+        },
+        "folder": {
+          "type": "string",
+          "maxLength": 1024,
+          "pattern": "^[^/]+(/[^/]+)*$",
+          "description": "Microsoft 365 only: the folder to read, as a path of folder names. INBOX is the inbox in every language, for example INBOX/Invoices. Omit for the inbox; subfolders are not included."
         },
         "initialImport": {
           "type": "object",

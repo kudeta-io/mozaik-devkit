@@ -157,7 +157,7 @@ After a document is understood, decision tables choose the follow-up task and qu
 
 ### Import from mailboxes and cloud storage
 
-Attachments from Gmail mailboxes, and files from Dropbox, Google Drive, SharePoint, OneDrive, S3 or a custom document system, arrive as documents with metadata set from where they came from.
+Attachments from Gmail and Microsoft 365 mailboxes, and files from Dropbox, Google Drive, SharePoint, OneDrive, S3 or a custom document system, arrive as documents with metadata set from where they came from.
 
 - **Concepts:** [Sources](concepts/sources.md), [Secrets](concepts/secrets.md), [Intake profiles](concepts/intake-profiles.md), [Document types](concepts/document-types.md), [Terms](concepts/terms.md)
 - **Start from:** [gmail-intake-package](../examples/gmail-intake-package/package-manifest.json)

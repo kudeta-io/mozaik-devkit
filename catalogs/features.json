@@ -293,7 +293,7 @@
         {
           "id": "external-sources",
           "title": "Import from mailboxes and cloud storage",
-          "outcome": "Attachments from Gmail mailboxes, and files from Dropbox, Google Drive, SharePoint, OneDrive, S3 or a custom document system, arrive as documents with metadata set from where they came from.",
+          "outcome": "Attachments from Gmail and Microsoft 365 mailboxes, and files from Dropbox, Google Drive, SharePoint, OneDrive, S3 or a custom document system, arrive as documents with metadata set from where they came from.",
           "concepts": [
             "sources",
             "secrets",
