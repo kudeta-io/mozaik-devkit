@@ -2,7 +2,6 @@
   "files": [
     ".claude-plugin/marketplace.json",
     ".claude-plugin/plugin.json",
-    ".github/workflows/release.yml",
     ".gitignore",
     "LICENSE",
     "NOTICE",
